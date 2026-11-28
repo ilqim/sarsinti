@@ -5,6 +5,9 @@ import com.ilkimeren.sarsinti.di.AppContainer
 import com.ilkimeren.sarsinti.di.AppInfo
 import com.ilkimeren.sarsinti.di.DefaultAppContainer
 import com.ilkimeren.sarsinti.ui.map.OsmdroidSetup
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 class SarsintiApplication : Application() {
 
@@ -22,5 +25,17 @@ class SarsintiApplication : Application() {
         // Çanta hatırlatmaları (09): kanal ve günlük kontrol.
         container.kitReminderNotifier.createChannel()
         container.kitReminderScheduler.schedule()
+        // Firebase (10): açılışta ve görünen ad her değiştiğinde anonim giriş + users/{uid}.
+        container.applicationScope.launch {
+            container.settingsRepository.settings
+                .map { it.displayName }
+                .distinctUntilChanged()
+                .collect { container.accountRepository.sync() }
+        }
+    }
+
+    /** FCM token yenilendiğinde ya da Ayarlar'daki "Tekrar dene" ile çağrılır. */
+    fun syncAccount() {
+        container.applicationScope.launch { container.accountRepository.sync() }
     }
 }

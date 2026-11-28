@@ -17,6 +17,7 @@ import com.ilkimeren.sarsinti.ui.kit.KitScreen
 import com.ilkimeren.sarsinti.ui.location.HomeLocationScreen
 import com.ilkimeren.sarsinti.ui.map.MapScreen
 import com.ilkimeren.sarsinti.ui.more.MoreScreen
+import com.ilkimeren.sarsinti.ui.settings.PrivacyScreen
 import com.ilkimeren.sarsinti.ui.settings.SettingsScreen
 import com.ilkimeren.sarsinti.ui.statistics.StatisticsScreen
 
@@ -76,10 +77,12 @@ fun SarsintiNavHost(
                     onBack = navigateUp,
                     onOpenHomeLocation = { navController.navigate(HomeLocationRoute) },
                     onOpenHousehold = { navController.navigate(HouseholdRoute) },
+                    onOpenPrivacy = { navController.navigate(PrivacyRoute) },
                 )
             }
             composable<HomeLocationRoute> { HomeLocationScreen(onBack = navigateUp) }
             composable<HouseholdRoute> { HouseholdScreen(onBack = navigateUp) }
+            composable<PrivacyRoute> { PrivacyScreen(onBack = navigateUp) }
         }
     }
 }

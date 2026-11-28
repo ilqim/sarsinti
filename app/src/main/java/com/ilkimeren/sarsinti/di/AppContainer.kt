@@ -2,16 +2,21 @@ package com.ilkimeren.sarsinti.di
 
 import android.content.Context
 import com.ilkimeren.sarsinti.BuildConfig
+import com.ilkimeren.sarsinti.data.firebase.AuthSource
+import com.ilkimeren.sarsinti.data.firebase.FirestoreUserSource
+import com.ilkimeren.sarsinti.data.firebase.MessagingTokenSource
 import com.ilkimeren.sarsinti.data.local.ProvinceAssets
 import com.ilkimeren.sarsinti.data.local.SarsintiDatabase
 import com.ilkimeren.sarsinti.data.local.SyncPreferences
 import com.ilkimeren.sarsinti.data.location.DeviceLocationSource
 import com.ilkimeren.sarsinti.data.remote.AfadApi
 import com.ilkimeren.sarsinti.data.remote.AfadJson
+import com.ilkimeren.sarsinti.data.repository.AccountRepository
 import com.ilkimeren.sarsinti.data.repository.DefaultEarthquakeRepository
 import com.ilkimeren.sarsinti.data.repository.DataStoreSettingsRepository
 import com.ilkimeren.sarsinti.data.repository.DefaultLocationRepository
 import com.ilkimeren.sarsinti.data.repository.EarthquakeRepository
+import com.ilkimeren.sarsinti.data.repository.FirebaseAccountRepository
 import com.ilkimeren.sarsinti.data.repository.KitRepository
 import com.ilkimeren.sarsinti.data.repository.LocationRepository
 import com.ilkimeren.sarsinti.data.repository.RoomKitRepository
@@ -22,6 +27,9 @@ import com.ilkimeren.sarsinti.notification.EarthquakeNotifier
 import com.ilkimeren.sarsinti.notification.KitReminderChecker
 import com.ilkimeren.sarsinti.worker.EarthquakeCheckScheduler
 import com.ilkimeren.sarsinti.worker.KitReminderScheduler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -43,6 +51,9 @@ import java.util.concurrent.TimeUnit
  * - 15: `assemblyAreaRepository`
  */
 interface AppContainer {
+    /** Ekrandan bağımsız, uygulama boyunca süren işler için (ör. Firebase eşitlemesi). */
+    val applicationScope: CoroutineScope
+    val accountRepository: AccountRepository
     val earthquakeRepository: EarthquakeRepository
     val settingsRepository: SettingsRepository
     val locationRepository: LocationRepository
@@ -58,6 +69,8 @@ interface AppContainer {
 class DefaultAppContainer(context: Context) : AppContainer {
 
     private val appContext = context.applicationContext
+
+    override val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val database: SarsintiDatabase by lazy { SarsintiDatabase.create(appContext) }
 
@@ -130,4 +143,13 @@ class DefaultAppContainer(context: Context) : AppContainer {
     }
 
     override val kitReminderScheduler: KitReminderScheduler by lazy { KitReminderScheduler(appContext) }
+
+    override val accountRepository: AccountRepository by lazy {
+        FirebaseAccountRepository(
+            auth = AuthSource(),
+            users = FirestoreUserSource(),
+            messaging = MessagingTokenSource(),
+            settingsRepository = settingsRepository,
+        )
+    }
 }

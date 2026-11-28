@@ -58,6 +58,8 @@ data class UserSettings(
     val kitCheckedAtMillis: Long? = null,
     /** 6 aylık kontrol hatırlatmasının en son gönderildiği an. */
     val kitCheckReminderSentAtMillis: Long? = null,
+    /** Görünen ad (10); Aile Çemberi'nde diğer üyelere gösterilir. `null`: belirlenmedi. */
+    val displayName: String? = null,
 )
 
 /** İl ve ilçeleri (`assets/provinces.json`, kaynak: turkiye-api, MIT). Koordinat il merkezidir. */

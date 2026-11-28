@@ -40,6 +40,7 @@ import com.ilkimeren.sarsinti.data.model.LocationSource
 import com.ilkimeren.sarsinti.data.model.NotificationRule
 import com.ilkimeren.sarsinti.data.model.ThemeMode
 import com.ilkimeren.sarsinti.data.model.UserSettings
+import com.ilkimeren.sarsinti.data.repository.AccountState
 import com.ilkimeren.sarsinti.ui.components.NotificationPermissionState
 import com.ilkimeren.sarsinti.ui.components.ProvincePickerDialog
 import com.ilkimeren.sarsinti.ui.components.SarsintiTopBar
@@ -56,6 +57,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onOpenHomeLocation: () -> Unit,
     onOpenHousehold: () -> Unit,
+    onOpenPrivacy: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
@@ -69,9 +71,13 @@ fun SettingsScreen(
     ) { innerPadding ->
         SettingsContent(
             settings = uiState.settings,
+            account = uiState.account,
             notificationPermission = notificationPermission,
             onOpenHomeLocation = onOpenHomeLocation,
             onOpenHousehold = onOpenHousehold,
+            onEditDisplayName = viewModel::editDisplayName,
+            onRetryAccount = viewModel::retryAccount,
+            onOpenPrivacy = onOpenPrivacy,
             onRuleChange = viewModel::setNotificationRule,
             onAddProvince = { showProvincePicker = true },
             onRemoveProvince = viewModel::removeFollowedProvince,
@@ -84,6 +90,7 @@ fun SettingsScreen(
                     onRunCheckNow = viewModel::runCheckNow,
                     onDeleteTestData = viewModel::deleteTestData,
                     onRunKitReminders = viewModel::runKitRemindersNow,
+                    account = uiState.account,
                 )
             } else {
                 null
@@ -105,15 +112,28 @@ fun SettingsScreen(
             onDismiss = { showProvincePicker = false },
         )
     }
+
+    uiState.displayNameEditor?.let { editor ->
+        DisplayNameDialog(
+            initialName = uiState.settings.displayName.orEmpty(),
+            error = editor.error,
+            onSave = viewModel::saveDisplayName,
+            onDismiss = viewModel::cancelDisplayName,
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsContent(
     settings: UserSettings,
+    account: AccountState,
     notificationPermission: NotificationPermissionState,
     onOpenHomeLocation: () -> Unit,
     onOpenHousehold: () -> Unit,
+    onEditDisplayName: () -> Unit,
+    onRetryAccount: () -> Unit,
+    onOpenPrivacy: () -> Unit,
     onRuleChange: (NotificationRule) -> Unit,
     onAddProvince: () -> Unit,
     onRemoveProvince: (String) -> Unit,
@@ -206,6 +226,29 @@ fun SettingsContent(
             )
         }
 
+        SettingsSection(R.string.settings_section_display_name) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = settings.displayName ?: stringResource(R.string.display_name_not_set),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onEditDisplayName) { Text(stringResource(R.string.action_change)) }
+            }
+            Text(
+                stringResource(R.string.display_name_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        SettingsSection(R.string.settings_section_privacy) {
+            AccountStatus(account = account, onRetry = onRetryAccount)
+            OutlinedButton(onClick = onOpenPrivacy, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.privacy_open))
+            }
+        }
+
         SettingsSection(R.string.settings_section_theme) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ThemeMode.entries.forEach { mode ->
@@ -235,6 +278,37 @@ fun SettingsContent(
     }
 }
 
+/** Firebase hesabının durumu (10); bağlanılamazsa "Tekrar dene". */
+@Composable
+private fun AccountStatus(account: AccountState, onRetry: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = stringResource(
+                when (account) {
+                    AccountState.Connecting -> R.string.account_connecting
+                    is AccountState.SignedIn -> R.string.account_signed_in
+                    AccountState.Unavailable -> R.string.account_unavailable
+                },
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (account is AccountState.Unavailable) {
+                MaterialTheme.colorScheme.error
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
+            modifier = Modifier.weight(1f),
+        )
+        if (account is AccountState.Unavailable) {
+            TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
+        }
+    }
+    Text(
+        stringResource(R.string.account_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
 /** Geliştirici araçları; yalnızca debug derlemesinde gösterilir (07: bildirim denemesi). */
 data class DeveloperTools(
     val message: DeveloperMessage?,
@@ -242,6 +316,8 @@ data class DeveloperTools(
     val onRunCheckNow: () -> Unit,
     val onDeleteTestData: () -> Unit,
     val onRunKitReminders: () -> Unit,
+    /** 10: Firebase kimliği ve FCM token durumu. */
+    val account: AccountState,
 )
 
 @Composable
@@ -263,6 +339,20 @@ private fun DeveloperToolsContent(tools: DeveloperTools) {
     OutlinedButton(onClick = tools.onRunKitReminders, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.dev_run_kit_reminders))
     }
+    val account = tools.account
+    Text(
+        text = if (account is AccountState.SignedIn) {
+            stringResource(
+                R.string.dev_firebase_status,
+                account.uid,
+                stringResource(if (account.hasFcmToken) R.string.dev_fcm_token_yes else R.string.dev_fcm_token_no),
+            )
+        } else {
+            stringResource(R.string.dev_firebase_not_signed_in)
+        },
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
     tools.message?.let { message ->
         Text(
             text = when (message) {
@@ -308,10 +398,15 @@ private fun SettingsPreview() {
             settings = UserSettings(
                 homeLocation = HomeLocation(39.92, 32.85, "Ankara", "Çankaya", LocationSource.LIST),
                 followedProvinces = setOf("İzmir", "Hatay"),
+                displayName = "İlkim",
             ),
+            account = AccountState.SignedIn("uid", hasFcmToken = true),
             notificationPermission = NotificationPermissionState(isGranted = false, request = {}),
             onOpenHomeLocation = {},
             onOpenHousehold = {},
+            onEditDisplayName = {},
+            onRetryAccount = {},
+            onOpenPrivacy = {},
             onRuleChange = {},
             onAddProvince = {},
             onRemoveProvince = {},

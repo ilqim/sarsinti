@@ -28,3 +28,4 @@ import kotlinx.serialization.Serializable
 @Serializable data object SettingsRoute
 @Serializable data object HomeLocationRoute
 @Serializable data object HouseholdRoute
+@Serializable data object PrivacyRoute

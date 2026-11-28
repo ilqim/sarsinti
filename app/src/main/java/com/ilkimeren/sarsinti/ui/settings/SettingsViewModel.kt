@@ -10,12 +10,15 @@ import com.ilkimeren.sarsinti.data.model.NotificationRule
 import com.ilkimeren.sarsinti.data.model.Province
 import com.ilkimeren.sarsinti.data.model.ThemeMode
 import com.ilkimeren.sarsinti.data.model.UserSettings
+import com.ilkimeren.sarsinti.data.repository.AccountRepository
+import com.ilkimeren.sarsinti.data.repository.AccountState
 import com.ilkimeren.sarsinti.data.repository.DefaultEarthquakeRepository
 import com.ilkimeren.sarsinti.data.repository.EarthquakeRepository
 import com.ilkimeren.sarsinti.data.repository.LocationRepository
 import com.ilkimeren.sarsinti.data.repository.SettingsRepository
 import com.ilkimeren.sarsinti.notification.EarthquakeAlertChecker
 import com.ilkimeren.sarsinti.ui.sarsintiApplication
+import com.ilkimeren.sarsinti.util.DisplayName
 import com.ilkimeren.sarsinti.worker.EarthquakeCheckScheduler
 import com.ilkimeren.sarsinti.worker.KitReminderScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,10 +37,15 @@ sealed interface DeveloperMessage {
     data object KitCheckStarted : DeveloperMessage
 }
 
+/** Görünen ad penceresi açıksa durumu; [error] son kaydetme denemesinin hatası. */
+data class DisplayNameEditor(val error: DisplayName.Error? = null)
+
 data class SettingsUiState(
     val settings: UserSettings = UserSettings(),
     val provinces: List<Province> = emptyList(),
     val developerMessage: DeveloperMessage? = null,
+    val account: AccountState = AccountState.Connecting,
+    val displayNameEditor: DisplayNameEditor? = null,
 )
 
 class SettingsViewModel(
@@ -47,18 +55,28 @@ class SettingsViewModel(
     private val alertChecker: EarthquakeAlertChecker,
     private val checkScheduler: EarthquakeCheckScheduler,
     private val kitReminderScheduler: KitReminderScheduler,
+    private val accountRepository: AccountRepository,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
     private val provinces = MutableStateFlow<List<Province>>(emptyList())
     private val developerMessage = MutableStateFlow<DeveloperMessage?>(null)
+    private val displayNameEditor = MutableStateFlow<DisplayNameEditor?>(null)
 
     val uiState: StateFlow<SettingsUiState> = combine(
         settingsRepository.settings,
         provinces,
         developerMessage,
-    ) { settings, list, message ->
-        SettingsUiState(settings = settings, provinces = list, developerMessage = message)
+        accountRepository.state,
+        displayNameEditor,
+    ) { settings, list, message, account, editor ->
+        SettingsUiState(
+            settings = settings,
+            provinces = list,
+            developerMessage = message,
+            account = account,
+            displayNameEditor = editor,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     init {
@@ -75,6 +93,30 @@ class SettingsViewModel(
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { settingsRepository.setThemeMode(mode) }
+    }
+
+    fun editDisplayName() {
+        displayNameEditor.value = DisplayNameEditor()
+    }
+
+    fun cancelDisplayName() {
+        displayNameEditor.value = null
+    }
+
+    /** Ad geçerliyse kaydeder (Firebase'e eşitleme `SarsintiApplication`'da kendiliğinden başlar). */
+    fun saveDisplayName(input: String) {
+        when (val result = DisplayName.validate(input)) {
+            is DisplayName.Result.Invalid -> displayNameEditor.value = DisplayNameEditor(result.error)
+            is DisplayName.Result.Valid -> viewModelScope.launch {
+                settingsRepository.setDisplayName(result.name)
+                displayNameEditor.value = null
+            }
+        }
+    }
+
+    /** Firebase'e bağlanılamadıysa "Tekrar dene". */
+    fun retryAccount() {
+        viewModelScope.launch { accountRepository.sync() }
     }
 
     // ---------- Geliştirici araçları (yalnızca debug derlemesinde görünür) ----------
@@ -150,6 +192,7 @@ class SettingsViewModel(
                     alertChecker = container.earthquakeAlertChecker,
                     checkScheduler = container.earthquakeCheckScheduler,
                     kitReminderScheduler = container.kitReminderScheduler,
+                    accountRepository = container.accountRepository,
                 )
             }
         }

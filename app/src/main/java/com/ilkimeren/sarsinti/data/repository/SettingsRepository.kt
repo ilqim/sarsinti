@@ -33,6 +33,8 @@ interface SettingsRepository {
     /** "Çantamı kontrol ettim" (09). */
     suspend fun markKitChecked()
     suspend fun setKitCheckReminderSent(atMillis: Long)
+    /** Görünen ad (10); kurallara uyduğu çağıran tarafta denetlenir (`util/DisplayName`). */
+    suspend fun setDisplayName(name: String)
 }
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -59,6 +61,7 @@ class DataStoreSettingsRepository(
             household = readHousehold(prefs),
             kitCheckedAtMillis = prefs[KIT_CHECKED_AT],
             kitCheckReminderSentAtMillis = prefs[KIT_CHECK_REMINDER_SENT_AT],
+            displayName = prefs[DISPLAY_NAME],
         )
     }
 
@@ -121,6 +124,10 @@ class DataStoreSettingsRepository(
         dataStore.edit { it[KIT_CHECK_REMINDER_SENT_AT] = atMillis }
     }
 
+    override suspend fun setDisplayName(name: String) {
+        dataStore.edit { it[DISPLAY_NAME] = name }
+    }
+
     private fun readHousehold(prefs: Preferences): HouseholdInfo? {
         val persons = prefs[HOUSEHOLD_PERSONS] ?: return null
         return HouseholdInfo(
@@ -166,5 +173,6 @@ class DataStoreSettingsRepository(
         val HOUSEHOLD_PET = booleanPreferencesKey("household_pet")
         val KIT_CHECKED_AT = longPreferencesKey("kit_checked_at_millis")
         val KIT_CHECK_REMINDER_SENT_AT = longPreferencesKey("kit_check_reminder_sent_at_millis")
+        val DISPLAY_NAME = stringPreferencesKey("display_name")
     }
 }

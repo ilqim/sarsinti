@@ -18,7 +18,7 @@
     <string name="more_statistics_desc">Son 24 saatin ve 7 günün grafikleri</string>
     <string name="more_family_circle_desc">Yakınlarınızla durum paylaşımı</string>
     <string name="more_assembly_areas_desc">En yakın toplanma alanları</string>
-    <string name="more_settings_desc">Konumum, bildirimler, hane bilgileri, tema</string>
+    <string name="more_settings_desc">Konumum, bildirimler, hane bilgileri, görünen ad, gizlilik</string>
 
     <!-- Ortak -->
     <string name="action_back">Geri</string>
@@ -371,4 +371,38 @@
     <string name="kit_banner_soon">%1$d malzemenin son kullanma tarihine 30 günden az kaldı</string>
     <string name="kit_banner_show">Göster</string>
     <string name="kit_tab_warning">⚠ %1$d</string>
+
+    <!-- 10: Firebase hesabı, görünen ad, aydınlatma metni -->
+    <string name="settings_section_display_name">Görünen ad</string>
+    <string name="display_name_not_set">Belirlenmedi</string>
+    <string name="display_name_note">Görünen adınız yalnızca katıldığınız Aile Çemberi\'ndeki kişilere gösterilir.</string>
+    <string name="display_name_dialog_title">Görünen adınız</string>
+    <string name="display_name_label">Ad</string>
+    <string name="display_name_hint">En fazla %1$d karakter</string>
+    <string name="display_name_error_short">Ad en az %1$d karakter olmalıdır.</string>
+    <string name="display_name_error_long">Ad en fazla %1$d karakter olabilir.</string>
+    <string name="settings_section_privacy">Hesap ve gizlilik</string>
+    <string name="account_connecting">Sunucuya bağlanılıyor…</string>
+    <string name="account_signed_in">Anonim hesap: bağlı</string>
+    <string name="account_unavailable">Sunucuya bağlanılamadı</string>
+    <string name="account_note">Hesap anonimdir; ad, e-posta veya telefon numarası istenmez. Sunucuya bağlanılamadığında deprem listesi, bildirimler ve Afet Çantam çalışmaya devam eder.</string>
+    <string name="privacy_open">Aydınlatma metnini oku</string>
+    <string name="screen_privacy">Aydınlatma metni</string>
+    <string name="privacy_intro">Sarsıntı, bir ders projesi olarak geliştirilmektedir. Bu metin, uygulamanın hangi bilgileri nerede tuttuğunu ve bu bilgilerin kimlere görünür olduğunu açıklar.</string>
+    <string name="privacy_device_title">Yalnızca bu cihazda tutulanlar</string>
+    <string name="privacy_device_text">Konumum (koordinat, il ve ilçe), bildirim kuralı, takip edilen iller, hane bilgileri, Afet Çantam içeriği ve tema ayarı yalnızca bu cihazda saklanır ve sunucuya gönderilmez. Deprem bildirimlerinin size uyup uymadığı da bu cihazda hesaplanır.</string>
+    <string name="privacy_account_title">Hesap</string>
+    <string name="privacy_account_text">Uygulama ilk açılışta sizin için anonim bir hesap oluşturur (Firebase Authentication). Sunucuda (Cloud Firestore) bu hesaba ait bir kayıtta yalnızca görünen adınız ve bildirim gönderebilmek için cihazınızın bildirim anahtarı (FCM token) bulunur. Bu kaydı yalnızca siz okuyabilirsiniz.</string>
+    <string name="privacy_felt_title">"Hissettiniz mi?" yanıtları</string>
+    <string name="privacy_felt_text">Bir depremi hissedip hissetmediğinize ilişkin yanıtınız, puanınız ve Konumum\'daki il ile ilçe bilgisi kaydedilir. Tam konumunuz gönderilmez. Yanıtlar, depremin ilçelere göre ne kadar hissedildiğini göstermek için diğer kullanıcılara özet olarak gösterilir; adınız gösterilmez.</string>
+    <string name="privacy_circle_title">Aile Çemberi</string>
+    <string name="privacy_circle_text">Bir çembere katıldığınızda görünen adınız ve paylaştığınız durum ("Güvendeyim" ya da "Yardım lazım"), durumu paylaştığınız andaki konumunuz ve saat yalnızca o çemberin üyelerine görünür. Konumunuz yalnızca durum düğmesine bastığınızda, bir kez alınır.</string>
+    <string name="privacy_services_title">Kullanılan servisler</string>
+    <string name="privacy_services_text">Deprem verileri AFAD\'dan, harita OpenStreetMap\'ten alınır. Hesap, sunucu verileri ve bildirimler için Google Firebase\'in ücretsiz planı kullanılır; veriler Avrupa\'daki sunucularda tutulur.</string>
+    <string name="privacy_delete_title">Verilerin silinmesi</string>
+    <string name="privacy_delete_text">Uygulamayı kaldırdığınızda ya da uygulama verilerini sildiğinizde cihazdaki tüm bilgiler silinir ve anonim hesabınızla bağlantınız kopar. Sunucudaki kayıtlarınızın silinmesini isterseniz geliştiriciyle iletişime geçebilirsiniz.</string>
+    <string name="dev_firebase_status">Firebase uid: %1$s · FCM token: %2$s</string>
+    <string name="dev_fcm_token_yes">var</string>
+    <string name="dev_fcm_token_no">yok</string>
+    <string name="dev_firebase_not_signed_in">Firebase: giriş yapılmadı</string>
 </resources>

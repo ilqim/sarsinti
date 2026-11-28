@@ -1,0 +1,104 @@
+rules_version = '2';
+
+// Sarsıntı — Cloud Firestore güvenlik kuralları (bağlam 4.5).
+// Konsola yükleme: Firebase konsolu → Firestore → Rules → bu dosyanın tamamını yapıştır → Publish.
+// 10: users kesin. feltReports (11) ve circles (12) ilk hali; ilgili oturumlarda gözden geçirilecek.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isUser(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function optionalString(data, key, maxLength) {
+      return !(key in data) || data[key] == null
+        || (data[key] is string && data[key].size() <= maxLength);
+    }
+
+    // ---------- users/{uid}: yalnızca sahibi okur ve yazar (10) ----------
+    // Alanlar: displayName, fcmToken, createdAt, updatedAt. Konum/il/ilçe tutulmaz.
+    match /users/{uid} {
+      allow read, delete: if isUser(uid);
+      allow create, update: if isUser(uid)
+        && request.resource.data.keys().hasOnly(['displayName', 'fcmToken', 'createdAt', 'updatedAt'])
+        && optionalString(request.resource.data, 'displayName', 30)
+        && optionalString(request.resource.data, 'fcmToken', 4096);
+    }
+
+    // ---------- feltReports/{eventId}/reports/{uid}: Hissedilme (11) ----------
+    // Herkes (giriş yapmış) okur; kişi yalnızca kendi kaydını yazar. Belge kimliği = uid → kişi başı tek kayıt.
+    match /feltReports/{eventId}/reports/{uid} {
+      allow read: if signedIn();
+      allow delete: if isUser(uid);
+      allow create, update: if isUser(uid) && validFeltReport(request.resource.data);
+    }
+
+    function validFeltReport(data) {
+      return data.keys().hasOnly(['felt', 'intensity', 'province', 'district', 'createdAt', 'isDemo'])
+        && data.felt is bool
+        && data.isDemo is bool
+        && (
+          (data.felt == true && data.intensity is int && data.intensity >= 1 && data.intensity <= 5)
+          || (data.felt == false && (!('intensity' in data) || data.intensity == null))
+        )
+        && optionalString(data, 'province', 40)
+        && optionalString(data, 'district', 40);
+    }
+
+    // ---------- circles: Aile Çemberi (12) ----------
+    function isMember(circleId) {
+      return signedIn()
+        && request.auth.uid in get(/databases/$(database)/documents/circles/$(circleId)).data.memberUids;
+    }
+
+    match /circles/{circleId} {
+      allow read: if signedIn() && request.auth.uid in resource.data.memberUids;
+
+      // Oluşturan sahip olur ve tek üyedir.
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.memberUids == [request.auth.uid];
+
+      // Sahip: sahipliği değiştirmeden her şeyi güncelleyebilir (üye çıkarma dahil).
+      // Diğerleri: yalnızca üye listesine kendini ekleyebilir (katılma) ya da kendini çıkarabilir (ayrılma).
+      allow update: if signedIn()
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && (
+          resource.data.ownerUid == request.auth.uid
+          || (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids'])
+            && (
+              request.resource.data.memberUids.toSet()
+                == resource.data.memberUids.toSet().union([request.auth.uid].toSet())
+              || request.resource.data.memberUids.toSet()
+                == resource.data.memberUids.toSet().difference([request.auth.uid].toSet())
+            )
+          )
+        );
+
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+
+      // Üyeler tüm durumları okur; kişi yalnızca kendi durumunu yazar.
+      match /statuses/{uid} {
+        allow read: if isMember(circleId);
+        allow write: if isUser(uid) && isMember(circleId);
+      }
+    }
+
+    // inviteCodes/{code}: kodu bilen okuyabilir; liste alınamaz (kodlar taranamasın).
+    match /inviteCodes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && get(/databases/$(database)/documents/circles/$(request.resource.data.circleId)).data.ownerUid
+          == request.auth.uid;
+      allow delete: if signedIn()
+        && get(/databases/$(database)/documents/circles/$(resource.data.circleId)).data.ownerUid
+          == request.auth.uid;
+    }
+  }
+}
