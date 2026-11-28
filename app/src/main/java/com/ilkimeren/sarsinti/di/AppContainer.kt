@@ -12,7 +12,9 @@ import com.ilkimeren.sarsinti.data.repository.DefaultEarthquakeRepository
 import com.ilkimeren.sarsinti.data.repository.DataStoreSettingsRepository
 import com.ilkimeren.sarsinti.data.repository.DefaultLocationRepository
 import com.ilkimeren.sarsinti.data.repository.EarthquakeRepository
+import com.ilkimeren.sarsinti.data.repository.KitRepository
 import com.ilkimeren.sarsinti.data.repository.LocationRepository
+import com.ilkimeren.sarsinti.data.repository.RoomKitRepository
 import com.ilkimeren.sarsinti.data.repository.SettingsRepository
 import com.ilkimeren.sarsinti.notification.EarthquakeAlertChecker
 import com.ilkimeren.sarsinti.notification.EarthquakeNotifier
@@ -33,7 +35,6 @@ import java.util.concurrent.TimeUnit
  *   Bağlantı ViewModel'in `Factory`'sinde kurulur (bkz. `ui/ViewModelFactory.kt`).
  *
  * Eklenecekler (oturum sırasıyla):
- * - 08: `kitRepository`
  * - 11: `feltReportRepository`
  * - 12: `circleRepository`
  * - 15: `assemblyAreaRepository`
@@ -45,6 +46,7 @@ interface AppContainer {
     val earthquakeNotifier: EarthquakeNotifier
     val earthquakeAlertChecker: EarthquakeAlertChecker
     val earthquakeCheckScheduler: EarthquakeCheckScheduler
+    val kitRepository: KitRepository
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -112,4 +114,6 @@ class DefaultAppContainer(context: Context) : AppContainer {
     }
 
     override val earthquakeCheckScheduler: EarthquakeCheckScheduler by lazy { EarthquakeCheckScheduler(appContext) }
+
+    override val kitRepository: KitRepository by lazy { RoomKitRepository(database.kitDao()) }
 }

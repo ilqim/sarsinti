@@ -44,6 +44,7 @@ import com.ilkimeren.sarsinti.ui.components.NotificationPermissionState
 import com.ilkimeren.sarsinti.ui.components.ProvincePickerDialog
 import com.ilkimeren.sarsinti.ui.components.SarsintiTopBar
 import com.ilkimeren.sarsinti.ui.components.rememberNotificationPermission
+import com.ilkimeren.sarsinti.ui.kit.householdSummary
 import com.ilkimeren.sarsinti.ui.location.homeLocationTitle
 import com.ilkimeren.sarsinti.ui.theme.SarsintiTheme
 
@@ -54,6 +55,7 @@ private const val MAX_FOLLOWED_PROVINCES = 5
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenHomeLocation: () -> Unit,
+    onOpenHousehold: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
@@ -69,6 +71,7 @@ fun SettingsScreen(
             settings = uiState.settings,
             notificationPermission = notificationPermission,
             onOpenHomeLocation = onOpenHomeLocation,
+            onOpenHousehold = onOpenHousehold,
             onRuleChange = viewModel::setNotificationRule,
             onAddProvince = { showProvincePicker = true },
             onRemoveProvince = viewModel::removeFollowedProvince,
@@ -109,6 +112,7 @@ fun SettingsContent(
     settings: UserSettings,
     notificationPermission: NotificationPermissionState,
     onOpenHomeLocation: () -> Unit,
+    onOpenHousehold: () -> Unit,
     onRuleChange: (NotificationRule) -> Unit,
     onAddProvince: () -> Unit,
     onRemoveProvince: (String) -> Unit,
@@ -182,6 +186,23 @@ fun SettingsContent(
                     AssistChip(onClick = onAddProvince, label = { Text(stringResource(R.string.settings_followed_add)) })
                 }
             }
+        }
+
+        SettingsSection(R.string.settings_section_household) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = settings.household?.let { householdSummary(it) }
+                        ?: stringResource(R.string.household_not_set),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onOpenHousehold) { Text(stringResource(R.string.action_change)) }
+            }
+            Text(
+                stringResource(R.string.household_privacy_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         SettingsSection(R.string.settings_section_theme) {
@@ -284,6 +305,7 @@ private fun SettingsPreview() {
             ),
             notificationPermission = NotificationPermissionState(isGranted = false, request = {}),
             onOpenHomeLocation = {},
+            onOpenHousehold = {},
             onRuleChange = {},
             onAddProvince = {},
             onRemoveProvince = {},

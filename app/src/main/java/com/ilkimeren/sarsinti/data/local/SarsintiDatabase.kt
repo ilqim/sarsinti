@@ -7,22 +7,33 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 /**
- * Uygulamanın Room veritabanı. Yeni tablolar ilgili oturumlarda eklenir (çanta 08, toplanma
- * alanları 15); her eklemede [version] artar ve geçiş eklenir.
+ * Uygulamanın Room veritabanı. Yeni tablolar ilgili oturumlarda eklenir (toplanma alanları
+ * 15); her eklemede [version] artar ve geçiş eklenir.
  *
- * Sürümler: 1 = `earthquakes` (02) · 2 = + `notified_events` (07, otomatik geçiş: yalnızca yeni tablo).
+ * Sürümler: 1 = `earthquakes` (02) · 2 = + `notified_events` (07) · 3 = + `kit_item_states`,
+ * `kit_custom_items` (08). Geçişler otomatik (yalnızca yeni tablo eklendi).
  */
 @Database(
-    entities = [EarthquakeEntity::class, NotifiedEventEntity::class],
-    version = 2,
+    entities = [
+        EarthquakeEntity::class,
+        NotifiedEventEntity::class,
+        KitItemStateEntity::class,
+        KitCustomItemEntity::class,
+    ],
+    version = 3,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3),
+    ],
 )
 abstract class SarsintiDatabase : RoomDatabase() {
 
     abstract fun earthquakeDao(): EarthquakeDao
 
     abstract fun notifiedEventDao(): NotifiedEventDao
+
+    abstract fun kitDao(): KitDao
 
     companion object {
         private const val DATABASE_NAME = "sarsinti.db"

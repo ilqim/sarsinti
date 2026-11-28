@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.ilkimeren.sarsinti.data.model.HomeLocation
+import com.ilkimeren.sarsinti.data.model.HouseholdInfo
 import com.ilkimeren.sarsinti.data.model.LocationSource
 import com.ilkimeren.sarsinti.data.model.NotificationRule
 import com.ilkimeren.sarsinti.data.model.ThemeMode
@@ -28,6 +29,7 @@ interface SettingsRepository {
     suspend fun setFollowedProvinces(provinces: Set<String>)
     suspend fun setThemeMode(mode: ThemeMode)
     suspend fun completeOnboarding()
+    suspend fun setHousehold(household: HouseholdInfo)
 }
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -51,6 +53,7 @@ class DataStoreSettingsRepository(
             themeMode = prefs[THEME_MODE]?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } }
                 ?: ThemeMode.SYSTEM,
             alertsSinceMillis = prefs[ALERTS_SINCE] ?: 0L,
+            household = readHousehold(prefs),
         )
     }
 
@@ -91,6 +94,30 @@ class DataStoreSettingsRepository(
         }
     }
 
+    override suspend fun setHousehold(household: HouseholdInfo) {
+        dataStore.edit {
+            it[HOUSEHOLD_PERSONS] = household.personCount
+                .coerceIn(HouseholdInfo.MIN_PERSONS, HouseholdInfo.MAX_PERSONS)
+            it[HOUSEHOLD_BABY] = household.hasBaby
+            it[HOUSEHOLD_ELDERLY] = household.hasElderly
+            it[HOUSEHOLD_DISABLED] = household.hasDisabled
+            it[HOUSEHOLD_MEDICATION] = household.hasMedication
+            it[HOUSEHOLD_PET] = household.hasPet
+        }
+    }
+
+    private fun readHousehold(prefs: Preferences): HouseholdInfo? {
+        val persons = prefs[HOUSEHOLD_PERSONS] ?: return null
+        return HouseholdInfo(
+            personCount = persons,
+            hasBaby = prefs[HOUSEHOLD_BABY] ?: false,
+            hasElderly = prefs[HOUSEHOLD_ELDERLY] ?: false,
+            hasDisabled = prefs[HOUSEHOLD_DISABLED] ?: false,
+            hasMedication = prefs[HOUSEHOLD_MEDICATION] ?: false,
+            hasPet = prefs[HOUSEHOLD_PET] ?: false,
+        )
+    }
+
     private fun readHomeLocation(prefs: Preferences): HomeLocation? {
         val latitude = prefs[HOME_LATITUDE] ?: return null
         val longitude = prefs[HOME_LONGITUDE] ?: return null
@@ -116,5 +143,11 @@ class DataStoreSettingsRepository(
         val FOLLOWED_PROVINCES = stringSetPreferencesKey("followed_provinces")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val ALERTS_SINCE = longPreferencesKey("alerts_since_millis")
+        val HOUSEHOLD_PERSONS = intPreferencesKey("household_persons")
+        val HOUSEHOLD_BABY = booleanPreferencesKey("household_baby")
+        val HOUSEHOLD_ELDERLY = booleanPreferencesKey("household_elderly")
+        val HOUSEHOLD_DISABLED = booleanPreferencesKey("household_disabled")
+        val HOUSEHOLD_MEDICATION = booleanPreferencesKey("household_medication")
+        val HOUSEHOLD_PET = booleanPreferencesKey("household_pet")
     }
 }

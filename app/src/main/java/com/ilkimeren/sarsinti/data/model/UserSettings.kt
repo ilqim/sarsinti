@@ -52,6 +52,8 @@ data class UserSettings(
      * etkileyen bir ayar (kural, Konumum, takip edilen iller) değişince "şimdi" olur (07).
      */
     val alertsSinceMillis: Long = 0L,
+    /** Hane bilgileri (08); `null`: henüz girilmedi (Çantam ilk açılışta formu gösterir). */
+    val household: HouseholdInfo? = null,
 )
 
 /** İl ve ilçeleri (`assets/provinces.json`, kaynak: turkiye-api, MIT). Koordinat il merkezidir. */

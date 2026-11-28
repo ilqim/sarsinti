@@ -18,7 +18,7 @@
     <string name="more_statistics_desc">Son 24 saatin ve 7 günün grafikleri</string>
     <string name="more_family_circle_desc">Yakınlarınızla durum paylaşımı</string>
     <string name="more_assembly_areas_desc">En yakın toplanma alanları</string>
-    <string name="more_settings_desc">Konumum, bildirimler, tema</string>
+    <string name="more_settings_desc">Konumum, bildirimler, hane bilgileri, tema</string>
 
     <!-- Ortak -->
     <string name="action_back">Geri</string>
@@ -28,6 +28,8 @@
     <string name="action_close">Kapat</string>
     <string name="action_cancel">Vazgeç</string>
     <string name="action_change">Değiştir</string>
+    <string name="action_save">Kaydet</string>
+    <string name="action_add">Ekle</string>
 
     <!-- Göreli zaman (sayıdan sonra ek gelmeyecek şekilde) -->
     <string name="relative_just_now">Az önce</string>
@@ -227,4 +229,113 @@
     <string name="dev_needs_home_location">Sahte deprem konumunuzun yakınında oluşturulur; önce konumunuzu belirleyiniz.</string>
     <string name="dev_check_started">Kontrol başlatıldı. Kurala uyan yeni bir deprem varsa birkaç saniye içinde bildirim gelir.</string>
     <string name="dev_test_data_deleted">Sahte depremler silindi.</string>
+
+    <!-- Deprem çantası (08) -->
+    <string name="kit_setup_title">Çantanızı hazırlayalım</string>
+    <string name="kit_setup_text">Malzeme listesi ve miktarlar hanenize göre hazırlanır. Lütfen hane bilgilerinizi giriniz; bu bilgileri daha sonra değiştirebilirsiniz.</string>
+    <string name="kit_source_note">Bu liste AFAD ve uluslararası afet kuruluşlarının önerilerine göre hazırlanmıştır. Çanta içeriğini, özellikle son kullanma tarihlerini, 6 ayda bir kontrol ediniz.</string>
+    <string name="kit_section_under_rubble">Enkaz altında gerekenler</string>
+    <string name="kit_section_after">Depremden sonra gerekenler</string>
+    <string name="kit_sections_note">Bu malzemelerin tamamı şimdiden çantanızda bulunmalıdır; sekmeler, malzemelerin ne zaman işe yarayacağına göre ayrılmıştır.</string>
+    <string name="kit_group_item">%1$s: %2$s</string>
+    <string name="kit_priority_essential">Temel</string>
+    <string name="kit_priority_recommended">Önerilen</string>
+    <string name="kit_tag_custom">Eklediğim</string>
+    <string name="kit_progress_count">%1$d/%2$d</string>
+    <string name="kit_status_essential_missing">Temel malzemelerden %1$d tanesi eksik</string>
+    <string name="kit_status_essential_complete">✓ Temel malzemeler tamam</string>
+    <string name="kit_status_all_complete">✓ Çantanız eksiksiz</string>
+    <string name="kit_add_item">+ Malzeme ekle</string>
+    <string name="kit_add_item_title">Malzeme ekle · %1$s</string>
+    <string name="kit_add_item_hint">Malzemenin adı</string>
+    <string name="kit_delete_item">%1$s maddesini sil</string>
+
+    <string name="kit_quantity_liter">%1$s L</string>
+    <string name="kit_quantity_piece">%1$d adet</string>
+    <string name="kit_quantity_pair">%1$d çift</string>
+    <string name="kit_quantity_set">%1$d takım</string>
+    <string name="kit_quantity_person_days">%1$d kişi × %2$d gün</string>
+
+    <string name="kit_note_water">Kişi başı günde 2 litre, 3 günlük. Çantada kişi başı en az 1,5 litre bulundurunuz; kalanını çantanın yanında saklayınız.</string>
+    <string name="kit_note_food">Konserve, kuru meyve, tahin-pekmez, bisküvi gibi yüksek kalorili ve çabuk bozulmayan gıdalar</string>
+    <string name="kit_note_medication">Hanede düzenli ilaç kullananlar için</string>
+
+    <string name="kit_group_hygiene">Hijyen malzemeleri</string>
+    <string name="kit_group_clothing">Giysiler</string>
+    <string name="kit_group_documents">Önemli evrakların fotokopileri</string>
+    <string name="kit_group_tools">Araç ve gereçler</string>
+    <string name="kit_group_baby">Bebek için</string>
+    <string name="kit_group_elderly">Yaşlı birey için</string>
+    <string name="kit_group_disabled">Engelli birey için</string>
+    <string name="kit_group_pet">Evcil hayvan için</string>
+
+    <string name="kit_item_unknown">Bilinmeyen malzeme</string>
+    <string name="kit_item_water">İçme suyu</string>
+    <string name="kit_item_whistle">Düdük</string>
+    <string name="kit_item_flashlight">El feneri</string>
+    <string name="kit_item_batteries">Yedek piller</string>
+    <string name="kit_item_food">Dayanıklı gıda</string>
+    <string name="kit_item_first_aid">İlk yardım çantası</string>
+    <string name="kit_item_radio">Pilli radyo</string>
+    <string name="kit_item_medication">Sürekli kullanılan ilaçlar ve reçeteleri</string>
+    <string name="kit_item_dust_mask">Toz maskesi</string>
+    <string name="kit_item_powerbank">Powerbank ve şarj kablosu</string>
+    <string name="kit_item_spare_glasses">Yedek gözlük</string>
+    <string name="kit_item_blanket">Battaniye veya uyku tulumu</string>
+    <string name="kit_item_soap">Sabun</string>
+    <string name="kit_item_disinfectant">Dezenfektan</string>
+    <string name="kit_item_toothbrush_paste">Diş fırçası ve macunu</string>
+    <string name="kit_item_wet_wipes">Islak mendil</string>
+    <string name="kit_item_toilet_paper">Tuvalet kâğıdı</string>
+    <string name="kit_item_sanitary_pads">Hijyenik ped</string>
+    <string name="kit_item_underwear">İç çamaşırı</string>
+    <string name="kit_item_socks">Çorap</string>
+    <string name="kit_item_raincoat">Yağmurluk</string>
+    <string name="kit_item_seasonal_clothes">Mevsime uygun giysi</string>
+    <string name="kit_item_doc_identity">Kimlik kartı ve ehliyet</string>
+    <string name="kit_item_doc_property">Tapu ve ruhsat belgeleri</string>
+    <string name="kit_item_doc_insurance">Sigorta ve Zorunlu Deprem Sigortası poliçeleri</string>
+    <string name="kit_item_doc_diploma">Diplomalar</string>
+    <string name="kit_item_doc_passport">Pasaport</string>
+    <string name="kit_item_doc_bank">Banka bilgileri</string>
+    <string name="kit_item_cash">Bir miktar nakit para</string>
+    <string name="kit_item_sturdy_shoes">Sağlam ayakkabı</string>
+    <string name="kit_item_pocket_knife">Çakı</string>
+    <string name="kit_item_scissors">Küçük makas</string>
+    <string name="kit_item_duct_tape">Koli bandı</string>
+    <string name="kit_item_plastic_sheet">Plastik örtü</string>
+    <string name="kit_item_paper_pen">Kâğıt ve kalem</string>
+    <string name="kit_item_baby_formula">Mama</string>
+    <string name="kit_item_baby_bottle">Biberon</string>
+    <string name="kit_item_diapers">Çocuk bezi</string>
+    <string name="kit_item_baby_toy">Oyuncak</string>
+    <string name="kit_item_elderly_medical_docs">Tıbbi belgeler</string>
+    <string name="kit_item_elderly_prosthesis">Yedek protez</string>
+    <string name="kit_item_elderly_medication">İlaçları ve reçeteleri</string>
+    <string name="kit_item_disability_docs">Durumunu gösteren belgeler veya engelli kimlik kartı</string>
+    <string name="kit_item_disability_prosthesis">Yedek protez veya cihaz</string>
+    <string name="kit_item_pet_food_water">3 günlük mama ve su</string>
+    <string name="kit_item_pet_health_card">Sağlık karnesinin fotokopisi</string>
+
+    <!-- Hane bilgileri (08) -->
+    <string name="screen_household">Hane bilgilerim</string>
+    <string name="household_title">Hane bilgileri</string>
+    <string name="household_person_count">Hanedeki kişi sayısı</string>
+    <string name="household_conditions_title">Hanenizde aşağıdakilerden bulunanları işaretleyiniz</string>
+    <string name="household_baby">Bebek</string>
+    <string name="household_elderly">Yaşlı birey</string>
+    <string name="household_disabled">Engelli birey</string>
+    <string name="household_medication">Düzenli ilaç kullanan kişi</string>
+    <string name="household_pet">Evcil hayvan</string>
+    <string name="household_privacy_note">Bu bilgiler yalnızca bu cihazda saklanır ve yalnızca deprem çantası içeriğini hazırlamak için kullanılır; hiçbir yere gönderilmez.</string>
+    <string name="household_create_list">Listeyi oluştur</string>
+    <string name="household_not_set">Henüz girilmedi</string>
+    <string name="household_summary_persons">%1$d kişi</string>
+    <string name="household_summary">%1$s · %2$s</string>
+    <string name="household_short_baby">bebek</string>
+    <string name="household_short_elderly">yaşlı birey</string>
+    <string name="household_short_disabled">engelli birey</string>
+    <string name="household_short_medication">düzenli ilaç</string>
+    <string name="household_short_pet">evcil hayvan</string>
+    <string name="settings_section_household">Hane bilgilerim</string>
 </resources>
