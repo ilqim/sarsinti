@@ -6,10 +6,14 @@ package com.ilkimeren.sarsinti.data.repository
 object EarthquakeSyncPolicy {
 
     /**
-     * Önbellekte tutulan süre: son 30 gün (Oturum 03 kararı). Listedeki tüm tarih seçenekleri
-     * (24 saat / 7 gün / 30 gün) ve istatistikler (05) bu veriden internetsiz çalışır.
+     * Önbellekte tutulan süre: son 8 gün. Listedeki tarih seçenekleri (24 saat / 7 gün), harita ve
+     * istatistikler bu veriden internetsiz çalışır.
+     *
+     * Oturum 03'te 30 gün olarak kuruldu; 05'te AFAD `apiv2`'nin yalnızca ~son 8 günü verdiği
+     * ölçüldü (eski tarihler `[]` dönüyor, katalog servisi giriş istiyor). Kullanıcı kararıyla
+     * 30 gün seçeneği kaldırıldı. 7 günlük takvim istatistiği için bir günlük pay bırakıldı.
      */
-    const val RETENTION_DAYS: Int = 30
+    const val RETENTION_DAYS: Int = 8
     const val RETENTION_MILLIS: Long = RETENTION_DAYS * 24L * 60 * 60 * 1000
 
     /**
@@ -24,7 +28,7 @@ object EarthquakeSyncPolicy {
      * yeniden indirilir.
      *
      * - 1: Oturum 02 (7 gün, M1+). Bu sürüm DataStore'a hiç yazılmadı; kayıt yoksa 1 sayılır.
-     * - 2: Oturum 03 (30 gün, M2+).
+     * - 2: Oturum 03 (30 gün, M2+); 05'te saklama 8 güne indi (indirme gerekmediği için sürüm aynı).
      *
      * Room şemasından bağımsızdır: şema değişmediği için veritabanı sürümü artırılmaz.
      */
@@ -43,7 +47,7 @@ object EarthquakeSyncPolicy {
      * AFAD'a gidecek isteğin başlangıç zamanı.
      *
      * İlk açılışta, uzun aradan sonra veya önbellek eski kurallarla doldurulmuşsa
-     * ([cacheVersion] ≠ [CACHE_VERSION]) son 30 günün tamamı istenir. Sonraki yenilemelerde
+     * ([cacheVersion] ≠ [CACHE_VERSION]) saklama süresinin tamamı istenir. Sonraki yenilemelerde
      * yalnızca önceki yenilemeden [REFRESH_OVERLAP_MILLIS] öncesinden itibaren istenir; böylece her
      * yenilemede tüm aralık yerine birkaç KB indirilir (bağlam 2.1, "Nezaket").
      */

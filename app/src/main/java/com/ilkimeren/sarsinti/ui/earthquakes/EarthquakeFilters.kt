@@ -361,7 +361,6 @@ val TimeRange.chipLabelRes: Int
     get() = when (this) {
         TimeRange.LAST_24_HOURS -> R.string.time_range_24h
         TimeRange.LAST_7_DAYS -> R.string.time_range_7d
-        TimeRange.LAST_30_DAYS -> R.string.time_range_30d
     }
 
 /** Liste başlığındaki "Son 7 gün" gibi metin. */
@@ -370,7 +369,6 @@ val TimeRange.titleRes: Int
     get() = when (this) {
         TimeRange.LAST_24_HOURS -> R.string.time_range_24h_title
         TimeRange.LAST_7_DAYS -> R.string.time_range_7d_title
-        TimeRange.LAST_30_DAYS -> R.string.time_range_30d_title
     }
 
 @get:StringRes
@@ -390,7 +388,7 @@ private fun AppliedFiltersPreview() {
     SarsintiTheme {
         Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AppliedFilters(filter = EarthquakeFilter())
-            AppliedFilters(filter = EarthquakeFilter(TimeRange.LAST_30_DAYS, MagnitudeFilter.M3_PLUS, "Muğla"))
+            AppliedFilters(filter = EarthquakeFilter(TimeRange.LAST_24_HOURS, MagnitudeFilter.M3_PLUS, "Muğla"))
             FiltersButton(activeCount = 3, onClick = {})
         }
     }
@@ -401,7 +399,7 @@ private fun AppliedFiltersPreview() {
 private fun FilterSheetContentPreview() {
     SarsintiTheme {
         FilterSheetContent(
-            filter = EarthquakeFilter(timeRange = TimeRange.LAST_30_DAYS, magnitude = MagnitudeFilter.M3_PLUS),
+            filter = EarthquakeFilter(timeRange = TimeRange.LAST_24_HOURS, magnitude = MagnitudeFilter.M3_PLUS),
             provinces = listOf("Balıkesir", "Bitlis", "Çanakkale", "Malatya", "Muğla"),
             actions = FilterActions.None,
             onDone = {},

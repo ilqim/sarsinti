@@ -13,15 +13,15 @@ class EarthquakeSyncPolicyTest {
     private val day = 24 * hour
 
     @Test
-    fun `oturum 03 kararları - M2 tabanı ve 30 gün`() {
+    fun `M2 tabanı ve 8 günlük önbellek (AFAD apiv2 sınırı)`() {
         assertEquals(2.0, EarthquakeSyncPolicy.MIN_MAGNITUDE, 0.0)
-        assertEquals(30, EarthquakeSyncPolicy.RETENTION_DAYS)
-        assertEquals(30 * day, RETENTION_MILLIS)
+        assertEquals(8, EarthquakeSyncPolicy.RETENTION_DAYS)
+        assertEquals(8 * day, RETENTION_MILLIS)
     }
 
     @Test
-    fun `ilk yenilemede son 30 günün tamamı isteniyor`() {
-        assertEquals(now - 30 * day, EarthquakeSyncPolicy.windowStart(now, lastRefreshMillis = null, cacheVersion = null))
+    fun `ilk yenilemede saklama süresinin tamamı isteniyor`() {
+        assertEquals(now - 8 * day, EarthquakeSyncPolicy.windowStart(now, lastRefreshMillis = null, cacheVersion = null))
     }
 
     @Test
@@ -32,7 +32,7 @@ class EarthquakeSyncPolicyTest {
     }
 
     @Test
-    fun `oturum 02 önbelleği - yeni yenilenmiş olsa da 30 gün baştan isteniyor`() {
+    fun `oturum 02 önbelleği - yeni yenilenmiş olsa da tüm süre baştan isteniyor`() {
         // 02 sürümü DataStore'a önbellek sürümü yazmıyordu.
         val last = now - 10 * 60 * 1000L
 
@@ -47,7 +47,7 @@ class EarthquakeSyncPolicyTest {
     }
 
     @Test
-    fun `uzun aradan sonra 30 günden geriye gidilmiyor`() {
+    fun `uzun aradan sonra saklama süresinden geriye gidilmiyor`() {
         val last = now - 45 * day
 
         assertEquals(now - RETENTION_MILLIS, EarthquakeSyncPolicy.windowStart(now, last, CACHE_VERSION))

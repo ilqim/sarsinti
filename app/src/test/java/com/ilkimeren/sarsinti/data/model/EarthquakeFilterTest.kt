@@ -24,8 +24,8 @@ class EarthquakeFilterTest {
     }
 
     @Test
-    fun `tarih seçenekleri 24 saat, 7 gün ve 30 gün`() {
-        assertEquals(listOf(day, 7 * day, 30 * day), TimeRange.entries.map { it.durationMillis })
+    fun `tarih seçenekleri 24 saat ve 7 gün`() {
+        assertEquals(listOf(day, 7 * day), TimeRange.entries.map { it.durationMillis })
     }
 
     @Test
@@ -40,12 +40,12 @@ class EarthquakeFilterTest {
     @Test
     fun `tarih, büyüklük ve il birlikte sorguya geçiyor`() {
         val filter = EarthquakeFilter(
-            timeRange = TimeRange.LAST_30_DAYS,
+            timeRange = TimeRange.LAST_24_HOURS,
             magnitude = MagnitudeFilter.M3_PLUS,
             province = "Muğla",
         )
 
-        assertEquals(EarthquakeQuery(now - 30 * day, 3.0, "Muğla"), filter.toQuery(now))
+        assertEquals(EarthquakeQuery(now - day, 3.0, "Muğla"), filter.toQuery(now))
         assertFalse(filter.isDefault)
         assertEquals(3, filter.activeCount)
     }

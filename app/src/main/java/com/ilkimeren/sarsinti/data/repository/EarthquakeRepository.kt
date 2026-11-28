@@ -27,7 +27,7 @@ interface EarthquakeRepository {
     /** Filtreye uyan önbellekteki depremler, en yenisi önce. */
     fun observeEarthquakes(query: EarthquakeQuery): Flow<List<Earthquake>>
 
-    /** Tek bir deprem; önbellekte yoksa (ör. 30 günü geçip silindiyse) `null`. */
+    /** Tek bir deprem; önbellekte yoksa (ör. saklama süresini geçip silindiyse) `null`. */
     fun observeEarthquake(eventId: String): Flow<Earthquake?>
 
     /**

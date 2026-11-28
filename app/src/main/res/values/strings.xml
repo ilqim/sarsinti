@@ -15,7 +15,7 @@
     <string name="screen_assembly_areas">Toplanma Alanları</string>
     <string name="screen_settings">Ayarlar</string>
 
-    <string name="more_statistics_desc">Son 7 ve 30 günün grafikleri</string>
+    <string name="more_statistics_desc">Son 24 saatin ve 7 günün grafikleri</string>
     <string name="more_family_circle_desc">Yakınlarınla durum paylaş</string>
     <string name="more_assembly_areas_desc">En yakın toplanma alanları</string>
     <string name="more_settings_desc">Konumum, bildirimler, tema</string>
@@ -56,10 +56,8 @@
     <!-- Filtreler -->
     <string name="time_range_24h">24 saat</string>
     <string name="time_range_7d">7 gün</string>
-    <string name="time_range_30d">30 gün</string>
     <string name="time_range_24h_title">Son 24 saat</string>
     <string name="time_range_7d_title">Son 7 gün</string>
-    <string name="time_range_30d_title">Son 30 gün</string>
     <string name="magnitude_filter_all">Tümü (M2+)</string>
     <string name="magnitude_filter_m3">M3+</string>
     <string name="magnitude_filter_m4">M4+</string>
@@ -104,6 +102,26 @@
     <string name="map_count">%1$d deprem · M%2$s ve üzeri</string>
     <string name="map_attribution">© OpenStreetMap katkıcıları</string>
     <string name="map_open_detail">Detayı aç</string>
+
+    <!-- İstatistikler -->
+    <string name="stats_total">Toplam</string>
+    <string name="stats_daily_average">Günlük ortalama</string>
+    <string name="stats_hourly_average">Saatlik ortalama</string>
+    <string name="stats_hourly_title">Saatlik deprem sayısı</string>
+    <string name="stats_max_per_hour">En yoğun saat: %1$d deprem</string>
+    <string name="stats_strongest">En büyük</string>
+    <string name="stats_daily_title">Günlük deprem sayısı</string>
+    <string name="stats_day_value">%1$s: %2$d deprem</string>
+    <string name="stats_max_per_day">En yoğun gün: %1$d deprem</string>
+    <string name="stats_magnitude_title">Büyüklük dağılımı</string>
+    <string name="stats_magnitude_minor">M2.0–2.9</string>
+    <string name="stats_magnitude_light">M3.0–3.9</string>
+    <string name="stats_magnitude_moderate">M4.0–4.9</string>
+    <string name="stats_magnitude_strong">M5.0 ve üzeri</string>
+    <string name="stats_provinces_title">En çok deprem olan iller</string>
+    <string name="stats_provinces_empty">İl bilgisi olan deprem yok.</string>
+    <string name="stats_empty">Bu dönemde kayıtlı deprem yok. Depremler sekmesinden verileri yenileyebilirsin.</string>
+    <string name="stats_note">M%1$s ve üzeri depremler; saatler ve günler Türkiye saatiyledir (şu anki saat / bugün dahil). İl bilgisi olmayan deniz depremleri il listesinde sayılmaz.</string>
 
     <!-- Büyüklük renk kodu -->
     <string name="magnitude_legend_title">Büyüklük renkleri</string>

@@ -6,7 +6,7 @@ import com.ilkimeren.sarsinti.data.model.NearbyEarthquake
 /** Deprem detay ekranının durumu. */
 data class EarthquakeDetailUiState(
     val isLoading: Boolean = true,
-    /** `null` ve yükleme bittiyse deprem önbellekte yok (ör. 30 günü geçip silindi). */
+    /** `null` ve yükleme bittiyse deprem önbellekte yok (ör. saklama süresini geçip silindi). */
     val earthquake: Earthquake? = null,
     /** Aynı bölgedeki diğer depremler, en yenisi önce. */
     val nearby: List<NearbyEarthquake> = emptyList(),

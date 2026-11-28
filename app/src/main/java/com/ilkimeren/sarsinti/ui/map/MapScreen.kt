@@ -135,7 +135,7 @@ fun MapContent(
     }
 }
 
-/** 24 saat / 7 gün / 30 gün: tek parça seçim çubuğu, seçim anında uygulanır. */
+/** 24 saat / 7 gün: tek parça seçim çubuğu, seçim anında uygulanır. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TimeRangeSelector(

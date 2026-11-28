@@ -2,11 +2,13 @@ package com.ilkimeren.sarsinti.data.model
 
 import com.ilkimeren.sarsinti.data.repository.EarthquakeSyncPolicy
 
-/** Liste tarih filtresi (Oturum 03 kararı). Özel tarih aralığı yoktur. */
+/**
+ * Liste ve harita tarih filtresi. Özel tarih aralığı yoktur (Oturum 03 kararı). 30 gün 05'te
+ * kaldırıldı: AFAD `apiv2` yalnızca ~son 8 günü veriyor.
+ */
 enum class TimeRange(val durationMillis: Long) {
     LAST_24_HOURS(DAY_MILLIS),
     LAST_7_DAYS(7 * DAY_MILLIS),
-    LAST_30_DAYS(30 * DAY_MILLIS),
 }
 
 /**

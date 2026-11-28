@@ -3,6 +3,7 @@ package com.ilkimeren.sarsinti.util
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Instant
+import java.time.LocalDate
 
 class TimeFormatTest {
 
@@ -46,5 +47,11 @@ class TimeFormatTest {
         val now = utc("2026-11-28T11:23:00Z")
 
         assertEquals(RelativeTime.JustNow, RelativeTime.between(now + 5 * 60_000, now))
+    }
+
+    @Test
+    fun `gün ve ay Türkçe kısa adla`() {
+        assertEquals("28 Kas", TurkeyTime.formatDayMonth(LocalDate.of(2026, 11, 28)))
+        assertEquals("1 Şub", TurkeyTime.formatDayMonth(LocalDate.of(2026, 2, 1)))
     }
 }

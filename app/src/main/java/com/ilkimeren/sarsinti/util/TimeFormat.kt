@@ -1,6 +1,9 @@
 package com.ilkimeren.sarsinti.util
 
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.util.Locale
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -22,6 +25,16 @@ object TurkeyTime {
     /** Ör. `28.11.2026 14:20`. "Son güncelleme" gibi saniyenin gerekmediği yerler için. */
     fun formatDateTimeShort(epochMillis: Long): String =
         dateTimeShortFormatter.format(Instant.ofEpochMilli(epochMillis))
+
+    private val dayMonthFormatter = DateTimeFormatter.ofPattern("d MMM", Locale.forLanguageTag("tr"))
+
+    /** Ör. `28 Kas`. İstatistik grafiklerindeki gün etiketleri için. */
+    fun formatDayMonth(date: LocalDate): String = dayMonthFormatter.format(date)
+
+    private val hourFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+    /** Ör. `14:00`. Saatlik grafik etiketleri için (Türkiye saatiyle yerel zaman). */
+    fun formatHour(time: LocalDateTime): String = hourFormatter.format(time)
 }
 
 /** "x dk önce" metninin dilden bağımsız hali; metne `strings.xml` üzerinden çevrilir. */

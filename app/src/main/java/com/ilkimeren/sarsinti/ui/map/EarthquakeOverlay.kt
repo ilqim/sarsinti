@@ -15,7 +15,7 @@ import kotlin.math.hypot
 /**
  * Depremleri haritada renkli daireler olarak çizen katman.
  *
- * Yüzlerce `Marker` nesnesi yerine tek bir katman kullanılır: 30 günlük veri (~700 deprem) akıcı
+ * Yüzlerce `Marker` nesnesi yerine tek bir katman kullanılır: yüzlerce deprem akıcı
  * çizilir. Renk listedeki renk koduyla aynıdır, yarıçap [MarkerSize]'dan gelir; büyük depremler
  * küçüklerin üstünde kalsın diye küçükten büyüğe çizilir.
  *
