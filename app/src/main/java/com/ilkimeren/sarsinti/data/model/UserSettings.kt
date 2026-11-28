@@ -47,6 +47,11 @@ data class UserSettings(
     /** Bildirimlerde Konumum'a uzaklıktan bağımsız takip edilen iller (ör. ailenin ili). */
     val followedProvinces: Set<String> = emptySet(),
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    /**
+     * Bu andan önceki depremler bildirilmez (epoch ms). İlk açılış tamamlanınca ve bildirimi
+     * etkileyen bir ayar (kural, Konumum, takip edilen iller) değişince "şimdi" olur (07).
+     */
+    val alertsSinceMillis: Long = 0L,
 )
 
 /** İl ve ilçeleri (`assets/provinces.json`, kaynak: turkiye-api, MIT). Koordinat il merkezidir. */

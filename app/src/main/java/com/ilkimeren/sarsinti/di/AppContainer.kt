@@ -4,8 +4,8 @@ import android.content.Context
 import com.ilkimeren.sarsinti.BuildConfig
 import com.ilkimeren.sarsinti.data.local.ProvinceAssets
 import com.ilkimeren.sarsinti.data.local.SarsintiDatabase
-import com.ilkimeren.sarsinti.data.location.DeviceLocationSource
 import com.ilkimeren.sarsinti.data.local.SyncPreferences
+import com.ilkimeren.sarsinti.data.location.DeviceLocationSource
 import com.ilkimeren.sarsinti.data.remote.AfadApi
 import com.ilkimeren.sarsinti.data.remote.AfadJson
 import com.ilkimeren.sarsinti.data.repository.DefaultEarthquakeRepository
@@ -14,6 +14,9 @@ import com.ilkimeren.sarsinti.data.repository.DefaultLocationRepository
 import com.ilkimeren.sarsinti.data.repository.EarthquakeRepository
 import com.ilkimeren.sarsinti.data.repository.LocationRepository
 import com.ilkimeren.sarsinti.data.repository.SettingsRepository
+import com.ilkimeren.sarsinti.notification.EarthquakeAlertChecker
+import com.ilkimeren.sarsinti.notification.EarthquakeNotifier
+import com.ilkimeren.sarsinti.worker.EarthquakeCheckScheduler
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -39,6 +42,9 @@ interface AppContainer {
     val earthquakeRepository: EarthquakeRepository
     val settingsRepository: SettingsRepository
     val locationRepository: LocationRepository
+    val earthquakeNotifier: EarthquakeNotifier
+    val earthquakeAlertChecker: EarthquakeAlertChecker
+    val earthquakeCheckScheduler: EarthquakeCheckScheduler
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -93,4 +99,17 @@ class DefaultAppContainer(context: Context) : AppContainer {
             syncPreferences = SyncPreferences(appContext),
         )
     }
+
+    override val earthquakeNotifier: EarthquakeNotifier by lazy { EarthquakeNotifier(appContext) }
+
+    override val earthquakeAlertChecker: EarthquakeAlertChecker by lazy {
+        EarthquakeAlertChecker(
+            earthquakeRepository = earthquakeRepository,
+            settingsRepository = settingsRepository,
+            notifiedEventDao = database.notifiedEventDao(),
+            notifier = earthquakeNotifier,
+        )
+    }
+
+    override val earthquakeCheckScheduler: EarthquakeCheckScheduler by lazy { EarthquakeCheckScheduler(appContext) }
 }

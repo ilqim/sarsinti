@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -31,7 +32,10 @@ interface SettingsRepository {
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
-class DataStoreSettingsRepository(context: Context) : SettingsRepository {
+class DataStoreSettingsRepository(
+    context: Context,
+    private val clock: () -> Long = System::currentTimeMillis,
+) : SettingsRepository {
 
     private val dataStore = context.applicationContext.settingsDataStore
 
@@ -46,6 +50,7 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
             followedProvinces = prefs[FOLLOWED_PROVINCES] ?: emptySet(),
             themeMode = prefs[THEME_MODE]?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } }
                 ?: ThemeMode.SYSTEM,
+            alertsSinceMillis = prefs[ALERTS_SINCE] ?: 0L,
         )
     }
 
@@ -56,6 +61,7 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
             it[HOME_SOURCE] = location.source.name
             if (location.province != null) it[HOME_PROVINCE] = location.province else it.remove(HOME_PROVINCE)
             if (location.district != null) it[HOME_DISTRICT] = location.district else it.remove(HOME_DISTRICT)
+            it[ALERTS_SINCE] = clock()
         }
     }
 
@@ -63,11 +69,15 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
         dataStore.edit {
             it[RULE_MIN_MAGNITUDE] = rule.minMagnitude
             it[RULE_MAX_DISTANCE_KM] = rule.maxDistanceKm
+            it[ALERTS_SINCE] = clock()
         }
     }
 
     override suspend fun setFollowedProvinces(provinces: Set<String>) {
-        dataStore.edit { it[FOLLOWED_PROVINCES] = provinces }
+        dataStore.edit {
+            it[FOLLOWED_PROVINCES] = provinces
+            it[ALERTS_SINCE] = clock()
+        }
     }
 
     override suspend fun setThemeMode(mode: ThemeMode) {
@@ -75,7 +85,10 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
     }
 
     override suspend fun completeOnboarding() {
-        dataStore.edit { it[ONBOARDING_COMPLETED] = true }
+        dataStore.edit {
+            it[ONBOARDING_COMPLETED] = true
+            it[ALERTS_SINCE] = clock()
+        }
     }
 
     private fun readHomeLocation(prefs: Preferences): HomeLocation? {
@@ -102,5 +115,6 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
         val RULE_MAX_DISTANCE_KM = intPreferencesKey("rule_max_distance_km")
         val FOLLOWED_PROVINCES = stringSetPreferencesKey("followed_provinces")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val ALERTS_SINCE = longPreferencesKey("alerts_since_millis")
     }
 }

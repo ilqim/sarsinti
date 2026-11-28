@@ -67,6 +67,10 @@ abstract class EarthquakeDao {
     @Query("SELECT COUNT(*) FROM earthquakes WHERE magnitude >= :minMagnitude")
     abstract fun observeCount(minMagnitude: Double): Flow<Int>
 
+    /** Geliştirici araçları (07): sahte deprem kayıtlarını siler. */
+    @Query("DELETE FROM earthquakes WHERE eventId LIKE 'test-%'")
+    abstract suspend fun deleteTestEarthquakes()
+
     @Upsert
     abstract suspend fun upsertAll(earthquakes: List<EarthquakeEntity>)
 

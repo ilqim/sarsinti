@@ -9,6 +9,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -20,16 +21,27 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.ilkimeren.sarsinti.ui.navigation.EarthquakeDetailRoute
 import com.ilkimeren.sarsinti.ui.navigation.SarsintiNavHost
 import com.ilkimeren.sarsinti.ui.navigation.TopLevelDestination
 
 /** Uygulamanın kök composable'ı: alt navigasyon çubuğu + ekranlar. */
 @Composable
 fun SarsintiApp(
+    pendingEventId: String? = null,
+    onEventOpened: () -> Unit = {},
     navController: NavHostController = rememberNavController(),
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
+
+    // Bildirime dokunuldu: Depremler sekmesinde o depremin detayı açılır.
+    LaunchedEffect(pendingEventId) {
+        val eventId = pendingEventId ?: return@LaunchedEffect
+        navController.navigateToTab(TopLevelDestination.EARTHQUAKES)
+        navController.navigate(EarthquakeDetailRoute(eventId))
+        onEventOpened()
+    }
 
     Scaffold(
         // Üst kenar boşluklarını her ekranın kendi üst çubuğu yönetir.

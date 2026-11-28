@@ -16,5 +16,8 @@ class SarsintiApplication : Application() {
         super.onCreate()
         container = DefaultAppContainer(this)
         OsmdroidSetup.configure(this, AppInfo.USER_AGENT)
+        // Bildirimlerin yedek yolu (07): kanal ve ~15 dakikalık kontrol.
+        container.earthquakeNotifier.createChannels()
+        container.earthquakeCheckScheduler.schedule()
     }
 }

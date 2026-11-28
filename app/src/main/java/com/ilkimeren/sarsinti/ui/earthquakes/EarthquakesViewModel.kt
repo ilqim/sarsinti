@@ -1,5 +1,6 @@
 package com.ilkimeren.sarsinti.ui.earthquakes
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -127,6 +128,16 @@ class EarthquakesViewModel(
         filter.value = EarthquakeFilter()
     }
 
+    /**
+     * Ekran öne geldiğinde çağrılır: son yenileme [STALE_AFTER_MILLIS]'ten eskiyse (ya da son
+     * deneme başarısızsa) yeniler. Telefon uykudan çıktıktan sonra eski hata mesajı takılı kalmaz.
+     */
+    fun refreshIfStale() {
+        val state = uiState.value
+        val last = state.lastUpdatedMillis
+        if (state.refreshError != null || last == null || clock() - last >= STALE_AFTER_MILLIS) refresh()
+    }
+
     /** Pull-to-refresh ve "Tekrar dene" butonu. */
     fun refresh() {
         if (refreshJob?.isActive == true) return
@@ -138,8 +149,10 @@ class EarthquakesViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IOException) {
+                Log.w(TAG, "AFAD'a ulaşılamadı", e)
                 RefreshError.NETWORK
             } catch (e: Exception) {
+                Log.w(TAG, "AFAD yanıtı işlenemedi", e)
                 RefreshError.SERVER
             }
             refreshStatus.value = RefreshStatus(isRefreshing = false, error = error)
@@ -147,7 +160,9 @@ class EarthquakesViewModel(
     }
 
     companion object {
+        private const val TAG = "EarthquakesViewModel"
         private const val TICK_INTERVAL_MILLIS = 60_000L
+        private const val STALE_AFTER_MILLIS = 2 * 60_000L
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {

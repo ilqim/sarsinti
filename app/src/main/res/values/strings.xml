@@ -36,7 +36,7 @@
     <string name="relative_days">%1$d gün önce</string>
 
     <!-- Hatalar -->
-    <string name="error_network">İnternet bağlantısı yok veya AFAD sunucusuna ulaşılamıyor.</string>
+    <string name="error_network">AFAD sunucusuna şu anda ulaşılamıyor. İnternet bağlantınızı kontrol ediniz; bağlantı sağlandığında veriler otomatik olarak yenilenecektir.</string>
     <string name="error_afad_response">AFAD sunucusundan beklenmeyen bir yanıt geldi.</string>
 
     <!-- Depremler listesi -->
@@ -205,4 +205,26 @@
     <string name="settings_about_text">Sarsıntı bir erken uyarı sistemi değildir. Bilgiler, deprem gerçekleştikten sonra AFAD verileriyle gösterilir.</string>
     <string name="settings_sources_title">Veri kaynakları</string>
     <string name="settings_sources_text">Deprem verileri: AFAD (deprem.afad.gov.tr). Harita: © OpenStreetMap katkıcıları (ODbL). İl ve ilçe listesi: turkiye-api (MIT lisansı).</string>
+
+    <!-- Deprem bildirimleri (07) -->
+    <string name="notification_channel_alerts">Deprem uyarıları</string>
+    <string name="notification_channel_alerts_desc">Bildirim kuralınıza uyan depremler</string>
+    <string name="alert_title">M%1$s deprem · %2$s</string>
+    <string name="alert_text_near">Konumunuza %1$s km uzaklıkta</string>
+    <string name="alert_text_followed">Takip ettiğiniz il: %1$s</string>
+    <string name="alert_text_followed_with_distance">Takip ettiğiniz il: %1$s · Konumunuza %2$s km</string>
+    <string name="settings_notifications_background_note">Kontrol yaklaşık 15 dakikada bir yapılır; pil tasarrufu modunda bildirimler gecikebilir.</string>
+
+    <!-- Geliştirici araçları (yalnızca debug derlemesi) -->
+    <string name="dev_section_title">Geliştirici araçları</string>
+    <string name="dev_section_desc">Yalnızca geliştirme sürümünde görünür. Bildirimleri gerçek bir deprem beklemeden denemek içindir.</string>
+    <string name="dev_send_test_alert">Sahte deprem bildirimi oluştur</string>
+    <string name="dev_run_check_now">Arka plan kontrolünü şimdi çalıştır</string>
+    <string name="dev_delete_test_data">Sahte depremleri sil</string>
+    <string name="dev_test_earthquake_label">TEST – Gerçek deprem değildir</string>
+    <string name="dev_test_alert_sent">Sahte deprem oluşturuldu ve bildirim gönderildi.</string>
+    <string name="dev_test_alert_not_shown">Sahte deprem oluşturuldu ancak bildirim gösterilemedi. Bildirim izninin verildiğini kontrol ediniz.</string>
+    <string name="dev_needs_home_location">Sahte deprem konumunuzun yakınında oluşturulur; önce konumunuzu belirleyiniz.</string>
+    <string name="dev_check_started">Kontrol başlatıldı. Kurala uyan yeni bir deprem varsa birkaç saniye içinde bildirim gelir.</string>
+    <string name="dev_test_data_deleted">Sahte depremler silindi.</string>
 </resources>

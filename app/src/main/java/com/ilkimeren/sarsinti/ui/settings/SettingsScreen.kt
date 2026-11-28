@@ -33,6 +33,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ilkimeren.sarsinti.BuildConfig
 import com.ilkimeren.sarsinti.R
 import com.ilkimeren.sarsinti.data.model.HomeLocation
 import com.ilkimeren.sarsinti.data.model.LocationSource
@@ -72,6 +73,17 @@ fun SettingsScreen(
             onAddProvince = { showProvincePicker = true },
             onRemoveProvince = viewModel::removeFollowedProvince,
             onThemeChange = viewModel::setThemeMode,
+            developerTools = if (BuildConfig.DEBUG) {
+                val testLabel = stringResource(R.string.dev_test_earthquake_label)
+                DeveloperTools(
+                    message = uiState.developerMessage,
+                    onSendTestAlert = { viewModel.sendTestAlert(testLabel) },
+                    onRunCheckNow = viewModel::runCheckNow,
+                    onDeleteTestData = viewModel::deleteTestData,
+                )
+            } else {
+                null
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
@@ -102,6 +114,7 @@ fun SettingsContent(
     onRemoveProvince: (String) -> Unit,
     onThemeChange: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier,
+    developerTools: DeveloperTools? = null,
 ) {
     Column(
         modifier = modifier
@@ -128,6 +141,11 @@ fun SettingsContent(
 
         SettingsSection(R.string.settings_section_notifications) {
             NotificationRuleEditor(rule = settings.notificationRule, onRuleChange = onRuleChange)
+            Text(
+                stringResource(R.string.settings_notifications_background_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             if (notificationPermission.isGranted) {
                 Text(
                     stringResource(R.string.notification_permission_granted),
@@ -178,6 +196,10 @@ fun SettingsContent(
             }
         }
 
+        developerTools?.let { tools ->
+            SettingsSection(R.string.dev_section_title) { DeveloperToolsContent(tools) }
+        }
+
         SettingsSection(R.string.settings_section_about) {
             Text(stringResource(R.string.settings_about_text), style = MaterialTheme.typography.bodyMedium)
             HorizontalDivider()
@@ -188,6 +210,48 @@ fun SettingsContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+/** Geliştirici araçları; yalnızca debug derlemesinde gösterilir (07: bildirim denemesi). */
+data class DeveloperTools(
+    val message: DeveloperMessage?,
+    val onSendTestAlert: () -> Unit,
+    val onRunCheckNow: () -> Unit,
+    val onDeleteTestData: () -> Unit,
+)
+
+@Composable
+private fun DeveloperToolsContent(tools: DeveloperTools) {
+    Text(
+        stringResource(R.string.dev_section_desc),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    OutlinedButton(onClick = tools.onSendTestAlert, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.dev_send_test_alert))
+    }
+    OutlinedButton(onClick = tools.onRunCheckNow, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.dev_run_check_now))
+    }
+    OutlinedButton(onClick = tools.onDeleteTestData, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.dev_delete_test_data))
+    }
+    tools.message?.let { message ->
+        Text(
+            text = when (message) {
+                is DeveloperMessage.TestAlertSent -> if (message.notificationCount > 0) {
+                    stringResource(R.string.dev_test_alert_sent)
+                } else {
+                    stringResource(R.string.dev_test_alert_not_shown)
+                }
+                DeveloperMessage.NeedsHomeLocation -> stringResource(R.string.dev_needs_home_location)
+                DeveloperMessage.CheckStarted -> stringResource(R.string.dev_check_started)
+                DeveloperMessage.TestDataDeleted -> stringResource(R.string.dev_test_data_deleted)
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 

@@ -5,13 +5,18 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.ilkimeren.sarsinti.data.model.Earthquake
 import com.ilkimeren.sarsinti.data.model.NotificationRule
 import com.ilkimeren.sarsinti.data.model.Province
 import com.ilkimeren.sarsinti.data.model.ThemeMode
 import com.ilkimeren.sarsinti.data.model.UserSettings
+import com.ilkimeren.sarsinti.data.repository.DefaultEarthquakeRepository
+import com.ilkimeren.sarsinti.data.repository.EarthquakeRepository
 import com.ilkimeren.sarsinti.data.repository.LocationRepository
 import com.ilkimeren.sarsinti.data.repository.SettingsRepository
+import com.ilkimeren.sarsinti.notification.EarthquakeAlertChecker
 import com.ilkimeren.sarsinti.ui.sarsintiApplication
+import com.ilkimeren.sarsinti.worker.EarthquakeCheckScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -19,20 +24,38 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+/** Geliştirici araçlarının (yalnızca debug derlemesi) sonucu. */
+sealed interface DeveloperMessage {
+    data class TestAlertSent(val notificationCount: Int) : DeveloperMessage
+    data object NeedsHomeLocation : DeveloperMessage
+    data object CheckStarted : DeveloperMessage
+    data object TestDataDeleted : DeveloperMessage
+}
+
 data class SettingsUiState(
     val settings: UserSettings = UserSettings(),
     val provinces: List<Province> = emptyList(),
+    val developerMessage: DeveloperMessage? = null,
 )
 
 class SettingsViewModel(
     private val settingsRepository: SettingsRepository,
     locationRepository: LocationRepository,
+    private val earthquakeRepository: EarthquakeRepository,
+    private val alertChecker: EarthquakeAlertChecker,
+    private val checkScheduler: EarthquakeCheckScheduler,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
     private val provinces = MutableStateFlow<List<Province>>(emptyList())
+    private val developerMessage = MutableStateFlow<DeveloperMessage?>(null)
 
-    val uiState: StateFlow<SettingsUiState> = combine(settingsRepository.settings, provinces) { settings, list ->
-        SettingsUiState(settings = settings, provinces = list)
+    val uiState: StateFlow<SettingsUiState> = combine(
+        settingsRepository.settings,
+        provinces,
+        developerMessage,
+    ) { settings, list, message ->
+        SettingsUiState(settings = settings, provinces = list, developerMessage = message)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     init {
@@ -51,6 +74,53 @@ class SettingsViewModel(
         viewModelScope.launch { settingsRepository.setThemeMode(mode) }
     }
 
+    // ---------- Geliştirici araçları (yalnızca debug derlemesinde görünür) ----------
+
+    /**
+     * Konumum'a ~11 km uzaklıkta, kuraldaki büyüklüğün biraz üstünde sahte bir deprem yazar ve
+     * bildirim kontrolünü AFAD'a gitmeden çalıştırır: gerçek bir depremdeki yolun aynısı (kural,
+     * tekrar engeli, bildirim, dokununca detay). [label] listede görünecek yer adıdır.
+     */
+    fun sendTestAlert(label: String) {
+        viewModelScope.launch {
+            val settings = uiState.value.settings
+            val home = settings.homeLocation
+            if (home == null) {
+                developerMessage.value = DeveloperMessage.NeedsHomeLocation
+                return@launch
+            }
+            val now = clock()
+            earthquakeRepository.insertTestEarthquake(
+                Earthquake(
+                    eventId = DefaultEarthquakeRepository.TEST_EVENT_PREFIX + now,
+                    timeMillis = now,
+                    latitude = home.latitude + TEST_LATITUDE_OFFSET,
+                    longitude = home.longitude,
+                    depthKm = 7.0,
+                    magnitude = settings.notificationRule.minMagnitude + 0.3,
+                    magnitudeType = "ML",
+                    location = label,
+                    province = home.province,
+                    district = home.district,
+                ),
+            )
+            developerMessage.value = DeveloperMessage.TestAlertSent(alertChecker.check(refresh = false))
+        }
+    }
+
+    /** Arka plandaki kontrolü (AFAD'dan gerçek veriyle) hemen bir kez çalıştırır. */
+    fun runCheckNow() {
+        checkScheduler.runNow()
+        developerMessage.value = DeveloperMessage.CheckStarted
+    }
+
+    fun deleteTestData() {
+        viewModelScope.launch {
+            alertChecker.deleteTestData()
+            developerMessage.value = DeveloperMessage.TestDataDeleted
+        }
+    }
+
     private fun updateFollowed(change: (Set<String>) -> Set<String>) {
         viewModelScope.launch {
             settingsRepository.setFollowedProvinces(change(uiState.value.settings.followedProvinces))
@@ -58,10 +128,19 @@ class SettingsViewModel(
     }
 
     companion object {
+        /** Sahte deprem Konumum'un ~11 km kuzeyine yazılır. */
+        private const val TEST_LATITUDE_OFFSET = 0.1
+
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = sarsintiApplication().container
-                SettingsViewModel(container.settingsRepository, container.locationRepository)
+                SettingsViewModel(
+                    settingsRepository = container.settingsRepository,
+                    locationRepository = container.locationRepository,
+                    earthquakeRepository = container.earthquakeRepository,
+                    alertChecker = container.earthquakeAlertChecker,
+                    checkScheduler = container.earthquakeCheckScheduler,
+                )
             }
         }
     }

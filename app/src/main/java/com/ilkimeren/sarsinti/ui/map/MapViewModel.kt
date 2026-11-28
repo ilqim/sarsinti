@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -78,10 +79,15 @@ class MapViewModel(
     var camera: MapCamera = MapCamera.TURKEY
         private set
 
-    init {
-        // Harita listeden önce açılmış olabilir; önbellek sessizce güncellenir. Hata olursa
-        // önbellekteki veri gösterilmeye devam eder ("Son güncelleme" ve hata mesajı listede).
+    /**
+     * Ekran her öne geldiğinde çağrılır (ilk açılış dahil): son yenileme [STALE_AFTER_MILLIS]'ten
+     * eskiyse önbellek sessizce güncellenir. Hata olursa önbellekteki veri gösterilmeye devam eder
+     * ("Son güncelleme" ve hata mesajı listede).
+     */
+    fun refreshIfStale() {
         viewModelScope.launch {
+            val last = repository.lastUpdatedMillis.first()
+            if (last != null && clock() - last < STALE_AFTER_MILLIS) return@launch
             try {
                 repository.refresh()
             } catch (e: CancellationException) {
@@ -107,6 +113,7 @@ class MapViewModel(
 
     companion object {
         private const val TICK_INTERVAL_MILLIS = 60_000L
+        private const val STALE_AFTER_MILLIS = 2 * 60_000L
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {

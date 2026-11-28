@@ -8,7 +8,7 @@
     <!-- Konumum (06): yalnızca ön planda, tek seferlik. Arka plan konum izni istenmez. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <!-- Android 13+ bildirim izni (06'da ilk açılışta istenir, bildirimler 07'de). -->
+    <!-- Android 13+ bildirim izni (06'da ilk açılışta istenir; deprem bildirimleri 07). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
@@ -25,6 +25,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.Sarsinti">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
