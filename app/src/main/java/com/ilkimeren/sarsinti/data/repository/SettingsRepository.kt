@@ -30,6 +30,9 @@ interface SettingsRepository {
     suspend fun setThemeMode(mode: ThemeMode)
     suspend fun completeOnboarding()
     suspend fun setHousehold(household: HouseholdInfo)
+    /** "Çantamı kontrol ettim" (09). */
+    suspend fun markKitChecked()
+    suspend fun setKitCheckReminderSent(atMillis: Long)
 }
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -54,6 +57,8 @@ class DataStoreSettingsRepository(
                 ?: ThemeMode.SYSTEM,
             alertsSinceMillis = prefs[ALERTS_SINCE] ?: 0L,
             household = readHousehold(prefs),
+            kitCheckedAtMillis = prefs[KIT_CHECKED_AT],
+            kitCheckReminderSentAtMillis = prefs[KIT_CHECK_REMINDER_SENT_AT],
         )
     }
 
@@ -103,7 +108,17 @@ class DataStoreSettingsRepository(
             it[HOUSEHOLD_DISABLED] = household.hasDisabled
             it[HOUSEHOLD_MEDICATION] = household.hasMedication
             it[HOUSEHOLD_PET] = household.hasPet
+            // 6 aylık kontrol hatırlatması hane bilgilerinin ilk girildiği andan sayılmaya başlar.
+            if (it[KIT_CHECKED_AT] == null) it[KIT_CHECKED_AT] = clock()
         }
+    }
+
+    override suspend fun markKitChecked() {
+        dataStore.edit { it[KIT_CHECKED_AT] = clock() }
+    }
+
+    override suspend fun setKitCheckReminderSent(atMillis: Long) {
+        dataStore.edit { it[KIT_CHECK_REMINDER_SENT_AT] = atMillis }
     }
 
     private fun readHousehold(prefs: Preferences): HouseholdInfo? {
@@ -149,5 +164,7 @@ class DataStoreSettingsRepository(
         val HOUSEHOLD_DISABLED = booleanPreferencesKey("household_disabled")
         val HOUSEHOLD_MEDICATION = booleanPreferencesKey("household_medication")
         val HOUSEHOLD_PET = booleanPreferencesKey("household_pet")
+        val KIT_CHECKED_AT = longPreferencesKey("kit_checked_at_millis")
+        val KIT_CHECK_REMINDER_SENT_AT = longPreferencesKey("kit_check_reminder_sent_at_millis")
     }
 }

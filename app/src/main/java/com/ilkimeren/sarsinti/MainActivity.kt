@@ -18,46 +18,54 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ilkimeren.sarsinti.data.model.ThemeMode
 import com.ilkimeren.sarsinti.ui.AppViewModel
+import com.ilkimeren.sarsinti.ui.DeepLink
 import com.ilkimeren.sarsinti.ui.SarsintiApp
 import com.ilkimeren.sarsinti.ui.onboarding.OnboardingScreen
 import com.ilkimeren.sarsinti.ui.theme.SarsintiTheme
 
 class MainActivity : ComponentActivity() {
 
-    /** Bildirime dokunularak açılacak deprem; açılınca `null` olur. */
-    private val pendingEventId = mutableStateOf<String?>(null)
+    /** Bildirime dokunularak açılacak yer; açılınca `null` olur. */
+    private val pendingDeepLink = mutableStateOf<DeepLink?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         // Ekran döndürülünce aynı bildirim ikinci kez açılmasın.
-        if (savedInstanceState == null) pendingEventId.value = intent.eventId()
+        if (savedInstanceState == null) pendingDeepLink.value = intent.deepLink()
         setContent {
             SarsintiRoot(
-                pendingEventId = pendingEventId.value,
-                onEventOpened = { pendingEventId.value = null },
+                pendingDeepLink = pendingDeepLink.value,
+                onDeepLinkOpened = { pendingDeepLink.value = null },
             )
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.eventId()?.let { pendingEventId.value = it }
+        intent.deepLink()?.let { pendingDeepLink.value = it }
     }
 
-    private fun Intent?.eventId(): String? = this?.getStringExtra(EXTRA_EVENT_ID)
+    private fun Intent?.deepLink(): DeepLink? {
+        if (this == null) return null
+        getStringExtra(EXTRA_EVENT_ID)?.let { return DeepLink.Earthquake(it) }
+        return if (getBooleanExtra(EXTRA_OPEN_KIT, false)) DeepLink.Kit else null
+    }
 
     companion object {
         /** Bildirimden açılan depremin AFAD kimliği. */
         const val EXTRA_EVENT_ID = "com.ilkimeren.sarsinti.EVENT_ID"
+
+        /** Çanta hatırlatmasından açılış: Afet Çantam sekmesi (09). */
+        const val EXTRA_OPEN_KIT = "com.ilkimeren.sarsinti.OPEN_KIT"
     }
 }
 
 /** Tema ayarını uygular; ilk açılış tamamlanmadıysa tanıtım akışını, sonra uygulamayı gösterir. */
 @Composable
 private fun SarsintiRoot(
-    pendingEventId: String?,
-    onEventOpened: () -> Unit,
+    pendingDeepLink: DeepLink?,
+    onDeepLinkOpened: () -> Unit,
     viewModel: AppViewModel = viewModel(factory = AppViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -71,7 +79,7 @@ private fun SarsintiRoot(
             // Ayarlar okunana kadar boş arka plan (tanıtım ekranı bir an görünüp kaybolmasın).
             !uiState.isLoaded -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
             !uiState.onboardingCompleted -> OnboardingScreen()
-            else -> SarsintiApp(pendingEventId = pendingEventId, onEventOpened = onEventOpened)
+            else -> SarsintiApp(pendingDeepLink = pendingDeepLink, onDeepLinkOpened = onDeepLinkOpened)
         }
     }
 }

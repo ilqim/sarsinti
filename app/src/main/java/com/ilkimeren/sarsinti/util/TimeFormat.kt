@@ -31,6 +31,17 @@ object TurkeyTime {
     /** Ör. `28 Kas`. İstatistik grafiklerindeki gün etiketleri için. */
     fun formatDayMonth(date: LocalDate): String = dayMonthFormatter.format(date)
 
+    private val dateFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+
+    /** Ör. `12.03.2027`. Son kullanma tarihleri için (`LocalDate.toEpochDay`). */
+    fun formatEpochDay(epochDay: Long): String = dateFormatter.format(LocalDate.ofEpochDay(epochDay))
+
+    /** Ör. `28.11.2026`. Türkiye saatiyle gün. */
+    fun formatDate(epochMillis: Long): String = dateFormatter.format(Instant.ofEpochMilli(epochMillis).atZone(ZONE))
+
+    /** Türkiye saatiyle bugünün `LocalDate.toEpochDay` değeri. */
+    fun todayEpochDay(nowMillis: Long): Long = Instant.ofEpochMilli(nowMillis).atZone(ZONE).toLocalDate().toEpochDay()
+
     private val hourFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
     /** Ör. `14:00`. Saatlik grafik etiketleri için (Türkiye saatiyle yerel zaman). */

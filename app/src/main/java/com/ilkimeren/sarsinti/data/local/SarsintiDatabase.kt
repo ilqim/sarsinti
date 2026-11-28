@@ -11,7 +11,8 @@ import androidx.room.RoomDatabase
  * 15); her eklemede [version] artar ve geçiş eklenir.
  *
  * Sürümler: 1 = `earthquakes` (02) · 2 = + `notified_events` (07) · 3 = + `kit_item_states`,
- * `kit_custom_items` (08). Geçişler otomatik (yalnızca yeni tablo eklendi).
+ * `kit_custom_items` (08) · 4 = çanta tablolarına son kullanma tarihi ve hatırlatma aşaması (09).
+ * Geçişler otomatik (yalnızca yeni tablo ya da varsayılan değerli sütun eklendi).
  */
 @Database(
     entities = [
@@ -20,11 +21,12 @@ import androidx.room.RoomDatabase
         KitItemStateEntity::class,
         KitCustomItemEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 3, to = 4),
     ],
 )
 abstract class SarsintiDatabase : RoomDatabase() {

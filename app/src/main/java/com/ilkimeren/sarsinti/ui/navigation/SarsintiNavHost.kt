@@ -2,6 +2,7 @@ package com.ilkimeren.sarsinti.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -35,7 +36,18 @@ fun SarsintiNavHost(
         startDestination = HomeRoute,
         modifier = modifier,
     ) {
-        composable<HomeRoute> { HomeScreen() }
+        composable<HomeRoute> {
+            HomeScreen(
+                onOpenKit = {
+                    // Alt çubuktaki sekmeye geçişle aynı davranış.
+                    navController.navigate(KitRoute) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+            )
+        }
         composable<KitRoute> { KitScreen() }
 
         navigation<EarthquakesGraph>(startDestination = EarthquakesRoute) {

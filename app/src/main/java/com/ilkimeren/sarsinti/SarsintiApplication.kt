@@ -19,5 +19,8 @@ class SarsintiApplication : Application() {
         // Bildirimlerin yedek yolu (07): kanal ve ~15 dakikalık kontrol.
         container.earthquakeNotifier.createChannels()
         container.earthquakeCheckScheduler.schedule()
+        // Çanta hatırlatmaları (09): kanal ve günlük kontrol.
+        container.kitReminderNotifier.createChannel()
+        container.kitReminderScheduler.schedule()
     }
 }

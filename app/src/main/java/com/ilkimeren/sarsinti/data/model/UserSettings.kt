@@ -54,6 +54,10 @@ data class UserSettings(
     val alertsSinceMillis: Long = 0L,
     /** Hane bilgileri (08); `null`: henüz girilmedi (Çantam ilk açılışta formu gösterir). */
     val household: HouseholdInfo? = null,
+    /** Çantanın en son kontrol edildiği an (09: "Kontrol ettim"; ilk değer hane bilgilerinin girildiği an). */
+    val kitCheckedAtMillis: Long? = null,
+    /** 6 aylık kontrol hatırlatmasının en son gönderildiği an. */
+    val kitCheckReminderSentAtMillis: Long? = null,
 )
 
 /** İl ve ilçeleri (`assets/provinces.json`, kaynak: turkiye-api, MIT). Koordinat il merkezidir. */

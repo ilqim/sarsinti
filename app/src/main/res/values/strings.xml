@@ -6,7 +6,7 @@
     <string name="nav_home">Ana Sayfa</string>
     <string name="nav_earthquakes">Depremler</string>
     <string name="nav_map">Harita</string>
-    <string name="nav_kit">Çantam</string>
+    <string name="nav_kit">Afet Çantam</string>
     <string name="nav_more">Daha Fazla</string>
 
     <!-- Daha Fazla altındaki ekranlar -->
@@ -236,6 +236,8 @@
     <string name="kit_source_note">Bu liste AFAD ve uluslararası afet kuruluşlarının önerilerine göre hazırlanmıştır. Çanta içeriğini, özellikle son kullanma tarihlerini, 6 ayda bir kontrol ediniz.</string>
     <string name="kit_section_under_rubble">Enkaz altında gerekenler</string>
     <string name="kit_section_after">Depremden sonra gerekenler</string>
+    <string name="kit_tab_under_rubble">Enkaz altında</string>
+    <string name="kit_tab_after">Depremden sonra</string>
     <string name="kit_sections_note">Bu malzemelerin tamamı şimdiden çantanızda bulunmalıdır; sekmeler, malzemelerin ne zaman işe yarayacağına göre ayrılmıştır.</string>
     <string name="kit_group_item">%1$s: %2$s</string>
     <string name="kit_priority_essential">Temel</string>
@@ -338,4 +340,35 @@
     <string name="household_short_medication">düzenli ilaç</string>
     <string name="household_short_pet">evcil hayvan</string>
     <string name="settings_section_household">Hane bilgilerim</string>
+
+    <!-- Son kullanma ve hatırlatmalar (09) -->
+    <string name="kit_expiry_add">+ Son kullanma tarihi ekle</string>
+    <string name="kit_expiry_value">Son kullanma: %1$s</string>
+    <string name="kit_expiry_soon">Yaklaşıyor</string>
+    <string name="kit_expiry_expired">Tarihi geçti</string>
+    <string name="kit_expiry_title">Son kullanma tarihini seçiniz</string>
+    <string name="kit_expiry_remove">Tarihi sil</string>
+    <string name="kit_last_checked">Son kontrol: %1$s</string>
+    <string name="kit_never_checked">Henüz kontrol edilmedi</string>
+    <string name="kit_mark_checked">Kontrol ettim</string>
+    <string name="home_kit_not_started">Afet çantanızı hazırlamak için dokununuz.</string>
+    <string name="home_kit_essential_progress">Temel malzemeler %1$d/%2$d</string>
+
+    <string name="notification_channel_kit">Çanta hatırlatmaları</string>
+    <string name="notification_channel_kit_desc">Son kullanma tarihleri ve 6 aylık çanta kontrolü</string>
+    <string name="kit_reminder_expiring_title">Son kullanma tarihi yaklaşan malzemeler</string>
+    <string name="kit_reminder_expired_title">Afet çantanızda son kullanma tarihi geçen malzemeler var</string>
+    <string name="kit_reminder_line_30_days">%1$s: 30 günden az kaldı</string>
+    <string name="kit_reminder_line_7_days">%1$s: 7 günden az kaldı</string>
+    <string name="kit_reminder_line_expired">%1$s: tarihi geçti</string>
+    <string name="kit_reminder_check_title">Afet çantanızı kontrol ediniz</string>
+    <string name="kit_reminder_check_text">Son kontrolün üzerinden 6 ay geçti. Su, gıda ve ilaçların son kullanma tarihlerini ve pillerin çalıştığını kontrol ediniz.</string>
+    <string name="dev_run_kit_reminders">Çanta hatırlatmalarını şimdi kontrol et</string>
+    <string name="dev_kit_check_started">Çanta kontrolü başlatıldı. Hatırlatılacak bir şey varsa birkaç saniye içinde bildirim gelir.</string>
+
+    <!-- Son kullanma uyarıları (09b) -->
+    <string name="kit_banner_expired">⚠ %1$d malzemenin son kullanma tarihi geçti</string>
+    <string name="kit_banner_soon">%1$d malzemenin son kullanma tarihine 30 günden az kaldı</string>
+    <string name="kit_banner_show">Göster</string>
+    <string name="kit_tab_warning">⚠ %1$d</string>
 </resources>

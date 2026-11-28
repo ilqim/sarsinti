@@ -65,13 +65,35 @@ sealed interface KitQuantity {
     data class PersonDays(val persons: Int, val days: Int) : KitQuantity
 }
 
-/** Şablondaki bir malzeme. [id] kalıcıdır (işaretler bu kimlikle saklanır); adı arayüz bulur. */
+/**
+ * Şablondaki bir malzeme. [id] kalıcıdır (işaretler bu kimlikle saklanır); adı arayüz bulur.
+ * [tracksExpiry]: son kullanma tarihi girilebilir (su, gıda, ilaç, pil…; 09).
+ */
 data class KitTemplateItem(
     val id: String,
     val priority: KitPriority,
     val quantity: KitQuantityRule = KitQuantityRule.None,
     val condition: HouseholdCondition? = null,
+    val tracksExpiry: Boolean = false,
 )
+
+/** Bir şablon maddesinin kaydedilmiş durumu. [expiryEpochDay]: son kullanma günü (`LocalDate.toEpochDay`). */
+data class KitItemState(
+    val isChecked: Boolean = false,
+    val expiryEpochDay: Long? = null,
+)
+
+/** Son kullanma durumu (09). */
+enum class ExpiryStatus {
+    /** Tarih girilmemiş ya da 30 günden fazla var. */
+    OK,
+
+    /** 30 gün ya da daha az kaldı. */
+    SOON,
+
+    /** Tarih geçti: madde hazır sayılmaz. */
+    EXPIRED,
+}
 
 /** Şablonun bir satırı: tek malzeme ya da açılır grup (ör. hijyen malzemeleri). */
 sealed interface KitTemplateEntry {
@@ -87,12 +109,13 @@ sealed interface KitTemplateEntry {
     ) : KitTemplateEntry
 }
 
-/** Kullanıcının eklediği malzeme; "Önerilen" sayılır. */
+/** Kullanıcının eklediği malzeme; "Önerilen" sayılır. Son kullanma tarihi girilebilir. */
 data class KitCustomItem(
     val id: Long,
     val section: KitSection,
     val name: String,
     val isChecked: Boolean,
+    val expiryEpochDay: Long? = null,
 )
 
 // ---------- Hesaplanmış liste (ekranın gördüğü) ----------
@@ -106,7 +129,13 @@ data class KitItem(
     val priority: KitPriority,
     val quantity: KitQuantity?,
     val isChecked: Boolean,
-)
+    val tracksExpiry: Boolean = false,
+    val expiryEpochDay: Long? = null,
+    val expiryStatus: ExpiryStatus = ExpiryStatus.OK,
+) {
+    /** İşaretli ve tarihi geçmemiş: hazırlıkta sayılır. */
+    val isReady: Boolean get() = isChecked && expiryStatus != ExpiryStatus.EXPIRED
+}
 
 sealed interface KitEntry {
     /**
@@ -116,7 +145,7 @@ sealed interface KitEntry {
     data class Single(val item: KitItem, val groupId: String? = null) : KitEntry
     /** Açılır grup (o sekmede en az iki maddesi olan). Etiket grup satırında değil, maddelerde. */
     data class Group(val id: String, val items: List<KitItem>) : KitEntry {
-        val checkedCount: Int get() = items.count { it.isChecked }
+        val readyCount: Int get() = items.count { it.isReady }
     }
 }
 
@@ -136,4 +165,8 @@ data class KitChecklist(
     val sections: List<KitSectionState>,
     val essential: KitProgress,
     val recommended: KitProgress,
+    /** Tarihi geçmiş malzeme sayısı (hazır sayılmazlar). */
+    val expiredCount: Int = 0,
+    /** Tarihine 30 gün ya da daha az kalan malzeme sayısı. */
+    val expiringSoonCount: Int = 0,
 )

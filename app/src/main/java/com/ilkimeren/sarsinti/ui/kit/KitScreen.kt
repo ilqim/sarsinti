@@ -1,5 +1,6 @@
 package com.ilkimeren.sarsinti.ui.kit
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,12 +14,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -33,10 +38,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,6 +54,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -55,16 +64,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ilkimeren.sarsinti.R
 import com.ilkimeren.sarsinti.data.kit.KitTemplate
+import com.ilkimeren.sarsinti.data.model.ExpiryStatus
 import com.ilkimeren.sarsinti.data.model.HouseholdInfo
 import com.ilkimeren.sarsinti.data.model.KitChecklist
 import com.ilkimeren.sarsinti.data.model.KitEntry
 import com.ilkimeren.sarsinti.data.model.KitItem
+import com.ilkimeren.sarsinti.data.model.KitItemState
 import com.ilkimeren.sarsinti.data.model.KitPriority
 import com.ilkimeren.sarsinti.data.model.KitSection
 import com.ilkimeren.sarsinti.data.repository.RoomKitRepository
 import com.ilkimeren.sarsinti.ui.components.SarsintiTopBar
 import com.ilkimeren.sarsinti.ui.theme.SarsintiTheme
 import com.ilkimeren.sarsinti.util.KitChecklistBuilder
+import com.ilkimeren.sarsinti.util.TurkeyTime
 
 /** Kullanıcı eylemleri. */
 data class KitActions(
@@ -72,9 +84,11 @@ data class KitActions(
     val onSaveHousehold: (HouseholdInfo) -> Unit,
     val onAddCustomItem: (KitSection, String) -> Unit,
     val onDeleteCustomItem: (Long) -> Unit,
+    val onSetExpiry: (KitItem, Long?) -> Unit,
+    val onMarkChecked: () -> Unit,
 ) {
     companion object {
-        val None = KitActions({}, {}, { _, _ -> }, {})
+        val None = KitActions({}, {}, { _, _ -> }, {}, { _, _ -> }, {})
     }
 }
 
@@ -91,6 +105,8 @@ fun KitScreen(
             onSaveHousehold = viewModel::saveHousehold,
             onAddCustomItem = viewModel::addCustomItem,
             onDeleteCustomItem = viewModel::deleteCustomItem,
+            onSetExpiry = viewModel::setExpiry,
+            onMarkChecked = viewModel::markChecked,
         ),
         modifier = modifier,
     )
@@ -126,7 +142,7 @@ fun KitContent(
         when {
             !uiState.isLoaded -> Box(contentModifier, contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             household == null || uiState.checklist == null -> FirstSetup(actions.onSaveHousehold, contentModifier)
-            else -> Checklist(uiState.checklist, actions, contentModifier)
+            else -> Checklist(uiState.checklist, uiState.checkedAtMillis, actions, contentModifier)
         }
     }
 
@@ -163,14 +179,44 @@ private fun FirstSetup(onSave: (HouseholdInfo) -> Unit, modifier: Modifier) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Checklist(checklist: KitChecklist, actions: KitActions, modifier: Modifier) {
+private fun Checklist(checklist: KitChecklist, checkedAtMillis: Long?, actions: KitActions, modifier: Modifier) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var expandedGroups by rememberSaveable { mutableStateOf(listOf<String>()) }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
+    // Tarihi düzenlenen maddenin anahtarı (KitItem.key).
+    var datePickerKey by rememberSaveable { mutableStateOf<String?>(null) }
+    // "Göster" ile kaydırılacak maddenin anahtarı.
+    var scrollToKey by remember { mutableStateOf<String?>(null) }
+    val listState = rememberLazyListState()
     val section = checklist.sections[selectedTab]
+    val warning = remember(checklist) { firstExpiryWarning(checklist) }
 
-    LazyColumn(modifier = modifier, contentPadding = PaddingValues(bottom = 24.dp)) {
-        item(key = "progress") { ProgressCard(checklist, Modifier.padding(16.dp)) }
+    // Sekme ve grup değiştikten sonra (liste yeniden çizilince) maddeye kaydır.
+    LaunchedEffect(scrollToKey) {
+        val key = scrollToKey ?: return@LaunchedEffect
+        val index = rowIndexOf(checklist.sections[selectedTab].entries, expandedGroups, key, headerCount = HEADER_ROWS + 1)
+        if (index != null) listState.animateScrollToItem(index)
+        scrollToKey = null
+    }
+
+    LazyColumn(state = listState, modifier = modifier, contentPadding = PaddingValues(bottom = 24.dp)) {
+        if (warning != null) {
+            item(key = "expiry_banner") {
+                ExpiryBanner(
+                    expiredCount = checklist.expiredCount,
+                    soonCount = checklist.expiringSoonCount,
+                    onShow = {
+                        selectedTab = warning.sectionIndex
+                        warning.groupId?.let { id -> if (id !in expandedGroups) expandedGroups = expandedGroups + id }
+                        scrollToKey = warning.itemKey
+                    },
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                )
+            }
+        }
+        item(key = "progress") {
+            ProgressCard(checklist, checkedAtMillis, actions.onMarkChecked, Modifier.padding(16.dp))
+        }
         item(key = "sections_note") {
             Text(
                 text = stringResource(R.string.kit_sections_note),
@@ -188,24 +234,55 @@ private fun Checklist(checklist: KitChecklist, actions: KitActions, modifier: Mo
                         text = {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    stringResource(state.section.titleRes()),
+                                    stringResource(state.section.tabTitleRes()),
                                     textAlign = TextAlign.Center,
-                                    maxLines = 2,
+                                    maxLines = 1,
                                 )
-                                Text(
-                                    stringResource(R.string.kit_progress_count, state.progress.done, state.progress.total),
-                                    style = MaterialTheme.typography.labelSmall,
-                                )
+                                val issues = state.entries.sumOf { e ->
+                                    e.allItems().count { it.expiryStatus != ExpiryStatus.OK }
+                                }
+                                val worst = worstStatus(state.entries.flatMap { it.allItems() })
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        stringResource(R.string.kit_progress_count, state.progress.done, state.progress.total),
+                                        style = MaterialTheme.typography.labelSmall,
+                                    )
+                                    if (issues > 0) {
+                                        expiryColors(worst)?.let { colors ->
+                                            Surface(
+                                                shape = MaterialTheme.shapes.small,
+                                                color = colors.container,
+                                                contentColor = colors.content,
+                                                modifier = Modifier.padding(start = 6.dp),
+                                            ) {
+                                                Text(
+                                                    stringResource(R.string.kit_tab_warning, issues),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    modifier = Modifier.padding(horizontal = 4.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         },
                     )
                 }
             }
         }
+        item(key = "section_title") {
+            Text(
+                text = stringResource(section.section.titleRes()),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+            )
+        }
+        val onPickDate: (KitItem) -> Unit = { datePickerKey = it.key }
+        // Bölüm yapısı değişirse HEADER_ROWS da güncellenmeli (kaydırma hesabı).
         section.entries.forEach { entry ->
             when (entry) {
                 is KitEntry.Single -> item(key = entry.item.key) {
-                    ItemRow(entry.item, actions, indent = 0.dp, groupId = entry.groupId)
+                    ItemRow(entry.item, actions, onPickDate, indent = 0.dp, groupId = entry.groupId)
                 }
                 is KitEntry.Group -> {
                     val expanded = entry.id in expandedGroups
@@ -215,7 +292,7 @@ private fun Checklist(checklist: KitChecklist, actions: KitActions, modifier: Mo
                         }
                     }
                     if (expanded) {
-                        items(entry.items, key = { it.key }) { item -> ItemRow(item, actions, indent = 32.dp) }
+                        items(entry.items, key = { it.key }) { item -> ItemRow(item, actions, onPickDate, indent = 32.dp) }
                     }
                 }
             }
@@ -228,6 +305,21 @@ private fun Checklist(checklist: KitChecklist, actions: KitActions, modifier: Mo
                     .padding(16.dp),
             ) { Text(stringResource(R.string.kit_add_item)) }
         }
+    }
+
+    val pickerItem = datePickerKey?.let { key ->
+        checklist.sections.flatMap { s -> s.entries.flatMap { e -> if (e is KitEntry.Group) e.items else listOf((e as KitEntry.Single).item) } }
+            .firstOrNull { it.key == key }
+    }
+    if (pickerItem != null) {
+        ExpiryDatePickerDialog(
+            initialEpochDay = pickerItem.expiryEpochDay,
+            onSelect = { epochDay ->
+                actions.onSetExpiry(pickerItem, epochDay)
+                datePickerKey = null
+            },
+            onDismiss = { datePickerKey = null },
+        )
     }
 
     if (showAddDialog) {
@@ -247,7 +339,12 @@ private fun Checklist(checklist: KitChecklist, actions: KitActions, modifier: Mo
  * "Temel malzemeler tamam" gösterilir; Önerilenler eksik olsa da çanta kullanılabilir sayılır.
  */
 @Composable
-private fun ProgressCard(checklist: KitChecklist, modifier: Modifier = Modifier) {
+private fun ProgressCard(
+    checklist: KitChecklist,
+    checkedAtMillis: Long?,
+    onMarkChecked: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val essential = checklist.essential
     val recommended = checklist.recommended
     Card(modifier = modifier.fillMaxWidth()) {
@@ -279,6 +376,15 @@ private fun ProgressCard(checklist: KitChecklist, modifier: Modifier = Modifier)
                 color = if (essential.isComplete) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             )
             HorizontalDivider()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = checkedAtMillis?.let { stringResource(R.string.kit_last_checked, TurkeyTime.formatDate(it)) }
+                        ?: stringResource(R.string.kit_never_checked),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onMarkChecked) { Text(stringResource(R.string.kit_mark_checked)) }
+            }
             Text(
                 text = stringResource(R.string.kit_source_note),
                 style = MaterialTheme.typography.bodySmall,
@@ -311,15 +417,23 @@ private fun ProgressRow(label: String, done: Int, total: Int, fraction: Float, h
 }
 
 @Composable
-private fun ItemRow(item: KitItem, actions: KitActions, indent: Dp, groupId: String? = null) {
+private fun ItemRow(
+    item: KitItem,
+    actions: KitActions,
+    onPickDate: (KitItem) -> Unit,
+    indent: Dp,
+    groupId: String? = null,
+) {
     val itemName = item.customName ?: stringResource(kitItemNameRes(item.templateId.orEmpty()))
     // Tek maddesi kalan grup: "Engelli birey için: Yedek protez veya cihaz"
     val name = groupId?.let { stringResource(R.string.kit_group_item, stringResource(kitGroupTitleRes(it)), itemName) }
         ?: itemName
     val note = item.templateId?.let { kitItemNoteRes(it) }
+    val tint = expiryColors(item.expiryStatus)?.container?.copy(alpha = ROW_TINT_ALPHA) ?: Color.Transparent
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .background(tint)
             .clickable { actions.onToggle(item) }
             .padding(start = 4.dp + indent, end = 8.dp, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -342,6 +456,7 @@ private fun ItemRow(item: KitItem, actions: KitActions, indent: Dp, groupId: Str
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (item.tracksExpiry) ExpiryLine(item, onClick = { onPickDate(item) })
         }
         PriorityTag(item.priority, isCustom = item.customId != null)
         if (item.customId != null) {
@@ -356,11 +471,183 @@ private fun ItemRow(item: KitItem, actions: KitActions, indent: Dp, groupId: Str
     }
 }
 
+/** Liste başındaki satır sayısı (uyarı şeridi hariç): hazırlık kartı, not, sekmeler, bölüm başlığı. */
+private const val HEADER_ROWS = 4
+
+/** Tarihi geçen / yaklaşan maddelerin satır zemini (09b). */
+private const val ROW_TINT_ALPHA = 0.22f
+
+/** "Göster" düğmesinin gideceği ilk madde: önce tarihi geçen, yoksa yaklaşan. */
+private data class ExpiryWarningTarget(val sectionIndex: Int, val groupId: String?, val itemKey: String)
+
+private fun firstExpiryWarning(checklist: KitChecklist): ExpiryWarningTarget? {
+    for (status in listOf(ExpiryStatus.EXPIRED, ExpiryStatus.SOON)) {
+        checklist.sections.forEachIndexed { index, section ->
+            section.entries.forEach { entry ->
+                val item = entry.allItems().firstOrNull { it.expiryStatus == status }
+                if (item != null) {
+                    return ExpiryWarningTarget(index, (entry as? KitEntry.Group)?.id, item.key)
+                }
+            }
+        }
+    }
+    return null
+}
+
+/** LazyColumn'da maddenin satır sırası; grup kapalıysa grup satırının sırası. */
+private fun rowIndexOf(entries: List<KitEntry>, expandedGroups: List<String>, key: String, headerCount: Int): Int? {
+    var index = headerCount
+    for (entry in entries) {
+        when (entry) {
+            is KitEntry.Single -> {
+                if (entry.item.key == key) return index
+                index++
+            }
+            is KitEntry.Group -> {
+                val groupIndex = index
+                index++
+                if (entry.id in expandedGroups) {
+                    for (child in entry.items) {
+                        if (child.key == key) return index
+                        index++
+                    }
+                } else if (entry.items.any { it.key == key }) {
+                    return groupIndex
+                }
+            }
+        }
+    }
+    return null
+}
+
+/** Afet Çantam'ın en üstünde, tarihi geçen ya da yaklaşan malzeme varsa görünen şerit (09b). */
+@Composable
+private fun ExpiryBanner(expiredCount: Int, soonCount: Int, onShow: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = expiryColors(if (expiredCount > 0) ExpiryStatus.EXPIRED else ExpiryStatus.SOON) ?: return
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = colors.container,
+        contentColor = colors.content,
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (expiredCount > 0) {
+                    Text(
+                        stringResource(R.string.kit_banner_expired, expiredCount),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                if (soonCount > 0) {
+                    Text(
+                        stringResource(R.string.kit_banner_soon, soonCount),
+                        style = if (expiredCount > 0) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleSmall,
+                        fontWeight = if (expiredCount > 0) FontWeight.Normal else FontWeight.Bold,
+                    )
+                }
+            }
+            TextButton(
+                onClick = onShow,
+                colors = ButtonDefaults.textButtonColors(contentColor = colors.content),
+            ) { Text(stringResource(R.string.kit_banner_show), fontWeight = FontWeight.Bold) }
+        }
+    }
+}
+
+/** Son kullanma tarihi satırı: tarih ve durum, ya da "Son kullanma tarihi ekle" (09). */
+@Composable
+private fun ExpiryLine(item: KitItem, onClick: () -> Unit) {
+    val expiry = item.expiryEpochDay
+    Row(
+        modifier = Modifier
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (expiry == null) {
+            Text(
+                stringResource(R.string.kit_expiry_add),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        } else {
+            Text(
+                stringResource(R.string.kit_expiry_value, TurkeyTime.formatEpochDay(expiry)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            when (item.expiryStatus) {
+                ExpiryStatus.EXPIRED, ExpiryStatus.SOON -> {
+                    val colors = expiryColors(item.expiryStatus)!!
+                    StatusChip(
+                        stringResource(
+                            if (item.expiryStatus == ExpiryStatus.EXPIRED) R.string.kit_expiry_expired else R.string.kit_expiry_soon,
+                        ),
+                        colors.container,
+                        colors.content,
+                    )
+                }
+                ExpiryStatus.OK -> Unit
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusChip(text: String, container: Color, content: Color) {
+    Surface(shape = MaterialTheme.shapes.small, color = container, contentColor = content) {
+        Text(text, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+    }
+}
+
+/**
+ * Son kullanma tarihi seçimi. DatePicker seçilen günü UTC gece yarısının milisaniyesi olarak verir;
+ * gün sayısına bölmek doğrudan `LocalDate.toEpochDay` değerini verir.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ExpiryDatePickerDialog(initialEpochDay: Long?, onSelect: (Long?) -> Unit, onDismiss: () -> Unit) {
+    val state = rememberDatePickerState(initialSelectedDateMillis = initialEpochDay?.let { it * DAY_MILLIS })
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = { onSelect(state.selectedDateMillis?.let { it / DAY_MILLIS }) },
+                enabled = state.selectedDateMillis != null,
+            ) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = {
+            Row {
+                if (initialEpochDay != null) {
+                    TextButton(onClick = { onSelect(null) }) { Text(stringResource(R.string.kit_expiry_remove)) }
+                }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+            }
+        },
+    ) {
+        DatePicker(state = state, title = {
+            Text(
+                stringResource(R.string.kit_expiry_title),
+                modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp),
+            )
+        })
+    }
+}
+
+private const val DAY_MILLIS = 24L * 60 * 60 * 1000
+
 @Composable
 private fun GroupRow(group: KitEntry.Group, expanded: Boolean, onToggleExpanded: () -> Unit) {
+    val tint = expiryColors(worstStatus(group.items))?.container?.copy(alpha = ROW_TINT_ALPHA) ?: Color.Transparent
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .background(tint)
             .clickable(onClick = onToggleExpanded)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -379,7 +666,7 @@ private fun GroupRow(group: KitEntry.Group, expanded: Boolean, onToggleExpanded:
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                stringResource(R.string.kit_progress_count, group.checkedCount, group.items.size),
+                stringResource(R.string.kit_progress_count, group.readyCount, group.items.size),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -447,9 +734,16 @@ private fun KitPreview() {
                 checklist = KitChecklistBuilder.build(
                     KitTemplate.entries,
                     household,
-                    setOf("water", "whistle", "flashlight", "dust_mask", "diapers"),
+                    mapOf(
+                        "water" to KitItemState(isChecked = true, expiryEpochDay = 20_000L),
+                        "food" to KitItemState(isChecked = true, expiryEpochDay = 20_400L),
+                        "whistle" to KitItemState(isChecked = true),
+                        "diapers" to KitItemState(isChecked = true),
+                    ),
                     emptyList(),
+                    todayEpochDay = 20_010L,
                 ),
+                checkedAtMillis = 1_795_864_980_000L,
             ),
             actions = KitActions.None,
         )

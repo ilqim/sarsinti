@@ -16,9 +16,12 @@ import com.ilkimeren.sarsinti.data.repository.KitRepository
 import com.ilkimeren.sarsinti.data.repository.LocationRepository
 import com.ilkimeren.sarsinti.data.repository.RoomKitRepository
 import com.ilkimeren.sarsinti.data.repository.SettingsRepository
+import com.ilkimeren.sarsinti.notification.AndroidKitReminderNotifier
 import com.ilkimeren.sarsinti.notification.EarthquakeAlertChecker
 import com.ilkimeren.sarsinti.notification.EarthquakeNotifier
+import com.ilkimeren.sarsinti.notification.KitReminderChecker
 import com.ilkimeren.sarsinti.worker.EarthquakeCheckScheduler
+import com.ilkimeren.sarsinti.worker.KitReminderScheduler
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -47,6 +50,9 @@ interface AppContainer {
     val earthquakeAlertChecker: EarthquakeAlertChecker
     val earthquakeCheckScheduler: EarthquakeCheckScheduler
     val kitRepository: KitRepository
+    val kitReminderNotifier: AndroidKitReminderNotifier
+    val kitReminderChecker: KitReminderChecker
+    val kitReminderScheduler: KitReminderScheduler
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -116,4 +122,12 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val earthquakeCheckScheduler: EarthquakeCheckScheduler by lazy { EarthquakeCheckScheduler(appContext) }
 
     override val kitRepository: KitRepository by lazy { RoomKitRepository(database.kitDao()) }
+
+    override val kitReminderNotifier: AndroidKitReminderNotifier by lazy { AndroidKitReminderNotifier(appContext) }
+
+    override val kitReminderChecker: KitReminderChecker by lazy {
+        KitReminderChecker(kitRepository, settingsRepository, kitReminderNotifier)
+    }
+
+    override val kitReminderScheduler: KitReminderScheduler by lazy { KitReminderScheduler(appContext) }
 }

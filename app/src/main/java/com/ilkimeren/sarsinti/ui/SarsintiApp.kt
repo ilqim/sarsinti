@@ -28,19 +28,23 @@ import com.ilkimeren.sarsinti.ui.navigation.TopLevelDestination
 /** Uygulamanın kök composable'ı: alt navigasyon çubuğu + ekranlar. */
 @Composable
 fun SarsintiApp(
-    pendingEventId: String? = null,
-    onEventOpened: () -> Unit = {},
+    pendingDeepLink: DeepLink? = null,
+    onDeepLinkOpened: () -> Unit = {},
     navController: NavHostController = rememberNavController(),
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
 
-    // Bildirime dokunuldu: Depremler sekmesinde o depremin detayı açılır.
-    LaunchedEffect(pendingEventId) {
-        val eventId = pendingEventId ?: return@LaunchedEffect
-        navController.navigateToTab(TopLevelDestination.EARTHQUAKES)
-        navController.navigate(EarthquakeDetailRoute(eventId))
-        onEventOpened()
+    // Bildirime dokunuldu: deprem detayı ya da Afet Çantam açılır.
+    LaunchedEffect(pendingDeepLink) {
+        when (val link = pendingDeepLink ?: return@LaunchedEffect) {
+            is DeepLink.Earthquake -> {
+                navController.navigateToTab(TopLevelDestination.EARTHQUAKES)
+                navController.navigate(EarthquakeDetailRoute(link.eventId))
+            }
+            DeepLink.Kit -> navController.navigateToTab(TopLevelDestination.KIT)
+        }
+        onDeepLinkOpened()
     }
 
     Scaffold(

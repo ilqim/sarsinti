@@ -14,6 +14,7 @@ import com.ilkimeren.sarsinti.data.repository.KitRepository
 import com.ilkimeren.sarsinti.data.repository.SettingsRepository
 import com.ilkimeren.sarsinti.ui.sarsintiApplication
 import com.ilkimeren.sarsinti.util.KitChecklistBuilder
+import com.ilkimeren.sarsinti.util.TurkeyTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -29,22 +30,29 @@ data class KitUiState(
     /** `null`: hane bilgileri henüz girilmedi; ekran önce formu gösterir. */
     val household: HouseholdInfo? = null,
     val checklist: KitChecklist? = null,
+    /** Çantanın en son kontrol edildiği an (09). */
+    val checkedAtMillis: Long? = null,
 )
 
 class KitViewModel(
     private val kitRepository: KitRepository,
     private val settingsRepository: SettingsRepository,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
+    private data class KitSettings(val household: HouseholdInfo?, val checkedAtMillis: Long?)
+
     val uiState: StateFlow<KitUiState> = combine(
-        settingsRepository.settings.map { it.household }.distinctUntilChanged(),
-        kitRepository.checkedIds,
+        settingsRepository.settings.map { KitSettings(it.household, it.kitCheckedAtMillis) }.distinctUntilChanged(),
+        kitRepository.itemStates,
         kitRepository.customItems,
-    ) { household, checked, custom ->
+    ) { settings, states, custom ->
+        val today = TurkeyTime.todayEpochDay(clock())
         KitUiState(
             isLoaded = true,
-            household = household,
-            checklist = household?.let { KitChecklistBuilder.build(KitTemplate.entries, it, checked, custom) },
+            household = settings.household,
+            checklist = settings.household?.let { KitChecklistBuilder.build(KitTemplate.entries, it, states, custom, today) },
+            checkedAtMillis = settings.checkedAtMillis,
         )
     }
         .flowOn(Dispatchers.Default)
@@ -58,6 +66,21 @@ class KitViewModel(
                 item.customId != null -> kitRepository.setCustomChecked(item.customId, checked)
             }
         }
+    }
+
+    /** `null`: tarihi sil. */
+    fun setExpiry(item: KitItem, expiryEpochDay: Long?) {
+        viewModelScope.launch {
+            when {
+                item.templateId != null -> kitRepository.setExpiry(item.templateId, expiryEpochDay)
+                item.customId != null -> kitRepository.setCustomExpiry(item.customId, expiryEpochDay)
+            }
+        }
+    }
+
+    /** "Kontrol ettim": 6 aylık hatırlatma bu andan yeniden sayılır. */
+    fun markChecked() {
+        viewModelScope.launch { settingsRepository.markKitChecked() }
     }
 
     fun saveHousehold(household: HouseholdInfo) {

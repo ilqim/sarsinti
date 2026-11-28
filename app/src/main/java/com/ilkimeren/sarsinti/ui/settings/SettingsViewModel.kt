@@ -17,6 +17,7 @@ import com.ilkimeren.sarsinti.data.repository.SettingsRepository
 import com.ilkimeren.sarsinti.notification.EarthquakeAlertChecker
 import com.ilkimeren.sarsinti.ui.sarsintiApplication
 import com.ilkimeren.sarsinti.worker.EarthquakeCheckScheduler
+import com.ilkimeren.sarsinti.worker.KitReminderScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +31,7 @@ sealed interface DeveloperMessage {
     data object NeedsHomeLocation : DeveloperMessage
     data object CheckStarted : DeveloperMessage
     data object TestDataDeleted : DeveloperMessage
+    data object KitCheckStarted : DeveloperMessage
 }
 
 data class SettingsUiState(
@@ -44,6 +46,7 @@ class SettingsViewModel(
     private val earthquakeRepository: EarthquakeRepository,
     private val alertChecker: EarthquakeAlertChecker,
     private val checkScheduler: EarthquakeCheckScheduler,
+    private val kitReminderScheduler: KitReminderScheduler,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
@@ -114,6 +117,12 @@ class SettingsViewModel(
         developerMessage.value = DeveloperMessage.CheckStarted
     }
 
+    /** Çanta hatırlatma kontrolünü (son kullanma, 6 aylık kontrol) hemen çalıştırır. */
+    fun runKitRemindersNow() {
+        kitReminderScheduler.runNow()
+        developerMessage.value = DeveloperMessage.KitCheckStarted
+    }
+
     fun deleteTestData() {
         viewModelScope.launch {
             alertChecker.deleteTestData()
@@ -140,6 +149,7 @@ class SettingsViewModel(
                     earthquakeRepository = container.earthquakeRepository,
                     alertChecker = container.earthquakeAlertChecker,
                     checkScheduler = container.earthquakeCheckScheduler,
+                    kitReminderScheduler = container.kitReminderScheduler,
                 )
             }
         }

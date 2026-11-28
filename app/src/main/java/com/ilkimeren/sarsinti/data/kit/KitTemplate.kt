@@ -38,15 +38,15 @@ object KitTemplate {
      */
     val entries: List<KitTemplateEntry> = listOf(
         // ---------- Enkaz altında gerekenler: Temel ----------
-        Single(UNDER_RUBBLE, item("water", ESSENTIAL, KitQuantityRule.PerPerson(WATER_LITERS_PER_PERSON_PER_DAY * DAYS, KitUnit.LITER))),
-        Single(UNDER_RUBBLE, item("food", ESSENTIAL, KitQuantityRule.PersonDays(DAYS))),
+        Single(UNDER_RUBBLE, item("water", ESSENTIAL, KitQuantityRule.PerPerson(WATER_LITERS_PER_PERSON_PER_DAY * DAYS, KitUnit.LITER), tracksExpiry = true)),
+        Single(UNDER_RUBBLE, item("food", ESSENTIAL, KitQuantityRule.PersonDays(DAYS), tracksExpiry = true)),
         Single(UNDER_RUBBLE, item("whistle", ESSENTIAL, KitQuantityRule.Fixed(1.0, KitUnit.PIECE))),
-        Single(UNDER_RUBBLE, item("medication", ESSENTIAL, condition = HouseholdCondition.MEDICATION)),
+        Single(UNDER_RUBBLE, item("medication", ESSENTIAL, condition = HouseholdCondition.MEDICATION, tracksExpiry = true)),
         Group(
             UNDER_RUBBLE,
             "baby",
             listOf(
-                item("baby_formula", ESSENTIAL),
+                item("baby_formula", ESSENTIAL, tracksExpiry = true),
                 item("baby_bottle", ESSENTIAL),
                 item("diapers", ESSENTIAL),
                 item("baby_toy", RECOMMENDED),
@@ -54,11 +54,11 @@ object KitTemplate {
             condition = HouseholdCondition.BABY,
         ),
         Single(UNDER_RUBBLE, item("flashlight", ESSENTIAL, KitQuantityRule.Fixed(1.0, KitUnit.PIECE))),
-        Group(UNDER_RUBBLE, "pet", listOf(item("pet_food_water", ESSENTIAL)), condition = HouseholdCondition.PET),
-        Single(UNDER_RUBBLE, item("first_aid", ESSENTIAL, KitQuantityRule.Fixed(1.0, KitUnit.PIECE))),
+        Group(UNDER_RUBBLE, "pet", listOf(item("pet_food_water", ESSENTIAL, tracksExpiry = true)), condition = HouseholdCondition.PET),
+        Single(UNDER_RUBBLE, item("first_aid", ESSENTIAL, KitQuantityRule.Fixed(1.0, KitUnit.PIECE), tracksExpiry = true)),
         Single(UNDER_RUBBLE, item("radio", ESSENTIAL, KitQuantityRule.Fixed(1.0, KitUnit.PIECE))),
         Group(UNDER_RUBBLE, "disabled", listOf(item("disability_prosthesis", ESSENTIAL)), condition = HouseholdCondition.DISABLED),
-        Single(UNDER_RUBBLE, item("batteries", ESSENTIAL)),
+        Single(UNDER_RUBBLE, item("batteries", ESSENTIAL, tracksExpiry = true)),
 
         // ---------- Enkaz altında gerekenler: Önerilen ----------
         Single(UNDER_RUBBLE, item("powerbank", RECOMMENDED, KitQuantityRule.Fixed(1.0, KitUnit.PIECE))),
@@ -107,7 +107,7 @@ object KitTemplate {
             AFTER,
             "elderly",
             listOf(
-                item("elderly_medication", ESSENTIAL),
+                item("elderly_medication", ESSENTIAL, tracksExpiry = true),
                 item("elderly_medical_docs", ESSENTIAL),
                 item("elderly_prosthesis", ESSENTIAL),
             ),
@@ -131,6 +131,10 @@ object KitTemplate {
         ),
     )
 
+    /** Maddenin içinde bulunduğu grubun hane durumu koşulu (ör. mama → bebek); yoksa `null`. */
+    fun groupConditionOf(itemId: String): HouseholdCondition? =
+        entries.filterIsInstance<Group>().firstOrNull { group -> group.items.any { it.id == itemId } }?.condition
+
     /** Tüm şablon maddeleri (gruplar açılmış). */
     val allItems: List<KitTemplateItem> = entries.flatMap { entry ->
         when (entry) {
@@ -144,5 +148,6 @@ object KitTemplate {
         priority: com.ilkimeren.sarsinti.data.model.KitPriority,
         quantity: KitQuantityRule = KitQuantityRule.None,
         condition: HouseholdCondition? = null,
-    ) = KitTemplateItem(id, priority, quantity, condition)
+        tracksExpiry: Boolean = false,
+    ) = KitTemplateItem(id, priority, quantity, condition, tracksExpiry)
 }

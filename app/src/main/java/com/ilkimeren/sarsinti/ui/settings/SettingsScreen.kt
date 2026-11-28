@@ -83,6 +83,7 @@ fun SettingsScreen(
                     onSendTestAlert = { viewModel.sendTestAlert(testLabel) },
                     onRunCheckNow = viewModel::runCheckNow,
                     onDeleteTestData = viewModel::deleteTestData,
+                    onRunKitReminders = viewModel::runKitRemindersNow,
                 )
             } else {
                 null
@@ -240,6 +241,7 @@ data class DeveloperTools(
     val onSendTestAlert: () -> Unit,
     val onRunCheckNow: () -> Unit,
     val onDeleteTestData: () -> Unit,
+    val onRunKitReminders: () -> Unit,
 )
 
 @Composable
@@ -258,6 +260,9 @@ private fun DeveloperToolsContent(tools: DeveloperTools) {
     OutlinedButton(onClick = tools.onDeleteTestData, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.dev_delete_test_data))
     }
+    OutlinedButton(onClick = tools.onRunKitReminders, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.dev_run_kit_reminders))
+    }
     tools.message?.let { message ->
         Text(
             text = when (message) {
@@ -269,6 +274,7 @@ private fun DeveloperToolsContent(tools: DeveloperTools) {
                 DeveloperMessage.NeedsHomeLocation -> stringResource(R.string.dev_needs_home_location)
                 DeveloperMessage.CheckStarted -> stringResource(R.string.dev_check_started)
                 DeveloperMessage.TestDataDeleted -> stringResource(R.string.dev_test_data_deleted)
+                DeveloperMessage.KitCheckStarted -> stringResource(R.string.dev_kit_check_started)
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.primary,

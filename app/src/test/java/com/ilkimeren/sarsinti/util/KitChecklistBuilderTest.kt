@@ -4,7 +4,9 @@ import com.ilkimeren.sarsinti.data.kit.KitTemplate
 import com.ilkimeren.sarsinti.data.model.HouseholdInfo
 import com.ilkimeren.sarsinti.data.model.KitCustomItem
 import com.ilkimeren.sarsinti.data.model.KitEntry
+import com.ilkimeren.sarsinti.data.model.ExpiryStatus
 import com.ilkimeren.sarsinti.data.model.KitItem
+import com.ilkimeren.sarsinti.data.model.KitItemState
 import com.ilkimeren.sarsinti.data.model.KitPriority
 import com.ilkimeren.sarsinti.data.model.KitQuantity
 import com.ilkimeren.sarsinti.data.model.KitSection
@@ -17,11 +19,20 @@ import org.junit.Test
 
 class KitChecklistBuilderTest {
 
+    private val today = 20_000L
+
     private fun build(
         household: HouseholdInfo = HouseholdInfo(),
         checked: Set<String> = emptySet(),
         custom: List<KitCustomItem> = emptyList(),
-    ) = KitChecklistBuilder.build(KitTemplate.entries, household, checked, custom)
+        expiries: Map<String, Long> = emptyMap(),
+    ) = KitChecklistBuilder.build(
+        KitTemplate.entries,
+        household,
+        (checked + expiries.keys).associateWith { KitItemState(isChecked = it in checked, expiryEpochDay = expiries[it]) },
+        custom,
+        today,
+    )
 
     private fun KitEntry.items(): List<KitItem> = if (this is KitEntry.Group) items else listOf((this as KitEntry.Single).item)
 
@@ -140,5 +151,25 @@ class KitChecklistBuilderTest {
         assertEquals("Şarj kablosu", custom.item.customName)
         assertEquals(1, list.recommended.done)
         assertEquals(1, after.progress.done)
+    }
+
+    @Test
+    fun `tarihi geçmiş madde işaretli olsa da hazır sayılmıyor, yaklaşan sayılıyor`() {
+        val list = build(
+            checked = setOf("water", "food"),
+            expiries = mapOf("water" to today - 1, "food" to today + 10),
+        )
+        assertEquals(ExpiryStatus.EXPIRED, list.item("water")!!.expiryStatus)
+        assertEquals(ExpiryStatus.SOON, list.item("food")!!.expiryStatus)
+        assertEquals(1, list.essential.done)
+        assertEquals(1, list.expiredCount)
+        assertEquals(1, list.expiringSoonCount)
+    }
+
+    @Test
+    fun `tarih izlenmeyen maddede kayıtlı tarih yok sayılıyor`() {
+        val list = build(checked = setOf("whistle"), expiries = mapOf("whistle" to today - 5))
+        assertNull(list.item("whistle")!!.expiryEpochDay)
+        assertEquals(ExpiryStatus.OK, list.item("whistle")!!.expiryStatus)
     }
 }

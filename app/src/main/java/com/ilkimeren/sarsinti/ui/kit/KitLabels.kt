@@ -85,10 +85,18 @@ fun kitGroupTitleRes(id: String): Int = when (id) {
     else -> R.string.kit_item_unknown
 }
 
+/** Listenin başlığı: "Enkaz altında gerekenler". */
 @StringRes
 fun KitSection.titleRes(): Int = when (this) {
     KitSection.UNDER_RUBBLE -> R.string.kit_section_under_rubble
     KitSection.AFTER -> R.string.kit_section_after
+}
+
+/** Sekme adı (tek satıra sığsın diye kısa): "Enkaz altında". */
+@StringRes
+fun KitSection.tabTitleRes(): Int = when (this) {
+    KitSection.UNDER_RUBBLE -> R.string.kit_tab_under_rubble
+    KitSection.AFTER -> R.string.kit_tab_after
 }
 
 @Composable
