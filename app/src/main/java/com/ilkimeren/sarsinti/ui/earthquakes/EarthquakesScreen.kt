@@ -16,12 +16,16 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -33,17 +37,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ilkimeren.sarsinti.R
 import com.ilkimeren.sarsinti.data.model.Earthquake
+import com.ilkimeren.sarsinti.data.model.EarthquakeFilter
+import com.ilkimeren.sarsinti.data.model.MagnitudeFilter
 import com.ilkimeren.sarsinti.data.repository.EarthquakeSyncPolicy
 import com.ilkimeren.sarsinti.ui.components.MagnitudeBadge
 import com.ilkimeren.sarsinti.ui.components.SarsintiTopBar
 import com.ilkimeren.sarsinti.ui.components.formatMagnitude
+import com.ilkimeren.sarsinti.ui.components.formatOneDecimal
+import com.ilkimeren.sarsinti.ui.components.relativeTimeText
 import com.ilkimeren.sarsinti.ui.theme.SarsintiTheme
-import com.ilkimeren.sarsinti.util.RelativeTime
 import com.ilkimeren.sarsinti.util.TurkeyTime
-import java.util.Locale
 
 @Composable
 fun EarthquakesScreen(
+    onEarthquakeClick: (eventId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: EarthquakesViewModel = viewModel(factory = EarthquakesViewModel.Factory),
 ) {
@@ -51,6 +58,13 @@ fun EarthquakesScreen(
     EarthquakesContent(
         uiState = uiState,
         onRefresh = viewModel::refresh,
+        onEarthquakeClick = onEarthquakeClick,
+        filterActions = FilterActions(
+            onTimeRangeChange = viewModel::setTimeRange,
+            onMagnitudeChange = viewModel::setMagnitudeFilter,
+            onProvinceChange = viewModel::setProvince,
+            onReset = viewModel::resetFilters,
+        ),
         modifier = modifier,
     )
 }
@@ -60,66 +74,121 @@ fun EarthquakesScreen(
 fun EarthquakesContent(
     uiState: EarthquakesUiState,
     onRefresh: () -> Unit,
+    onEarthquakeClick: (eventId: String) -> Unit,
+    filterActions: FilterActions,
     modifier: Modifier = Modifier,
 ) {
+    // Panelin açık olması yalnızca görünüm durumu; ekran döndürülünce de açık kalır.
+    var showFilters by rememberSaveable { mutableStateOf(false) }
+
+    // Önbellekte hiç veri yokken filtrelerin anlamı yok; düğme ve kutular gizlenir.
+    val showList = !uiState.isInitialLoading && uiState.hasCachedData
+
     Scaffold(
         modifier = modifier,
-        topBar = { SarsintiTopBar(titleRes = R.string.nav_earthquakes) },
+        topBar = {
+            SarsintiTopBar(
+                titleRes = R.string.nav_earthquakes,
+                actions = {
+                    if (showList) {
+                        FiltersButton(activeCount = uiState.filter.activeCount, onClick = { showFilters = true })
+                    }
+                },
+            )
+        },
     ) { innerPadding ->
-        PullToRefreshBox(
-            // İlk yüklemede ortadaki gösterge yeterli; çekme göstergesi ikinci kez dönmesin.
-            isRefreshing = uiState.isRefreshing && !uiState.isInitialLoading,
-            onRefresh = onRefresh,
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            when {
-                uiState.isInitialLoading -> LoadingState()
+            if (showList) {
+                AppliedFilters(filter = uiState.filter, modifier = Modifier.padding(bottom = 4.dp))
+            }
+            PullToRefreshBox(
+                // İlk yüklemede ortadaki gösterge yeterli; çekme göstergesi ikinci kez dönmesin.
+                isRefreshing = uiState.isRefreshing && !uiState.isInitialLoading,
+                onRefresh = onRefresh,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) {
+                when {
+                    uiState.isInitialLoading -> LoadingState()
 
-                uiState.earthquakes.isEmpty() && uiState.refreshError != null -> MessageState(
-                    title = stringResource(R.string.earthquakes_error_title),
-                    message = stringResource(uiState.refreshError.messageRes),
-                    onRetry = onRefresh,
-                )
+                    !uiState.hasCachedData && uiState.refreshError != null -> MessageState(
+                        title = stringResource(R.string.earthquakes_error_title),
+                        message = stringResource(uiState.refreshError.messageRes),
+                        actionLabel = stringResource(R.string.action_retry),
+                        onAction = onRefresh,
+                    )
 
-                uiState.earthquakes.isEmpty() -> MessageState(
-                    title = stringResource(R.string.earthquakes_empty_title),
-                    message = stringResource(
-                        R.string.earthquakes_empty_message,
-                        EarthquakeSyncPolicy.RETENTION_DAYS,
-                        formatMagnitude(EarthquakeSyncPolicy.MIN_MAGNITUDE),
-                    ),
-                )
+                    !uiState.hasCachedData -> MessageState(
+                        title = stringResource(R.string.earthquakes_empty_title),
+                        message = stringResource(
+                            R.string.earthquakes_empty_message,
+                            EarthquakeSyncPolicy.RETENTION_DAYS,
+                            formatMagnitude(EarthquakeSyncPolicy.MIN_MAGNITUDE),
+                        ),
+                    )
 
-                else -> EarthquakeList(uiState)
+                    else -> EarthquakeList(
+                        uiState = uiState,
+                        onEarthquakeClick = onEarthquakeClick,
+                        onOpenFilters = { showFilters = true },
+                    )
+                }
             }
         }
+    }
+
+    if (showFilters) {
+        FilterSheet(
+            filter = uiState.filter,
+            provinces = uiState.provinces,
+            actions = filterActions,
+            onDismiss = { showFilters = false },
+        )
     }
 }
 
 @Composable
-private fun EarthquakeList(uiState: EarthquakesUiState) {
+private fun EarthquakeList(
+    uiState: EarthquakesUiState,
+    onEarthquakeClick: (eventId: String) -> Unit,
+    onOpenFilters: () -> Unit,
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item(key = "status") {
             StatusHeader(
+                count = uiState.earthquakes.size,
                 lastUpdatedMillis = uiState.lastUpdatedMillis,
                 refreshError = uiState.refreshError,
             )
         }
+        if (uiState.earthquakes.isEmpty()) {
+            item(key = "no_match") {
+                NoMatchState(onOpenFilters = onOpenFilters)
+            }
+        }
         items(items = uiState.earthquakes, key = { it.eventId }) { earthquake ->
-            EarthquakeCard(earthquake = earthquake, nowMillis = uiState.nowMillis)
+            EarthquakeCard(
+                earthquake = earthquake,
+                nowMillis = uiState.nowMillis,
+                onClick = { onEarthquakeClick(earthquake.eventId) },
+            )
         }
     }
 }
 
-/** Listenin üstü: kapsam, "Son güncelleme" ve (varsa) yenileme hatası. */
+/** Listenin üstü: deprem sayısı, "Son güncelleme" ve (varsa) yenileme hatası. Kapsamı üstteki kutular gösterir. */
 @Composable
 private fun StatusHeader(
+    count: Int,
     lastUpdatedMillis: Long?,
     refreshError: RefreshError?,
 ) {
@@ -149,11 +218,7 @@ private fun StatusHeader(
         ) {
             Text(
                 modifier = Modifier.weight(1f),
-                text = stringResource(
-                    R.string.earthquakes_scope,
-                    EarthquakeSyncPolicy.RETENTION_DAYS,
-                    formatMagnitude(EarthquakeSyncPolicy.MIN_MAGNITUDE),
-                ),
+                text = stringResource(R.string.earthquakes_count, count),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -170,14 +235,40 @@ private fun StatusHeader(
     }
 }
 
+/** Önbellekte veri var ama seçili filtrelere uyan deprem yok. */
+@Composable
+private fun NoMatchState(onOpenFilters: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 32.dp, horizontal = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.earthquakes_no_match_title),
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = stringResource(R.string.earthquakes_no_match_message),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        // Filtreler yalnızca panelden değişir; bu düğme paneli açar.
+        OutlinedButton(onClick = onOpenFilters) { Text(stringResource(R.string.filter_change)) }
+    }
+}
+
 @Composable
 private fun EarthquakeCard(
     earthquake: Earthquake,
     nowMillis: Long,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Dokununca detay sayfası Oturum 03'te açılacak.
-    Card(modifier = modifier.fillMaxWidth()) {
+    Card(onClick = onClick, modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -204,7 +295,7 @@ private fun EarthquakeCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = stringResource(R.string.earthquake_depth, formatDepth(earthquake.depthKm)),
+                    text = stringResource(R.string.earthquake_depth, formatOneDecimal(earthquake.depthKm)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -234,7 +325,8 @@ private fun LoadingState() {
 private fun MessageState(
     title: String,
     message: String,
-    onRetry: (() -> Unit)? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier
@@ -255,20 +347,11 @@ private fun MessageState(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        if (onRetry != null) {
-            Button(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
+        if (actionLabel != null && onAction != null) {
+            Button(onClick = onAction) { Text(actionLabel) }
         }
     }
 }
-
-@Composable
-private fun relativeTimeText(eventMillis: Long, nowMillis: Long): String =
-    when (val relative = RelativeTime.between(eventMillis, nowMillis)) {
-        RelativeTime.JustNow -> stringResource(R.string.relative_just_now)
-        is RelativeTime.Minutes -> stringResource(R.string.relative_minutes, relative.value)
-        is RelativeTime.Hours -> stringResource(R.string.relative_hours, relative.value)
-        is RelativeTime.Days -> stringResource(R.string.relative_days, relative.value)
-    }
 
 private val RefreshError.messageRes: Int
     get() = when (this) {
@@ -276,16 +359,12 @@ private val RefreshError.messageRes: Int
         RefreshError.SERVER -> R.string.error_afad_response
     }
 
-/** Derinlik Türkçe ondalık virgülüyle: `6,7`. */
-private fun formatDepth(depthKm: Double): String =
-    String.format(Locale.forLanguageTag("tr"), "%.1f", depthKm)
-
 // ---------- Önizlemeler ----------
 
 private const val PREVIEW_NOW = 1_795_864_980_000L // 28.11.2026 14:23 (Türkiye saati)
 
 private val previewEarthquakes = listOf(
-    Earthquake("1", PREVIEW_NOW - 3 * 60_000, 36.96, 28.24, 6.7, 1.5, "ML", "Marmaris (Muğla)", "Muğla", "Marmaris"),
+    Earthquake("1", PREVIEW_NOW - 3 * 60_000, 36.96, 28.24, 6.7, 2.1, "ML", "Marmaris (Muğla)", "Muğla", "Marmaris"),
     Earthquake(
         "2", PREVIEW_NOW - 75 * 60_000, 38.78, 42.78, 6.98, 3.4, "ML",
         "Van Gölü - [01.71 km] Adilcevaz (Bitlis)", "Bitlis", "Adilcevaz",
@@ -301,11 +380,14 @@ private fun EarthquakesListPreview() {
         EarthquakesContent(
             uiState = EarthquakesUiState(
                 earthquakes = previewEarthquakes,
+                hasCachedData = true,
                 isCacheLoaded = true,
                 lastUpdatedMillis = PREVIEW_NOW - 60_000,
                 nowMillis = PREVIEW_NOW,
             ),
             onRefresh = {},
+            onEarthquakeClick = {},
+            filterActions = FilterActions.None,
         )
     }
 }
@@ -317,12 +399,34 @@ private fun EarthquakesOfflinePreview() {
         EarthquakesContent(
             uiState = EarthquakesUiState(
                 earthquakes = previewEarthquakes,
+                hasCachedData = true,
                 isCacheLoaded = true,
                 lastUpdatedMillis = PREVIEW_NOW - 3 * 3_600_000,
                 refreshError = RefreshError.NETWORK,
                 nowMillis = PREVIEW_NOW,
             ),
             onRefresh = {},
+            onEarthquakeClick = {},
+            filterActions = FilterActions.None,
+        )
+    }
+}
+
+@Preview(name = "Filtreye uyan yok", showBackground = true)
+@Composable
+private fun EarthquakesNoMatchPreview() {
+    SarsintiTheme {
+        EarthquakesContent(
+            uiState = EarthquakesUiState(
+                filter = EarthquakeFilter(magnitude = MagnitudeFilter.M5_PLUS, province = "Bitlis"),
+                hasCachedData = true,
+                isCacheLoaded = true,
+                lastUpdatedMillis = PREVIEW_NOW - 60_000,
+                nowMillis = PREVIEW_NOW,
+            ),
+            onRefresh = {},
+            onEarthquakeClick = {},
+            filterActions = FilterActions.None,
         )
     }
 }
@@ -334,6 +438,8 @@ private fun EarthquakesErrorPreview() {
         EarthquakesContent(
             uiState = EarthquakesUiState(isCacheLoaded = true, refreshError = RefreshError.NETWORK),
             onRefresh = {},
+            onEarthquakeClick = {},
+            filterActions = FilterActions.None,
         )
     }
 }
@@ -342,6 +448,11 @@ private fun EarthquakesErrorPreview() {
 @Composable
 private fun EarthquakesLoadingPreview() {
     SarsintiTheme {
-        EarthquakesContent(uiState = EarthquakesUiState(), onRefresh = {})
+        EarthquakesContent(
+            uiState = EarthquakesUiState(),
+            onRefresh = {},
+            onEarthquakeClick = {},
+            filterActions = FilterActions.None,
+        )
     }
 }

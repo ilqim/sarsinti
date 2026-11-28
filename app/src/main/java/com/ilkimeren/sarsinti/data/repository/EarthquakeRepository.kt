@@ -4,15 +4,19 @@ import com.ilkimeren.sarsinti.data.local.EarthquakeDao
 import com.ilkimeren.sarsinti.data.local.SyncPreferences
 import com.ilkimeren.sarsinti.data.local.toModel
 import com.ilkimeren.sarsinti.data.model.Earthquake
+import com.ilkimeren.sarsinti.data.model.EarthquakeQuery
+import com.ilkimeren.sarsinti.data.model.NearbyEarthquake
 import com.ilkimeren.sarsinti.data.remote.AfadApi
 import com.ilkimeren.sarsinti.data.remote.AfadDateTime
 import com.ilkimeren.sarsinti.data.remote.toEntityOrNull
+import com.ilkimeren.sarsinti.util.Distance
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import java.text.Collator
+import java.util.Locale
 
 /**
  * Deprem verisinin tek kaynağı: AFAD'dan çeker, Room'a yazar, ekranlara Room'dan okutur.
@@ -20,8 +24,23 @@ import kotlinx.coroutines.withContext
  */
 interface EarthquakeRepository {
 
-    /** Önbellekteki depremler, en yenisi önce. */
-    val earthquakes: Flow<List<Earthquake>>
+    /** Filtreye uyan önbellekteki depremler, en yenisi önce. */
+    fun observeEarthquakes(query: EarthquakeQuery): Flow<List<Earthquake>>
+
+    /** Tek bir deprem; önbellekte yoksa (ör. 30 günü geçip silindiyse) `null`. */
+    fun observeEarthquake(eventId: String): Flow<Earthquake?>
+
+    /**
+     * [center] depreminin merkez üssüne [radiusKm] içinde ve deprem zamanından [windowMillis]
+     * önce/sonra olan diğer depremler, en yenisi önce.
+     */
+    fun observeNearby(center: Earthquake, radiusKm: Double, windowMillis: Long): Flow<List<NearbyEarthquake>>
+
+    /** Önbellekte deprem bulunan iller, Türkçe alfabe sırasıyla (il filtresi seçenekleri). */
+    val provinces: Flow<List<String>>
+
+    /** Önbellekteki toplam (gösterilebilir) deprem sayısı. */
+    val cachedCount: Flow<Int>
 
     /** AFAD'dan en son başarıyla veri alınan an (epoch milisaniye); hiç alınmadıysa `null`. */
     val lastUpdatedMillis: Flow<Long?>
@@ -41,23 +60,71 @@ class DefaultEarthquakeRepository(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : EarthquakeRepository {
 
-    override val earthquakes: Flow<List<Earthquake>> =
-        dao.observeAll().map { list -> list.map { it.toModel() } }
+    private val minMagnitude = EarthquakeSyncPolicy.MIN_MAGNITUDE
+
+    override fun observeEarthquakes(query: EarthquakeQuery): Flow<List<Earthquake>> =
+        dao.observeFiltered(
+            sinceMillis = query.sinceMillis,
+            // Filtre ne olursa olsun taban büyüklüğün altı gösterilmez.
+            minMagnitude = maxOf(query.minMagnitude, minMagnitude),
+            province = query.province,
+        ).map { list -> list.map { it.toModel() } }
+
+    override fun observeEarthquake(eventId: String): Flow<Earthquake?> =
+        dao.observeById(eventId).map { entity -> entity?.takeIf { it.magnitude >= minMagnitude }?.toModel() }
+
+    override fun observeNearby(
+        center: Earthquake,
+        radiusKm: Double,
+        windowMillis: Long,
+    ): Flow<List<NearbyEarthquake>> {
+        val bounds = Distance.boundsAround(center.latitude, center.longitude, radiusKm)
+        return dao.observeInArea(
+            minLatitude = bounds.minLatitude,
+            maxLatitude = bounds.maxLatitude,
+            minLongitude = bounds.minLongitude,
+            maxLongitude = bounds.maxLongitude,
+            fromMillis = center.timeMillis - windowMillis,
+            toMillis = center.timeMillis + windowMillis,
+            minMagnitude = minMagnitude,
+            excludeEventId = center.eventId,
+        ).map { candidates ->
+            candidates.mapNotNull { entity ->
+                val distanceKm = Distance.km(center.latitude, center.longitude, entity.latitude, entity.longitude)
+                if (distanceKm <= radiusKm) NearbyEarthquake(entity.toModel(), distanceKm) else null
+            }
+        }
+    }
+
+    override val provinces: Flow<List<String>> =
+        dao.observeProvinces(minMagnitude).map { list ->
+            // "Çanakkale", "İzmir", "Şanlıurfa" gibi adlar doğru yere sıralansın.
+            list.sortedWith(Collator.getInstance(TURKISH))
+        }
+
+    override val cachedCount: Flow<Int> = dao.observeCount(minMagnitude)
 
     override val lastUpdatedMillis: Flow<Long?> = syncPreferences.lastEarthquakeRefreshMillis
 
     override suspend fun refresh() = withContext(ioDispatcher) {
         val now = clock()
-        val lastRefresh = syncPreferences.lastEarthquakeRefreshMillis.first()
+        val syncState = syncPreferences.earthquakeSyncState()
         val events = api.getEvents(
-            start = AfadDateTime.formatUtc(EarthquakeSyncPolicy.windowStart(now, lastRefresh)),
+            start = AfadDateTime.formatUtc(
+                EarthquakeSyncPolicy.windowStart(now, syncState.lastRefreshMillis, syncState.cacheVersion),
+            ),
             end = AfadDateTime.formatUtc(now + EarthquakeSyncPolicy.END_MARGIN_MILLIS),
-            minMagnitude = EarthquakeSyncPolicy.MIN_MAGNITUDE,
+            minMagnitude = minMagnitude,
         )
         dao.upsertAndPrune(
             earthquakes = events.mapNotNull { it.toEntityOrNull() },
             cutoffMillis = now - EarthquakeSyncPolicy.RETENTION_MILLIS,
+            minMagnitude = minMagnitude,
         )
-        syncPreferences.setLastEarthquakeRefreshMillis(now)
+        syncPreferences.setEarthquakeRefreshed(now, EarthquakeSyncPolicy.CACHE_VERSION)
+    }
+
+    private companion object {
+        val TURKISH: Locale = Locale.forLanguageTag("tr")
     }
 }

@@ -3,13 +3,21 @@ package com.ilkimeren.sarsinti.ui.navigation
 import kotlinx.serialization.Serializable
 
 // Tür güvenli (type-safe) Navigation Compose rotaları.
-// Parametreli rotalar (ör. deprem detayı) ilgili oturumda `data class` olarak eklenir.
 
 // Alt navigasyon sekmeleri
 @Serializable data object HomeRoute
-@Serializable data object EarthquakesRoute
-@Serializable data object MapRoute
 @Serializable data object KitRoute
+
+// "Depremler" sekmesi kendi iç grafiğine sahiptir; detaydayken sekme seçili kalır.
+@Serializable data object EarthquakesGraph
+@Serializable data object EarthquakesRoute
+@Serializable data class EarthquakeDetailRoute(val eventId: String)
+
+// "Harita" sekmesi de iç grafiğe sahiptir; detay buradan açılınca Harita sekmesi seçili kalır.
+// Aynı rota sınıfı iki grafikte kullanılamadığı için ayrı bir detay rotası var; ikisi de `eventId` taşır.
+@Serializable data object MapGraph
+@Serializable data object MapRoute
+@Serializable data class MapEarthquakeDetailRoute(val eventId: String)
 
 // "Daha Fazla" sekmesi kendi iç grafiğine sahiptir; alt ekranlardayken sekme seçili kalır.
 @Serializable data object MoreGraph

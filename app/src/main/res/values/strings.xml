@@ -25,6 +25,7 @@
     <string name="placeholder_coming_in_session">Bu ekran henüz hazırlanmadı.\nPlanlanan oturum: %1$s</string>
 
     <string name="action_retry">Tekrar dene</string>
+    <string name="action_close">Kapat</string>
 
     <!-- Göreli zaman (sayıdan sonra ek gelmeyecek şekilde) -->
     <string name="relative_just_now">Az önce</string>
@@ -38,7 +39,7 @@
 
     <!-- Depremler listesi -->
     <string name="earthquakes_loading">Depremler yükleniyor…</string>
-    <string name="earthquakes_scope">Son %1$d gün · M%2$s ve üzeri</string>
+    <string name="earthquakes_count">%1$d deprem</string>
     <string name="earthquakes_last_updated">Son güncelleme: %1$s</string>
     <string name="earthquakes_never_updated">Henüz güncellenmedi</string>
     <string name="earthquakes_showing_cached">Son kaydedilen veriler gösteriliyor. Yenilemek için aşağı çek.</string>
@@ -49,6 +50,60 @@
     <string name="earthquake_depth">Derinlik: %1$s km</string>
     <string name="earthquake_unknown_location">Konum bilgisi yok</string>
     <string name="earthquake_magnitude_description">Büyüklük %1$s</string>
+    <string name="earthquakes_no_match_title">Bu filtrelere uyan deprem yok</string>
+    <string name="earthquakes_no_match_message">Tarih aralığını genişletmeyi ya da büyüklük filtresini düşürmeyi dene.</string>
+
+    <!-- Filtreler -->
+    <string name="time_range_24h">24 saat</string>
+    <string name="time_range_7d">7 gün</string>
+    <string name="time_range_30d">30 gün</string>
+    <string name="time_range_24h_title">Son 24 saat</string>
+    <string name="time_range_7d_title">Son 7 gün</string>
+    <string name="time_range_30d_title">Son 30 gün</string>
+    <string name="magnitude_filter_all">Tümü (M2+)</string>
+    <string name="magnitude_filter_m3">M3+</string>
+    <string name="magnitude_filter_m4">M4+</string>
+    <string name="magnitude_filter_m5">M5+</string>
+    <string name="filter_province_all">Tüm iller</string>
+    <string name="filter_province_search">İl ara</string>
+    <string name="filter_province_no_match">Bu adla eşleşen il yok. Yalnızca son %1$d günde deprem olan iller listelenir.</string>
+    <string name="filter_label_magnitude">M%1$s ve üzeri</string>
+    <string name="filter_change">Filtreleri değiştir</string>
+    <string name="filter_sheet_title">Filtreler</string>
+    <string name="filter_section_time">Tarih</string>
+    <string name="filter_section_magnitude">Büyüklük</string>
+    <string name="filter_section_province">İl</string>
+    <string name="filter_section_distance">Bana uzaklık</string>
+    <string name="filter_min_magnitude_note">M2\'nin altındaki depremler genellikle hissedilmediği için gösterilmez.</string>
+    <string name="filter_distance_unavailable">Konumunu belirledikten sonra kullanılabilecek.</string>
+    <string name="filter_reset">Sıfırla</string>
+    <string name="filter_done">Tamam</string>
+
+    <!-- Deprem detayı -->
+    <string name="screen_earthquake_detail">Deprem Detayı</string>
+    <string name="detail_not_found_title">Deprem bulunamadı</string>
+    <string name="detail_not_found_message">Bu deprem artık kayıtlarda yok. Son %1$d günün depremleri saklanır.</string>
+    <string name="detail_magnitude">Büyüklük</string>
+    <string name="detail_magnitude_value">%1$s (%2$s)</string>
+    <string name="detail_time">Tarih ve saat (Türkiye saati)</string>
+    <string name="detail_depth">Derinlik</string>
+    <string name="detail_depth_value">%1$s km</string>
+    <string name="detail_coordinates">Merkez üssü</string>
+    <string name="detail_province_district">İl / ilçe</string>
+    <string name="detail_distance_to_me">Sana uzaklık</string>
+    <string name="detail_distance_unavailable">Konumunu belirledikten sonra görünecek.</string>
+    <string name="detail_event_id">AFAD deprem kimliği</string>
+    <string name="detail_felt_title">Hissedilme</string>
+    <string name="detail_section_placeholder">Bu bölüm henüz hazırlanmadı. Planlanan oturum: %1$s</string>
+    <string name="detail_nearby_title">Aynı bölgedeki diğer depremler</string>
+    <string name="detail_nearby_scope">%1$d km içinde, bu depremden önceki ve sonraki %2$d gün</string>
+    <string name="detail_nearby_empty">Bu aralıkta başka deprem yok.</string>
+    <string name="detail_nearby_distance">%1$s km uzakta</string>
+
+    <!-- Harita -->
+    <string name="map_count">%1$d deprem · M%2$s ve üzeri</string>
+    <string name="map_attribution">© OpenStreetMap katkıcıları</string>
+    <string name="map_open_detail">Detayı aç</string>
 
     <!-- Büyüklük renk kodu -->
     <string name="magnitude_legend_title">Büyüklük renkleri</string>

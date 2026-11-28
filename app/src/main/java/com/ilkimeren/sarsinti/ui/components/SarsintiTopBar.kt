@@ -1,6 +1,7 @@
 package com.ilkimeren.sarsinti.ui.components
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -12,13 +13,17 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.ilkimeren.sarsinti.R
 
-/** Tüm ekranlarda ortak üst çubuk. [onBack] verilirse geri butonu gösterilir. */
+/**
+ * Tüm ekranlarda ortak üst çubuk. [onBack] verilirse geri butonu gösterilir;
+ * [actions] sağ üstteki düğmeler içindir (ör. Depremler ekranındaki "Filtreler").
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SarsintiTopBar(
     @StringRes titleRes: Int,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
 ) {
     TopAppBar(
         title = { Text(stringResource(titleRes)) },
@@ -33,5 +38,6 @@ fun SarsintiTopBar(
                 }
             }
         },
+        actions = actions,
     )
 }

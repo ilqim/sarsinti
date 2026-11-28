@@ -49,7 +49,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
                 // Servislere kim olduğumuzu söyleriz (OSM için de zorunlu olacak, Oturum 04).
                 chain.proceed(
                     chain.request().newBuilder()
-                        .header("User-Agent", USER_AGENT)
+                        .header("User-Agent", AppInfo.USER_AGENT)
                         .build(),
                 )
             }
@@ -76,9 +76,5 @@ class DefaultAppContainer(context: Context) : AppContainer {
             dao = database.earthquakeDao(),
             syncPreferences = SyncPreferences(appContext),
         )
-    }
-
-    private companion object {
-        val USER_AGENT = "Sarsinti/${BuildConfig.VERSION_NAME} (Android; github.com/ilqim/sarsinti)"
     }
 }

@@ -1,10 +1,17 @@
 package com.ilkimeren.sarsinti.ui.earthquakes
 
 import com.ilkimeren.sarsinti.data.model.Earthquake
+import com.ilkimeren.sarsinti.data.model.EarthquakeFilter
 
 /** Depremler listesi ekranının tüm durumu. */
 data class EarthquakesUiState(
+    /** Seçili filtreye uyan depremler, en yenisi önce. */
     val earthquakes: List<Earthquake> = emptyList(),
+    val filter: EarthquakeFilter = EarthquakeFilter(),
+    /** İl filtresi seçenekleri (önbellekte deprem bulunan iller). */
+    val provinces: List<String> = emptyList(),
+    /** Önbellekte filtreden bağımsız en az bir deprem var mı? */
+    val hasCachedData: Boolean = false,
     /** Önbellek (Room) ilk kez okundu mu? Okunana kadar ekran "yükleniyor" gösterir. */
     val isCacheLoaded: Boolean = false,
     val isRefreshing: Boolean = false,
@@ -16,7 +23,7 @@ data class EarthquakesUiState(
 ) {
     /** Gösterilecek hiçbir veri yokken ilk yükleme sürüyor: tam ekran yükleniyor göstergesi. */
     val isInitialLoading: Boolean
-        get() = !isCacheLoaded || (earthquakes.isEmpty() && lastUpdatedMillis == null && isRefreshing)
+        get() = !isCacheLoaded || (!hasCachedData && lastUpdatedMillis == null && isRefreshing)
 }
 
 enum class RefreshError {

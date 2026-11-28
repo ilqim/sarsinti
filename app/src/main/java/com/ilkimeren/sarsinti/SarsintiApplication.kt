@@ -2,7 +2,9 @@ package com.ilkimeren.sarsinti
 
 import android.app.Application
 import com.ilkimeren.sarsinti.di.AppContainer
+import com.ilkimeren.sarsinti.di.AppInfo
 import com.ilkimeren.sarsinti.di.DefaultAppContainer
+import com.ilkimeren.sarsinti.ui.map.OsmdroidSetup
 
 class SarsintiApplication : Application() {
 
@@ -13,5 +15,6 @@ class SarsintiApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = DefaultAppContainer(this)
+        OsmdroidSetup.configure(this, AppInfo.USER_AGENT)
     }
 }

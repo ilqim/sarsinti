@@ -5,12 +5,30 @@ package com.ilkimeren.sarsinti.data.repository
  */
 object EarthquakeSyncPolicy {
 
-    /** Listede tutulan süre: son 7 gün (Oturum 02 kararı). İstatistikler (05) için 30 güne çıkacak. */
-    const val RETENTION_DAYS: Int = 7
+    /**
+     * Önbellekte tutulan süre: son 30 gün (Oturum 03 kararı). Listedeki tüm tarih seçenekleri
+     * (24 saat / 7 gün / 30 gün) ve istatistikler (05) bu veriden internetsiz çalışır.
+     */
+    const val RETENTION_DAYS: Int = 30
     const val RETENTION_MILLIS: Long = RETENTION_DAYS * 24L * 60 * 60 * 1000
 
-    /** AFAD'dan istenen en küçük büyüklük. M1 altı mikro sarsıntılar listeye alınmaz (Oturum 02 kararı). */
-    const val MIN_MAGNITUDE: Double = 1.0
+    /**
+     * Taban büyüklük (Oturum 03 kararı). AFAD'dan `minmag=2` ile istenir; M2 altı genellikle
+     * hissedilmediği için ne listede ne istatistiklerde yer alır.
+     */
+    const val MIN_MAGNITUDE: Double = 2.0
+
+    /**
+     * Önbelleğin hangi kurallarla doldurulduğu. [RETENTION_DAYS] veya [MIN_MAGNITUDE] değişince
+     * bir artırılır; kayıtlı sürüm farklıysa bir sonraki yenilemede saklama süresinin tamamı
+     * yeniden indirilir.
+     *
+     * - 1: Oturum 02 (7 gün, M1+). Bu sürüm DataStore'a hiç yazılmadı; kayıt yoksa 1 sayılır.
+     * - 2: Oturum 03 (30 gün, M2+).
+     *
+     * Room şemasından bağımsızdır: şema değişmediği için veritabanı sürümü artırılmaz.
+     */
+    const val CACHE_VERSION: Int = 2
 
     /**
      * Önceki yenilemeden bu yana geçen süreye ek olarak geriye doğru bu kadar daha istenir.
@@ -24,12 +42,14 @@ object EarthquakeSyncPolicy {
     /**
      * AFAD'a gidecek isteğin başlangıç zamanı.
      *
-     * İlk açılışta (veya uzun süre sonra) son 7 günün tamamı; sonraki yenilemelerde yalnızca
-     * önceki yenilemeden [REFRESH_OVERLAP_MILLIS] öncesinden itibaren istenir. Böylece her
-     * yenilemede ~250 KB yerine birkaç KB indirilir (bağlam 2.1, "Nezaket").
+     * İlk açılışta, uzun aradan sonra veya önbellek eski kurallarla doldurulmuşsa
+     * ([cacheVersion] ≠ [CACHE_VERSION]) son 30 günün tamamı istenir. Sonraki yenilemelerde
+     * yalnızca önceki yenilemeden [REFRESH_OVERLAP_MILLIS] öncesinden itibaren istenir; böylece her
+     * yenilemede tüm aralık yerine birkaç KB indirilir (bağlam 2.1, "Nezaket").
      */
-    fun windowStart(nowMillis: Long, lastRefreshMillis: Long?): Long {
+    fun windowStart(nowMillis: Long, lastRefreshMillis: Long?, cacheVersion: Int?): Long {
         val fullWindowStart = nowMillis - RETENTION_MILLIS
+        if (cacheVersion != CACHE_VERSION) return fullWindowStart
         if (lastRefreshMillis == null || lastRefreshMillis > nowMillis) return fullWindowStart
         return maxOf(fullWindowStart, lastRefreshMillis - REFRESH_OVERLAP_MILLIS)
     }

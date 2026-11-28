@@ -9,6 +9,7 @@ import androidx.navigation.compose.navigation
 import com.ilkimeren.sarsinti.ui.assembly.AssemblyAreasScreen
 import com.ilkimeren.sarsinti.ui.circle.FamilyCircleScreen
 import com.ilkimeren.sarsinti.ui.earthquakes.EarthquakesScreen
+import com.ilkimeren.sarsinti.ui.earthquakes.detail.EarthquakeDetailScreen
 import com.ilkimeren.sarsinti.ui.home.HomeScreen
 import com.ilkimeren.sarsinti.ui.kit.KitScreen
 import com.ilkimeren.sarsinti.ui.map.MapScreen
@@ -22,6 +23,10 @@ fun SarsintiNavHost(
     modifier: Modifier = Modifier,
 ) {
     val navigateUp: () -> Unit = { navController.navigateUp() }
+    val openEarthquake: (String) -> Unit = { eventId -> navController.navigate(EarthquakeDetailRoute(eventId)) }
+    val openEarthquakeFromMap: (String) -> Unit = { eventId ->
+        navController.navigate(MapEarthquakeDetailRoute(eventId))
+    }
 
     NavHost(
         navController = navController,
@@ -29,9 +34,21 @@ fun SarsintiNavHost(
         modifier = modifier,
     ) {
         composable<HomeRoute> { HomeScreen() }
-        composable<EarthquakesRoute> { EarthquakesScreen() }
-        composable<MapRoute> { MapScreen() }
         composable<KitRoute> { KitScreen() }
+
+        navigation<EarthquakesGraph>(startDestination = EarthquakesRoute) {
+            composable<EarthquakesRoute> { EarthquakesScreen(onEarthquakeClick = openEarthquake) }
+            composable<EarthquakeDetailRoute> {
+                EarthquakeDetailScreen(onBack = navigateUp, onEarthquakeClick = openEarthquake)
+            }
+        }
+
+        navigation<MapGraph>(startDestination = MapRoute) {
+            composable<MapRoute> { MapScreen(onOpenEarthquake = openEarthquakeFromMap) }
+            composable<MapEarthquakeDetailRoute> {
+                EarthquakeDetailScreen(onBack = navigateUp, onEarthquakeClick = openEarthquakeFromMap)
+            }
+        }
 
         navigation<MoreGraph>(startDestination = MoreRoute) {
             composable<MoreRoute> {
