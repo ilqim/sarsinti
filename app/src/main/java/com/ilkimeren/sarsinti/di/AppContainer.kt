@@ -1,5 +1,20 @@
 package com.ilkimeren.sarsinti.di
 
+import android.content.Context
+import com.ilkimeren.sarsinti.BuildConfig
+import com.ilkimeren.sarsinti.data.local.SarsintiDatabase
+import com.ilkimeren.sarsinti.data.local.SyncPreferences
+import com.ilkimeren.sarsinti.data.remote.AfadApi
+import com.ilkimeren.sarsinti.data.remote.AfadJson
+import com.ilkimeren.sarsinti.data.repository.DefaultEarthquakeRepository
+import com.ilkimeren.sarsinti.data.repository.EarthquakeRepository
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import java.util.concurrent.TimeUnit
+
 /**
  * Uygulama genelindeki bağımlılıkların tek kaynağı (manuel DI).
  *
@@ -9,13 +24,61 @@ package com.ilkimeren.sarsinti.di
  *   Bağlantı ViewModel'in `Factory`'sinde kurulur (bkz. `ui/ViewModelFactory.kt`).
  *
  * Eklenecekler (oturum sırasıyla):
- * - 02: `earthquakeRepository`
  * - 06: `settingsRepository`
  * - 08: `kitRepository`
  * - 11: `feltReportRepository`
  * - 12: `circleRepository`
  * - 15: `assemblyAreaRepository`
  */
-interface AppContainer
+interface AppContainer {
+    val earthquakeRepository: EarthquakeRepository
+}
 
-class DefaultAppContainer : AppContainer
+class DefaultAppContainer(context: Context) : AppContainer {
+
+    private val appContext = context.applicationContext
+
+    private val database: SarsintiDatabase by lazy { SarsintiDatabase.create(appContext) }
+
+    /** Tüm uzak servisler (AFAD, ileride Overpass ve Worker) aynı istemciyi paylaşır. */
+    private val okHttpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .addInterceptor { chain ->
+                // Servislere kim olduğumuzu söyleriz (OSM için de zorunlu olacak, Oturum 04).
+                chain.proceed(
+                    chain.request().newBuilder()
+                        .header("User-Agent", USER_AGENT)
+                        .build(),
+                )
+            }
+            .apply {
+                if (BuildConfig.DEBUG) {
+                    addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
+                }
+            }
+            .build()
+    }
+
+    private val afadApi: AfadApi by lazy {
+        Retrofit.Builder()
+            .baseUrl(AfadApi.BASE_URL)
+            .client(okHttpClient)
+            .addConverterFactory(AfadJson.asConverterFactory("application/json".toMediaType()))
+            .build()
+            .create(AfadApi::class.java)
+    }
+
+    override val earthquakeRepository: EarthquakeRepository by lazy {
+        DefaultEarthquakeRepository(
+            api = afadApi,
+            dao = database.earthquakeDao(),
+            syncPreferences = SyncPreferences(appContext),
+        )
+    }
+
+    private companion object {
+        val USER_AGENT = "Sarsinti/${BuildConfig.VERSION_NAME} (Android; github.com/ilqim/sarsinti)"
+    }
+}

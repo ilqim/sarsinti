@@ -10,7 +10,7 @@ activityCompose = "1.11.0"
 lifecycle = "2.9.4"
 composeBom = "2026.09.00"
 navigation = "2.9.5"
-room = "2.8.1"
+room = "2.8.4"
 datastore = "1.1.7"
 work = "2.10.3"
 
@@ -45,7 +45,6 @@ androidx-navigation-compose = { group = "androidx.navigation", name = "navigatio
 
 androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
-# Oturum 02'de ilk Entity ile birlikte KSP üzerinden eklenecek
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
@@ -68,5 +67,5 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 # AGP 9 Kotlin desteğini kendisi sağlar; bu iki eklenti yalnızca derleyici eklentileridir
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
-# Oturum 02'de Room ile birlikte uygulanacak
+# Room derleyicisi için
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

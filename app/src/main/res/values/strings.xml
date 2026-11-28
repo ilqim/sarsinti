@@ -24,6 +24,32 @@
     <string name="action_back">Geri</string>
     <string name="placeholder_coming_in_session">Bu ekran henüz hazırlanmadı.\nPlanlanan oturum: %1$s</string>
 
+    <string name="action_retry">Tekrar dene</string>
+
+    <!-- Göreli zaman (sayıdan sonra ek gelmeyecek şekilde) -->
+    <string name="relative_just_now">Az önce</string>
+    <string name="relative_minutes">%1$d dk önce</string>
+    <string name="relative_hours">%1$d sa önce</string>
+    <string name="relative_days">%1$d gün önce</string>
+
+    <!-- Hatalar -->
+    <string name="error_network">İnternet bağlantısı yok ya da AFAD sunucusuna ulaşılamıyor.</string>
+    <string name="error_afad_response">AFAD sunucusundan beklenmeyen bir yanıt geldi.</string>
+
+    <!-- Depremler listesi -->
+    <string name="earthquakes_loading">Depremler yükleniyor…</string>
+    <string name="earthquakes_scope">Son %1$d gün · M%2$s ve üzeri</string>
+    <string name="earthquakes_last_updated">Son güncelleme: %1$s</string>
+    <string name="earthquakes_never_updated">Henüz güncellenmedi</string>
+    <string name="earthquakes_showing_cached">Son kaydedilen veriler gösteriliyor. Yenilemek için aşağı çek.</string>
+    <string name="earthquakes_error_title">Deprem verileri alınamadı</string>
+    <string name="earthquakes_empty_title">Deprem kaydı yok</string>
+    <string name="earthquakes_empty_message">Son %1$d gün içinde M%2$s ve üzeri deprem bulunamadı.</string>
+    <string name="earthquake_time_with_relative">%1$s · %2$s</string>
+    <string name="earthquake_depth">Derinlik: %1$s km</string>
+    <string name="earthquake_unknown_location">Konum bilgisi yok</string>
+    <string name="earthquake_magnitude_description">Büyüklük %1$s</string>
+
     <!-- Büyüklük renk kodu -->
     <string name="magnitude_legend_title">Büyüklük renkleri</string>
     <string name="magnitude_minor">M &lt; 3</string>

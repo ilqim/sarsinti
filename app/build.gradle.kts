@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -35,7 +36,14 @@ android {
 
     buildFeatures {
         compose = true
+        // User-Agent ve hata ayıklama günlüğü için BuildConfig.VERSION_NAME / DEBUG
+        buildConfig = true
     }
+}
+
+ksp {
+    // Room şema dosyaları: ileride veritabanı sürümü artarken geçişleri (migration) kontrol etmek için
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
@@ -57,6 +65,7 @@ dependencies {
     // Yerel veri ve arka plan işleri
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime.ktx)
 
