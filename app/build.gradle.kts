@@ -80,6 +80,9 @@ dependencies {
     // Harita (OpenStreetMap)
     implementation(libs.osmdroid.android)
 
+    // Konum kapalıysa "Konum açılsın mı?" sistem iletişim kutusu
+    implementation(libs.play.services.location)
+
     // Test
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

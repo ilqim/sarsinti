@@ -4,15 +4,19 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.ilkimeren.sarsinti.R
 
-/** Alt navigasyon çubuğundaki sekmeler. Sıra, çubuktaki sırayla aynıdır. */
+/**
+ * Alt navigasyon çubuğundaki sekmeler. Sıra, çubuktaki sırayla aynıdır.
+ * [startRoute]: sekmenin ilk ekranı (seçili sekmeye tekrar dokununca buraya dönülür).
+ */
 enum class TopLevelDestination(
     val route: Any,
+    val startRoute: Any,
     @StringRes val labelRes: Int,
     @DrawableRes val iconRes: Int,
 ) {
-    HOME(HomeRoute, R.string.nav_home, R.drawable.ic_home),
-    EARTHQUAKES(EarthquakesGraph, R.string.nav_earthquakes, R.drawable.ic_earthquakes),
-    MAP(MapGraph, R.string.nav_map, R.drawable.ic_map),
-    KIT(KitRoute, R.string.nav_kit, R.drawable.ic_kit),
-    MORE(MoreGraph, R.string.nav_more, R.drawable.ic_more),
+    HOME(HomeRoute, HomeRoute, R.string.nav_home, R.drawable.ic_home),
+    EARTHQUAKES(EarthquakesGraph, EarthquakesRoute, R.string.nav_earthquakes, R.drawable.ic_earthquakes),
+    MAP(MapGraph, MapRoute, R.string.nav_map, R.drawable.ic_map),
+    KIT(KitRoute, KitRoute, R.string.nav_kit, R.drawable.ic_kit),
+    MORE(MoreGraph, MoreRoute, R.string.nav_more, R.drawable.ic_more),
 }

@@ -48,9 +48,14 @@ import com.ilkimeren.sarsinti.R
 import com.ilkimeren.sarsinti.data.model.CountBucket
 import com.ilkimeren.sarsinti.data.model.Earthquake
 import com.ilkimeren.sarsinti.data.model.EarthquakeStatistics
+import com.ilkimeren.sarsinti.data.model.HomeLocation
+import com.ilkimeren.sarsinti.data.model.LocationSource
+import com.ilkimeren.sarsinti.data.model.NearbyEarthquake
+import com.ilkimeren.sarsinti.data.model.RegionSummary
 import com.ilkimeren.sarsinti.data.model.StatisticsPeriod
 import com.ilkimeren.sarsinti.data.repository.EarthquakeSyncPolicy
 import com.ilkimeren.sarsinti.ui.components.SarsintiTopBar
+import com.ilkimeren.sarsinti.ui.components.formatDistanceKm
 import com.ilkimeren.sarsinti.ui.components.formatMagnitude
 import com.ilkimeren.sarsinti.ui.components.formatOneDecimal
 import com.ilkimeren.sarsinti.ui.theme.SarsintiTheme
@@ -112,6 +117,9 @@ fun StatisticsContent(
 
                 else -> {
                     item(key = "summary") { SummaryRow(stats, uiState.period) }
+                    stats.region?.let { region ->
+                        item(key = "region") { RegionCard(region) }
+                    }
                     item(key = "chart") {
                         ChartCard(if (uiState.period.isHourly) R.string.stats_hourly_title else R.string.stats_daily_title) {
                             CountBarChart(stats.buckets, uiState.period)
@@ -203,6 +211,34 @@ private fun SummaryCard(
             }
         }
     }
+}
+
+/** Konumum çevresi: yarıçap içindeki sayı, en büyük ve en yakın deprem. */
+@Composable
+private fun RegionCard(region: RegionSummary) {
+    ChartCard(R.string.stats_region_title) {
+        Text(
+            text = stringResource(R.string.stats_region_count, region.radiusKm, region.count),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        region.strongest?.let { RegionRow(R.string.stats_region_strongest, it) }
+        region.closest?.let { RegionRow(R.string.stats_region_closest, it) }
+    }
+}
+
+@Composable
+private fun RegionRow(@StringRes labelRes: Int, item: NearbyEarthquake) {
+    val earthquake = item.earthquake
+    Text(
+        text = stringResource(
+            labelRes,
+            formatMagnitude(earthquake.magnitude),
+            formatDistanceKm(item.distanceKm),
+            earthquake.district ?: earthquake.province ?: earthquake.location,
+        ),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable
@@ -405,7 +441,14 @@ private fun StatisticsPreview() {
     }
     SarsintiTheme {
         StatisticsContent(
-            uiState = StatisticsUiState(statistics = StatisticsCalculator.calculate(sample, now, StatisticsPeriod.LAST_7_DAYS)),
+            uiState = StatisticsUiState(
+                statistics = StatisticsCalculator.calculate(
+                    sample,
+                    now,
+                    StatisticsPeriod.LAST_7_DAYS,
+                    home = HomeLocation(37.2, 28.3, "Muğla", null, LocationSource.LIST),
+                ),
+            ),
             onBack = {},
             onPeriodChange = {},
         )

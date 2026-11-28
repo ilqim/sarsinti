@@ -13,6 +13,10 @@ private val TURKISH: Locale = Locale.forLanguageTag("tr")
 /** Derinlik ve mesafe gibi değerler Türkçe ondalık virgülüyle: `6,7`. */
 fun formatOneDecimal(value: Double): String = String.format(TURKISH, "%.1f", value)
 
+/** Uzaklık: 10 km altı bir ondalıkla (`6,4`), üstü tam sayı (`128`). */
+fun formatDistanceKm(km: Double): String =
+    if (km < 10) formatOneDecimal(km) else String.format(TURKISH, "%d", Math.round(km))
+
 /** Koordinat noktalı ve dört ondalıkla (~10 m): `36.9643, 28.2360`. */
 fun formatCoordinates(latitude: Double, longitude: Double): String =
     String.format(Locale.ROOT, "%.4f, %.4f", latitude, longitude)

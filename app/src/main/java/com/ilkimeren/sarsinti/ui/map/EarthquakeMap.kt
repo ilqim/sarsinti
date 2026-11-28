@@ -18,6 +18,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.ilkimeren.sarsinti.data.model.Earthquake
+import com.ilkimeren.sarsinti.data.model.HomeLocation
 import com.ilkimeren.sarsinti.ui.theme.SarsintiTheme
 import org.osmdroid.events.MapListener
 import org.osmdroid.events.ScrollEvent
@@ -56,6 +57,7 @@ fun EarthquakeMap(
     interactive: Boolean = true,
     onCameraChanged: ((MapCamera) -> Unit)? = null,
     onEarthquakeTap: ((Earthquake?) -> Unit)? = null,
+    homeLocation: HomeLocation? = null,
 ) {
     // Android Studio önizlemesinde osmdroid çalışmaz; yerine düz bir alan çizilir.
     if (LocalInspectionMode.current) {
@@ -85,6 +87,16 @@ fun EarthquakeMap(
         onDispose { mapView.overlays.remove(overlay) }
     }
 
+    // Konumum işareti depremlerin üstünde çizilir.
+    val homeFill = MaterialTheme.colorScheme.primary.toArgb()
+    val homeOverlay = remember(homeFill, outlineColor, density) {
+        HomeMarkerOverlay(density = density, fillColor = homeFill, outlineColor = outlineColor)
+    }
+    DisposableEffect(mapView, homeOverlay) {
+        mapView.overlays.add(homeOverlay)
+        onDispose { mapView.overlays.remove(homeOverlay) }
+    }
+
     val currentOnCameraChanged by rememberUpdatedState(onCameraChanged)
     DisposableEffect(mapView) {
         val listener = object : MapListener {
@@ -106,6 +118,7 @@ fun EarthquakeMap(
         modifier = modifier,
         update = { view ->
             overlay.setData(earthquakes, selectedEventId)
+            homeOverlay.setHome(homeLocation?.latitude, homeLocation?.longitude)
             view.invalidate()
         },
     )

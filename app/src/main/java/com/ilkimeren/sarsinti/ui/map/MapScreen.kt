@@ -89,6 +89,7 @@ fun MapContent(
                 initialCamera = initialCamera,
                 onCameraChanged = onCameraChanged,
                 onEarthquakeTap = { earthquake -> onSelectEarthquake(earthquake?.eventId) },
+                homeLocation = uiState.homeLocation,
                 modifier = Modifier.fillMaxSize(),
             )
 

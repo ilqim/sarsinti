@@ -37,7 +37,13 @@ fun SarsintiApp(
         bottomBar = {
             SarsintiBottomBar(
                 currentDestination = currentDestination,
-                onTabSelected = { tab -> navController.navigateToTab(tab) },
+                onTabSelected = { tab ->
+                    if (currentDestination.isInTab(tab)) {
+                        navController.popToTabStart(tab)
+                    } else {
+                        navController.navigateToTab(tab)
+                    }
+                },
             )
         },
     ) { innerPadding ->
@@ -70,7 +76,15 @@ private fun SarsintiBottomBar(
 private fun NavDestination?.isInTab(tab: TopLevelDestination): Boolean =
     this?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
 
-/** Sekmeler arası geçişte her sekmenin kendi geçmişi korunur, geri tuşu Ana Sayfa'ya döner. */
+/**
+ * Seçili sekmeye tekrar dokunuldu: sekmenin ilk ekranına dönülür (ör. Ayarlar açıkken
+ * "Daha Fazla"ya dokunmak). Zaten ilk ekrandaysa bir şey olmaz.
+ */
+private fun NavHostController.popToTabStart(tab: TopLevelDestination) {
+    popBackStack(route = tab.startRoute, inclusive = false)
+}
+
+/** Sekmeler arası geçişte her sekmenin kendi geçmişi korunur (kullanıcı kararı, 06), geri tuşu Ana Sayfa'ya döner. */
 private fun NavHostController.navigateToTab(tab: TopLevelDestination) {
     navigate(tab.route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }

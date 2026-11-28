@@ -1,6 +1,7 @@
 package com.ilkimeren.sarsinti.ui.map
 
 import com.ilkimeren.sarsinti.data.model.Earthquake
+import com.ilkimeren.sarsinti.data.model.HomeLocation
 import com.ilkimeren.sarsinti.data.model.TimeRange
 
 /** Harita ekranının durumu. */
@@ -12,4 +13,6 @@ data class MapUiState(
     val selected: Earthquake? = null,
     /** "x dk önce" metinleri için şimdiki zaman; dakikada bir güncellenir. */
     val nowMillis: Long = 0L,
+    /** Konumum; haritada elmas işaretle gösterilir. */
+    val homeLocation: HomeLocation? = null,
 )

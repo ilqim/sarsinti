@@ -7,7 +7,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ilkimeren.sarsinti.data.repository.EarthquakeRepository
+import com.ilkimeren.sarsinti.data.repository.SettingsRepository
 import com.ilkimeren.sarsinti.ui.sarsintiApplication
+import com.ilkimeren.sarsinti.util.Distance
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.stateIn
 class EarthquakeDetailViewModel(
     eventId: String,
     repository: EarthquakeRepository,
+    settingsRepository: SettingsRepository,
     clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
@@ -50,8 +53,18 @@ class EarthquakeDetailViewModel(
             }
         }
 
-    val uiState: StateFlow<EarthquakeDetailUiState> = combine(content, minuteTicker) { state, now ->
-        state.copy(nowMillis = now)
+    private val homeLocation = settingsRepository.settings.map { it.homeLocation }.distinctUntilChanged()
+
+    val uiState: StateFlow<EarthquakeDetailUiState> = combine(content, minuteTicker, homeLocation) { state, now, home ->
+        val earthquake = state.earthquake
+        state.copy(
+            nowMillis = now,
+            distanceFromHomeKm = if (home != null && earthquake != null) {
+                Distance.km(home.latitude, home.longitude, earthquake.latitude, earthquake.longitude)
+            } else {
+                null
+            },
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -76,9 +89,11 @@ class EarthquakeDetailViewModel(
                 val eventId = checkNotNull(createSavedStateHandle().get<String>(EVENT_ID_KEY)) {
                     "Detay rotasında eventId yok"
                 }
+                val container = sarsintiApplication().container
                 EarthquakeDetailViewModel(
                     eventId = eventId,
-                    repository = sarsintiApplication().container.earthquakeRepository,
+                    repository = container.earthquakeRepository,
+                    settingsRepository = container.settingsRepository,
                 )
             }
         }

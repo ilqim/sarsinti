@@ -12,6 +12,7 @@ import com.ilkimeren.sarsinti.ui.earthquakes.EarthquakesScreen
 import com.ilkimeren.sarsinti.ui.earthquakes.detail.EarthquakeDetailScreen
 import com.ilkimeren.sarsinti.ui.home.HomeScreen
 import com.ilkimeren.sarsinti.ui.kit.KitScreen
+import com.ilkimeren.sarsinti.ui.location.HomeLocationScreen
 import com.ilkimeren.sarsinti.ui.map.MapScreen
 import com.ilkimeren.sarsinti.ui.more.MoreScreen
 import com.ilkimeren.sarsinti.ui.settings.SettingsScreen
@@ -57,7 +58,10 @@ fun SarsintiNavHost(
             composable<StatisticsRoute> { StatisticsScreen(onBack = navigateUp) }
             composable<FamilyCircleRoute> { FamilyCircleScreen(onBack = navigateUp) }
             composable<AssemblyAreasRoute> { AssemblyAreasScreen(onBack = navigateUp) }
-            composable<SettingsRoute> { SettingsScreen(onBack = navigateUp) }
+            composable<SettingsRoute> {
+                SettingsScreen(onBack = navigateUp, onOpenHomeLocation = { navController.navigate(HomeLocationRoute) })
+            }
+            composable<HomeLocationRoute> { HomeLocationScreen(onBack = navigateUp) }
         }
     }
 }

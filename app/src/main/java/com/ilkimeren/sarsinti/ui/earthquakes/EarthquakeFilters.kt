@@ -1,7 +1,6 @@
 package com.ilkimeren.sarsinti.ui.earthquakes
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -13,6 +12,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
@@ -25,6 +26,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,7 +45,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import com.ilkimeren.sarsinti.R
+import com.ilkimeren.sarsinti.data.model.DISTANCE_FILTER_OPTIONS_KM
 import com.ilkimeren.sarsinti.data.model.EarthquakeFilter
 import com.ilkimeren.sarsinti.data.model.MagnitudeFilter
 import com.ilkimeren.sarsinti.data.model.TimeRange
@@ -58,10 +62,11 @@ data class FilterActions(
     val onTimeRangeChange: (TimeRange) -> Unit,
     val onMagnitudeChange: (MagnitudeFilter) -> Unit,
     val onProvinceChange: (String?) -> Unit,
+    val onMaxDistanceChange: (Int?) -> Unit,
     val onReset: () -> Unit,
 ) {
     companion object {
-        val None = FilterActions({}, {}, {}, {})
+        val None = FilterActions({}, {}, {}, {}, {})
     }
 }
 
@@ -96,7 +101,7 @@ fun FiltersButton(
  * Seçili filtreler, soldan sağa kutular halinde. Yalnızca bilgi verir: dokunulamaz, filtreler
  * yalnızca "Filtreler" panelinden değişir. Kutular nötr renktedir; yalnızca büyüklük kutusu
  * seçilen alt sınırın renk koduyla boyanır (M2+ yeşil, M3+ sarı, M4+ turuncu, M5+ kırmızı).
- * Satıra sığmazsa alt satıra geçer (06'da uzaklık kutusu eklenecek).
+ * Satıra sığmazsa alt satıra geçer. Uzaklık kutusu yalnızca uzaklık sınırı seçiliyken görünür.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -118,6 +123,9 @@ fun AppliedFilters(
             colors = magnitudeColors,
         )
         FilterLabel(text = filter.province ?: stringResource(R.string.filter_province_all))
+        filter.maxDistanceKm?.let { km ->
+            FilterLabel(text = stringResource(R.string.distance_km_within, km))
+        }
     }
 }
 
@@ -143,6 +151,7 @@ private fun FilterLabel(text: String, colors: MagnitudeColorPair? = null) {
 fun FilterSheet(
     filter: EarthquakeFilter,
     provinces: List<String>,
+    hasHomeLocation: Boolean,
     actions: FilterActions,
     onDismiss: () -> Unit,
 ) {
@@ -153,6 +162,7 @@ fun FilterSheet(
         FilterSheetContent(
             filter = filter,
             provinces = provinces,
+            hasHomeLocation = hasHomeLocation,
             actions = actions,
             onDone = onDismiss,
         )
@@ -163,6 +173,7 @@ fun FilterSheet(
 private fun FilterSheetContent(
     filter: EarthquakeFilter,
     provinces: List<String>,
+    hasHomeLocation: Boolean,
     actions: FilterActions,
     onDone: () -> Unit,
 ) {
@@ -210,7 +221,7 @@ private fun FilterSheetContent(
         }
 
         FilterSection(titleRes = R.string.filter_section_province) {
-            ProvinceSelector(
+            ProvinceField(
                 selected = filter.province,
                 provinces = provinces,
                 onSelect = actions.onProvinceChange,
@@ -218,11 +229,26 @@ private fun FilterSheetContent(
         }
 
         FilterSection(titleRes = R.string.filter_section_distance) {
-            Text(
-                text = stringResource(R.string.filter_distance_unavailable),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (hasHomeLocation) {
+                ChoiceChips(
+                    options = listOf<Int?>(null) + DISTANCE_FILTER_OPTIONS_KM,
+                    selected = filter.maxDistanceKm,
+                    label = { km ->
+                        if (km == null) {
+                            stringResource(R.string.filter_distance_any)
+                        } else {
+                            stringResource(R.string.distance_km_option, km)
+                        }
+                    },
+                    onSelect = actions.onMaxDistanceChange,
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.filter_distance_unavailable),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
 
         Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
@@ -242,7 +268,8 @@ private fun FilterSection(
     }
 }
 
-/** Tek seçimli çip grubu. */
+/** Tek seçimli çip grubu; sığmayan çipler alt satıra geçer (yana kaydırma yok). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun <T> ChoiceChips(
     options: List<T>,
@@ -250,10 +277,7 @@ private fun <T> ChoiceChips(
     label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
 ) {
-    Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { option ->
             val isSelected = option == selected
             FilterChip(
@@ -277,55 +301,108 @@ private fun <T> ChoiceChips(
 }
 
 /**
- * İl seçimi: önbellekte deprem bulunan iller, Türkçe alfabe sırasıyla. Üstteki kutuya yazarak
- * aranır ("mu" → Muğla, Muş); seçim anında uygulanır.
+ * İl seçimi: panelde yalnızca seçili il tek satırda görünür; dokununca aramalı il listesi ayrı
+ * bir pencerede açılır (panel kaydırılırken liste yanlışlıkla kaydırılmasın diye, 06).
  */
 @Composable
-private fun ProvinceSelector(
+private fun ProvinceField(
     selected: String?,
     provinces: List<String>,
     onSelect: (String?) -> Unit,
 ) {
+    var showDialog by rememberSaveable { mutableStateOf(false) }
+    OutlinedCard(onClick = { showDialog = true }, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = selected ?: stringResource(R.string.filter_province_all),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(painter = painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+        }
+    }
+    if (showDialog) {
+        ProvinceFilterDialog(
+            selected = selected,
+            provinces = provinces,
+            onSelect = { province ->
+                showDialog = false
+                onSelect(province)
+            },
+            onDismiss = { showDialog = false },
+        )
+    }
+}
+
+/**
+ * Önbellekte deprem bulunan iller, Türkçe alfabe sırasıyla. Üstteki kutuya yazarak aranır
+ * ("mu" → Muğla, Muş); seçim uygulanır ve pencere kapanır.
+ */
+@Composable
+private fun ProvinceFilterDialog(
+    selected: String?,
+    provinces: List<String>,
+    onSelect: (String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
     var query by rememberSaveable { mutableStateOf("") }
     val matches = remember(provinces, query) { ProvinceSearch.filter(provinces, query) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            placeholder = { Text(stringResource(R.string.filter_province_search)) },
-            leadingIcon = { Icon(painter = painterResource(R.drawable.ic_search), contentDescription = null) },
-        )
-        // Panel zaten kaydırılabilir; liste kendi içinde kaysın diye yüksekliği sınırlı.
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 240.dp)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            if (query.isBlank()) {
-                ProvinceRow(
-                    text = stringResource(R.string.filter_province_all),
-                    isSelected = selected == null,
-                    onClick = { onSelect(null) },
-                )
-            }
-            matches.forEach { province ->
-                ProvinceRow(
-                    text = province,
-                    isSelected = province == selected,
-                    onClick = { onSelect(province) },
-                )
-            }
-            if (matches.isEmpty()) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(shape = MaterialTheme.shapes.extraLarge, tonalElevation = 6.dp) {
+            Column(Modifier.padding(20.dp)) {
                 Text(
-                    text = stringResource(R.string.filter_province_no_match, EarthquakeSyncPolicy.RETENTION_DAYS),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 12.dp),
+                    text = stringResource(R.string.picker_province_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(bottom = 12.dp),
                 )
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    placeholder = { Text(stringResource(R.string.filter_province_search)) },
+                    leadingIcon = { Icon(painter = painterResource(R.drawable.ic_search), contentDescription = null) },
+                )
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 400.dp)
+                        .padding(top = 8.dp),
+                ) {
+                    if (query.isBlank()) {
+                        item(key = "all") {
+                            ProvinceRow(
+                                text = stringResource(R.string.filter_province_all),
+                                isSelected = selected == null,
+                                onClick = { onSelect(null) },
+                            )
+                        }
+                    }
+                    items(matches, key = { it }) { province ->
+                        ProvinceRow(
+                            text = province,
+                            isSelected = province == selected,
+                            onClick = { onSelect(province) },
+                        )
+                    }
+                    if (matches.isEmpty()) {
+                        item(key = "empty") {
+                            Text(
+                                text = stringResource(R.string.filter_province_no_match, EarthquakeSyncPolicy.RETENTION_DAYS),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(vertical = 12.dp),
+                            )
+                        }
+                    }
+                }
+                TextButton(onClick = onDismiss, modifier = Modifier.padding(top = 8.dp)) {
+                    Text(stringResource(R.string.action_cancel))
+                }
             }
         }
     }
@@ -388,7 +465,7 @@ private fun AppliedFiltersPreview() {
     SarsintiTheme {
         Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AppliedFilters(filter = EarthquakeFilter())
-            AppliedFilters(filter = EarthquakeFilter(TimeRange.LAST_24_HOURS, MagnitudeFilter.M3_PLUS, "Muğla"))
+            AppliedFilters(filter = EarthquakeFilter(TimeRange.LAST_24_HOURS, MagnitudeFilter.M3_PLUS, "Muğla", 100))
             FiltersButton(activeCount = 3, onClick = {})
         }
     }
@@ -401,6 +478,7 @@ private fun FilterSheetContentPreview() {
         FilterSheetContent(
             filter = EarthquakeFilter(timeRange = TimeRange.LAST_24_HOURS, magnitude = MagnitudeFilter.M3_PLUS),
             provinces = listOf("Balıkesir", "Bitlis", "Çanakkale", "Malatya", "Muğla"),
+            hasHomeLocation = true,
             actions = FilterActions.None,
             onDone = {},
         )

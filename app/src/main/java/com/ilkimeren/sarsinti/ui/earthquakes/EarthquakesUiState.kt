@@ -2,6 +2,7 @@ package com.ilkimeren.sarsinti.ui.earthquakes
 
 import com.ilkimeren.sarsinti.data.model.Earthquake
 import com.ilkimeren.sarsinti.data.model.EarthquakeFilter
+import com.ilkimeren.sarsinti.data.model.HomeLocation
 
 /** Depremler listesi ekranının tüm durumu. */
 data class EarthquakesUiState(
@@ -20,7 +21,13 @@ data class EarthquakesUiState(
     val refreshError: RefreshError? = null,
     /** "x dk önce" metinleri için şimdiki zaman; dakikada bir güncellenir. */
     val nowMillis: Long = 0L,
+    /** Konumum; varsa kartlarda uzaklık gösterilir ve uzaklık filtresi açılır. */
+    val homeLocation: HomeLocation? = null,
 ) {
+    /** Uzaklık filtresi yalnızca Konumum varken uygulanır; ekrandaki kutular ve rozet buna bakar. */
+    val appliedFilter: EarthquakeFilter
+        get() = if (homeLocation == null) filter.copy(maxDistanceKm = null) else filter
+
     /** Gösterilecek hiçbir veri yokken ilk yükleme sürüyor: tam ekran yükleniyor göstergesi. */
     val isInitialLoading: Boolean
         get() = !isCacheLoaded || (!hasCachedData && lastUpdatedMillis == null && isRefreshing)

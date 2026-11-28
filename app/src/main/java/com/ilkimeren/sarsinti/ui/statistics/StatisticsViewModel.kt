@@ -9,6 +9,7 @@ import com.ilkimeren.sarsinti.data.model.EarthquakeQuery
 import com.ilkimeren.sarsinti.data.model.StatisticsPeriod
 import com.ilkimeren.sarsinti.data.repository.EarthquakeRepository
 import com.ilkimeren.sarsinti.data.repository.EarthquakeSyncPolicy
+import com.ilkimeren.sarsinti.data.repository.SettingsRepository
 import com.ilkimeren.sarsinti.ui.sarsintiApplication
 import com.ilkimeren.sarsinti.util.StatisticsCalculator
 import kotlinx.coroutines.Dispatchers
@@ -22,12 +23,14 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 /** İstatistikler önbellekteki veriden (son 8 gün, M2+) cihazda hesaplanır; ağa çıkılmaz. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class StatisticsViewModel(
     private val repository: EarthquakeRepository,
+    settingsRepository: SettingsRepository,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
@@ -51,10 +54,17 @@ class StatisticsViewModel(
         .distinctUntilChanged()
         .flatMapLatest { query -> repository.observeEarthquakes(query) }
 
-    val uiState: StateFlow<StatisticsUiState> = combine(period, earthquakes, nowMillis) { selected, list, now ->
+    private val homeLocation = settingsRepository.settings.map { it.homeLocation }.distinctUntilChanged()
+
+    val uiState: StateFlow<StatisticsUiState> = combine(
+        period,
+        earthquakes,
+        nowMillis,
+        homeLocation,
+    ) { selected, list, now, home ->
         StatisticsUiState(
             period = selected,
-            statistics = StatisticsCalculator.calculate(list, now, selected),
+            statistics = StatisticsCalculator.calculate(list, now, selected, home = home),
         )
     }
         .flowOn(Dispatchers.Default)
@@ -73,7 +83,8 @@ class StatisticsViewModel(
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                StatisticsViewModel(sarsintiApplication().container.earthquakeRepository)
+                val container = sarsintiApplication().container
+                StatisticsViewModel(container.earthquakeRepository, container.settingsRepository)
             }
         }
     }

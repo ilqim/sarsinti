@@ -2,12 +2,18 @@ package com.ilkimeren.sarsinti.di
 
 import android.content.Context
 import com.ilkimeren.sarsinti.BuildConfig
+import com.ilkimeren.sarsinti.data.local.ProvinceAssets
 import com.ilkimeren.sarsinti.data.local.SarsintiDatabase
+import com.ilkimeren.sarsinti.data.location.DeviceLocationSource
 import com.ilkimeren.sarsinti.data.local.SyncPreferences
 import com.ilkimeren.sarsinti.data.remote.AfadApi
 import com.ilkimeren.sarsinti.data.remote.AfadJson
 import com.ilkimeren.sarsinti.data.repository.DefaultEarthquakeRepository
+import com.ilkimeren.sarsinti.data.repository.DataStoreSettingsRepository
+import com.ilkimeren.sarsinti.data.repository.DefaultLocationRepository
 import com.ilkimeren.sarsinti.data.repository.EarthquakeRepository
+import com.ilkimeren.sarsinti.data.repository.LocationRepository
+import com.ilkimeren.sarsinti.data.repository.SettingsRepository
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -24,7 +30,6 @@ import java.util.concurrent.TimeUnit
  *   Bağlantı ViewModel'in `Factory`'sinde kurulur (bkz. `ui/ViewModelFactory.kt`).
  *
  * Eklenecekler (oturum sırasıyla):
- * - 06: `settingsRepository`
  * - 08: `kitRepository`
  * - 11: `feltReportRepository`
  * - 12: `circleRepository`
@@ -32,6 +37,8 @@ import java.util.concurrent.TimeUnit
  */
 interface AppContainer {
     val earthquakeRepository: EarthquakeRepository
+    val settingsRepository: SettingsRepository
+    val locationRepository: LocationRepository
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -68,6 +75,15 @@ class DefaultAppContainer(context: Context) : AppContainer {
             .addConverterFactory(AfadJson.asConverterFactory("application/json".toMediaType()))
             .build()
             .create(AfadApi::class.java)
+    }
+
+    override val settingsRepository: SettingsRepository by lazy { DataStoreSettingsRepository(appContext) }
+
+    override val locationRepository: LocationRepository by lazy {
+        DefaultLocationRepository(
+            device = DeviceLocationSource(appContext),
+            provinceAssets = ProvinceAssets(appContext),
+        )
     }
 
     override val earthquakeRepository: EarthquakeRepository by lazy {

@@ -42,10 +42,12 @@ import com.ilkimeren.sarsinti.data.model.MagnitudeFilter
 import com.ilkimeren.sarsinti.data.repository.EarthquakeSyncPolicy
 import com.ilkimeren.sarsinti.ui.components.MagnitudeBadge
 import com.ilkimeren.sarsinti.ui.components.SarsintiTopBar
+import com.ilkimeren.sarsinti.ui.components.formatDistanceKm
 import com.ilkimeren.sarsinti.ui.components.formatMagnitude
 import com.ilkimeren.sarsinti.ui.components.formatOneDecimal
 import com.ilkimeren.sarsinti.ui.components.relativeTimeText
 import com.ilkimeren.sarsinti.ui.theme.SarsintiTheme
+import com.ilkimeren.sarsinti.util.Distance
 import com.ilkimeren.sarsinti.util.TurkeyTime
 
 @Composable
@@ -63,6 +65,7 @@ fun EarthquakesScreen(
             onTimeRangeChange = viewModel::setTimeRange,
             onMagnitudeChange = viewModel::setMagnitudeFilter,
             onProvinceChange = viewModel::setProvince,
+            onMaxDistanceChange = viewModel::setMaxDistance,
             onReset = viewModel::resetFilters,
         ),
         modifier = modifier,
@@ -91,7 +94,7 @@ fun EarthquakesContent(
                 titleRes = R.string.nav_earthquakes,
                 actions = {
                     if (showList) {
-                        FiltersButton(activeCount = uiState.filter.activeCount, onClick = { showFilters = true })
+                        FiltersButton(activeCount = uiState.appliedFilter.activeCount, onClick = { showFilters = true })
                     }
                 },
             )
@@ -103,7 +106,7 @@ fun EarthquakesContent(
                 .padding(innerPadding),
         ) {
             if (showList) {
-                AppliedFilters(filter = uiState.filter, modifier = Modifier.padding(bottom = 4.dp))
+                AppliedFilters(filter = uiState.appliedFilter, modifier = Modifier.padding(bottom = 4.dp))
             }
             PullToRefreshBox(
                 // İlk yüklemede ortadaki gösterge yeterli; çekme göstergesi ikinci kez dönmesin.
@@ -146,6 +149,7 @@ fun EarthquakesContent(
         FilterSheet(
             filter = uiState.filter,
             provinces = uiState.provinces,
+            hasHomeLocation = uiState.homeLocation != null,
             actions = filterActions,
             onDismiss = { showFilters = false },
         )
@@ -179,6 +183,9 @@ private fun EarthquakeList(
             EarthquakeCard(
                 earthquake = earthquake,
                 nowMillis = uiState.nowMillis,
+                distanceKm = uiState.homeLocation?.let { home ->
+                    Distance.km(home.latitude, home.longitude, earthquake.latitude, earthquake.longitude)
+                },
                 onClick = { onEarthquakeClick(earthquake.eventId) },
             )
         }
@@ -265,6 +272,7 @@ private fun NoMatchState(onOpenFilters: () -> Unit) {
 private fun EarthquakeCard(
     earthquake: Earthquake,
     nowMillis: Long,
+    distanceKm: Double?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -294,8 +302,13 @@ private fun EarthquakeCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                val depth = stringResource(R.string.earthquake_depth, formatOneDecimal(earthquake.depthKm))
                 Text(
-                    text = stringResource(R.string.earthquake_depth, formatOneDecimal(earthquake.depthKm)),
+                    text = if (distanceKm == null) {
+                        depth
+                    } else {
+                        stringResource(R.string.earthquake_depth_and_distance, depth, formatDistanceKm(distanceKm))
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

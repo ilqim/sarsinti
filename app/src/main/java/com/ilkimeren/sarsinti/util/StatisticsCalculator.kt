@@ -3,8 +3,11 @@ package com.ilkimeren.sarsinti.util
 import com.ilkimeren.sarsinti.data.model.CountBucket
 import com.ilkimeren.sarsinti.data.model.Earthquake
 import com.ilkimeren.sarsinti.data.model.EarthquakeStatistics
+import com.ilkimeren.sarsinti.data.model.HomeLocation
 import com.ilkimeren.sarsinti.data.model.MagnitudeCount
+import com.ilkimeren.sarsinti.data.model.NearbyEarthquake
 import com.ilkimeren.sarsinti.data.model.ProvinceCount
+import com.ilkimeren.sarsinti.data.model.RegionSummary
 import com.ilkimeren.sarsinti.data.model.StatisticsPeriod
 import java.text.Collator
 import java.time.Instant
@@ -23,6 +26,9 @@ object StatisticsCalculator {
 
     const val TOP_PROVINCE_COUNT = 10
 
+    /** "Bölgen" özetinin yarıçapı (km). */
+    const val REGION_RADIUS_KM = 100
+
     /** Dönemin ilk çubuğunun başlangıcı, epoch milisaniye. Önbellek sorgusu buradan başlar. */
     fun periodStartMillis(nowMillis: Long, period: StatisticsPeriod, zone: ZoneId = TurkeyTime.ZONE): Long =
         bucketStarts(nowMillis, period, zone).first().atZone(zone).toInstant().toEpochMilli()
@@ -33,6 +39,8 @@ object StatisticsCalculator {
         period: StatisticsPeriod,
         zone: ZoneId = TurkeyTime.ZONE,
         topProvinceCount: Int = TOP_PROVINCE_COUNT,
+        home: HomeLocation? = null,
+        regionRadiusKm: Int = REGION_RADIUS_KM,
     ): EarthquakeStatistics {
         val starts = bucketStarts(nowMillis, period, zone)
         val unit = if (period.isHourly) ChronoUnit.HOURS else ChronoUnit.DAYS
@@ -68,6 +76,24 @@ object StatisticsCalculator {
             topProvinces = topProvinces,
             strongest = inPeriod.maxWithOrNull(compareBy<Earthquake> { it.magnitude }.thenBy { it.timeMillis }),
             averagePerBucket = if (buckets.isNotEmpty()) inPeriod.size.toDouble() / buckets.size else 0.0,
+            region = home?.let { regionSummary(inPeriod, it, regionRadiusKm) },
+        )
+    }
+
+    private fun regionSummary(earthquakes: List<Earthquake>, home: HomeLocation, radiusKm: Int): RegionSummary {
+        val nearby = earthquakes.mapNotNull { earthquake ->
+            val km = Distance.km(home.latitude, home.longitude, earthquake.latitude, earthquake.longitude)
+            if (km <= radiusKm) NearbyEarthquake(earthquake, km) else null
+        }
+        return RegionSummary(
+            radiusKm = radiusKm,
+            count = nearby.size,
+            strongest = nearby.maxWithOrNull(
+                compareBy<NearbyEarthquake> { it.earthquake.magnitude }.thenBy { it.earthquake.timeMillis },
+            ),
+            closest = nearby.minWithOrNull(
+                compareBy<NearbyEarthquake> { it.distanceKm }.thenByDescending { it.earthquake.timeMillis },
+            ),
         )
     }
 

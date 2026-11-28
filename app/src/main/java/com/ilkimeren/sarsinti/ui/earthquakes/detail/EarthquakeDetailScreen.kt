@@ -39,6 +39,7 @@ import com.ilkimeren.sarsinti.data.repository.EarthquakeSyncPolicy
 import com.ilkimeren.sarsinti.ui.components.MagnitudeBadge
 import com.ilkimeren.sarsinti.ui.components.SarsintiTopBar
 import com.ilkimeren.sarsinti.ui.components.formatCoordinates
+import com.ilkimeren.sarsinti.ui.components.formatDistanceKm
 import com.ilkimeren.sarsinti.ui.components.formatMagnitude
 import com.ilkimeren.sarsinti.ui.components.formatOneDecimal
 import com.ilkimeren.sarsinti.ui.components.relativeTimeText
@@ -91,6 +92,7 @@ fun EarthquakeDetailContent(
                 earthquake = earthquake,
                 nearby = uiState.nearby,
                 nowMillis = uiState.nowMillis,
+                distanceFromHomeKm = uiState.distanceFromHomeKm,
                 onEarthquakeClick = onEarthquakeClick,
                 modifier = contentModifier,
             )
@@ -103,6 +105,7 @@ private fun DetailBody(
     earthquake: Earthquake,
     nearby: List<NearbyEarthquake>,
     nowMillis: Long,
+    distanceFromHomeKm: Double?,
     onEarthquakeClick: (eventId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -112,7 +115,7 @@ private fun DetailBody(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "header") { Header(earthquake, nowMillis) }
-        item(key = "info") { InfoCard(earthquake) }
+        item(key = "info") { InfoCard(earthquake, distanceFromHomeKm) }
         item(key = "map") { LocationMap(earthquake) }
         // Oturum 11'de hissedilme özeti ve "Hissettin mi?" butonu buraya gelecek.
         item(key = "felt") { PlaceholderSection(R.string.detail_felt_title, plannedSession = "11") }
@@ -157,7 +160,7 @@ private fun Header(earthquake: Earthquake, nowMillis: Long) {
 }
 
 @Composable
-private fun InfoCard(earthquake: Earthquake) {
+private fun InfoCard(earthquake: Earthquake, distanceFromHomeKm: Double?) {
     val provinceDistrict = listOfNotNull(earthquake.province, earthquake.district).joinToString(" / ")
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 4.dp)) {
@@ -184,11 +187,14 @@ private fun InfoCard(earthquake: Earthquake) {
             InfoDivider()
             InfoRow(R.string.detail_coordinates, formatCoordinates(earthquake.latitude, earthquake.longitude))
             InfoDivider()
-            // Konumum Oturum 06'da gelince mesafe burada gösterilecek (util/Distance).
             InfoRow(
                 labelRes = R.string.detail_distance_to_me,
-                value = stringResource(R.string.detail_distance_unavailable),
-                isValueMuted = true,
+                value = if (distanceFromHomeKm == null) {
+                    stringResource(R.string.detail_distance_unavailable)
+                } else {
+                    stringResource(R.string.detail_depth_value, formatDistanceKm(distanceFromHomeKm))
+                },
+                isValueMuted = distanceFromHomeKm == null,
             )
             InfoDivider()
             InfoRow(R.string.detail_event_id, earthquake.eventId)

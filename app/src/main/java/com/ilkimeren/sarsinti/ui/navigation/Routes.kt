@@ -26,3 +26,4 @@ import kotlinx.serialization.Serializable
 @Serializable data object FamilyCircleRoute
 @Serializable data object AssemblyAreasRoute
 @Serializable data object SettingsRoute
+@Serializable data object HomeLocationRoute

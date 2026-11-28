@@ -12,6 +12,8 @@ data class EarthquakeDetailUiState(
     val nearby: List<NearbyEarthquake> = emptyList(),
     /** "x dk önce" metinleri için şimdiki zaman; dakikada bir güncellenir. */
     val nowMillis: Long = 0L,
+    /** Konumum'a uzaklık; Konumum seçilmemişse `null`. */
+    val distanceFromHomeKm: Double? = null,
 ) {
     val isNotFound: Boolean
         get() = !isLoading && earthquake == null

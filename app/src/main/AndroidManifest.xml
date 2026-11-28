@@ -1,10 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- AFAD deprem verisi (02), harita kareleri (04). Sonraki oturumlarda: konum (06), bildirim (07). -->
+    <!-- AFAD deprem verisi (02), harita kareleri (04). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- osmdroid, harita karelerini indirmeden önce ağ olup olmadığına bakar (çalışma anında izin sorulmaz). -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Konumum (06): yalnızca ön planda, tek seferlik. Arka plan konum izni istenmez. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Android 13+ bildirim izni (06'da ilk açılışta istenir, bildirimler 07'de). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".SarsintiApplication"

@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ilkimeren.sarsinti.data.model.EarthquakeFilter
 import com.ilkimeren.sarsinti.data.model.TimeRange
 import com.ilkimeren.sarsinti.data.repository.EarthquakeRepository
+import com.ilkimeren.sarsinti.data.repository.SettingsRepository
 import com.ilkimeren.sarsinti.ui.sarsintiApplication
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -19,12 +20,14 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MapViewModel(
     private val repository: EarthquakeRepository,
+    settingsRepository: SettingsRepository,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
@@ -45,18 +48,22 @@ class MapViewModel(
         .distinctUntilChanged()
         .flatMapLatest { query -> repository.observeEarthquakes(query) }
 
+    private val homeLocation = settingsRepository.settings.map { it.homeLocation }.distinctUntilChanged()
+
     val uiState: StateFlow<MapUiState> = combine(
         timeRange,
         earthquakes,
         selectedEventId,
         nowMillis,
-    ) { range, list, selectedId, now ->
+        homeLocation,
+    ) { range, list, selectedId, now, home ->
         MapUiState(
             timeRange = range,
             earthquakes = list,
             // Zaman aralığı daralınca seçili deprem dışarıda kalırsa kart kapanır.
             selected = selectedId?.let { id -> list.firstOrNull { it.eventId == id } },
             nowMillis = now,
+            homeLocation = home,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -103,7 +110,8 @@ class MapViewModel(
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                MapViewModel(sarsintiApplication().container.earthquakeRepository)
+                val container = sarsintiApplication().container
+                MapViewModel(container.earthquakeRepository, container.settingsRepository)
             }
         }
     }

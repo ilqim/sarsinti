@@ -16,7 +16,7 @@
     <string name="screen_settings">Ayarlar</string>
 
     <string name="more_statistics_desc">Son 24 saatin ve 7 günün grafikleri</string>
-    <string name="more_family_circle_desc">Yakınlarınla durum paylaş</string>
+    <string name="more_family_circle_desc">Yakınlarınızla durum paylaşımı</string>
     <string name="more_assembly_areas_desc">En yakın toplanma alanları</string>
     <string name="more_settings_desc">Konumum, bildirimler, tema</string>
 
@@ -26,6 +26,8 @@
 
     <string name="action_retry">Tekrar dene</string>
     <string name="action_close">Kapat</string>
+    <string name="action_cancel">Vazgeç</string>
+    <string name="action_change">Değiştir</string>
 
     <!-- Göreli zaman (sayıdan sonra ek gelmeyecek şekilde) -->
     <string name="relative_just_now">Az önce</string>
@@ -34,7 +36,7 @@
     <string name="relative_days">%1$d gün önce</string>
 
     <!-- Hatalar -->
-    <string name="error_network">İnternet bağlantısı yok ya da AFAD sunucusuna ulaşılamıyor.</string>
+    <string name="error_network">İnternet bağlantısı yok veya AFAD sunucusuna ulaşılamıyor.</string>
     <string name="error_afad_response">AFAD sunucusundan beklenmeyen bir yanıt geldi.</string>
 
     <!-- Depremler listesi -->
@@ -42,16 +44,17 @@
     <string name="earthquakes_count">%1$d deprem</string>
     <string name="earthquakes_last_updated">Son güncelleme: %1$s</string>
     <string name="earthquakes_never_updated">Henüz güncellenmedi</string>
-    <string name="earthquakes_showing_cached">Son kaydedilen veriler gösteriliyor. Yenilemek için aşağı çek.</string>
+    <string name="earthquakes_showing_cached">Son kaydedilen veriler gösteriliyor. Yenilemek için ekranı aşağı çekiniz.</string>
     <string name="earthquakes_error_title">Deprem verileri alınamadı</string>
     <string name="earthquakes_empty_title">Deprem kaydı yok</string>
     <string name="earthquakes_empty_message">Son %1$d gün içinde M%2$s ve üzeri deprem bulunamadı.</string>
     <string name="earthquake_time_with_relative">%1$s · %2$s</string>
     <string name="earthquake_depth">Derinlik: %1$s km</string>
+    <string name="earthquake_depth_and_distance">%1$s · Konumunuza %2$s km</string>
     <string name="earthquake_unknown_location">Konum bilgisi yok</string>
     <string name="earthquake_magnitude_description">Büyüklük %1$s</string>
     <string name="earthquakes_no_match_title">Bu filtrelere uyan deprem yok</string>
-    <string name="earthquakes_no_match_message">Tarih aralığını genişletmeyi ya da büyüklük filtresini düşürmeyi dene.</string>
+    <string name="earthquakes_no_match_message">Tarih aralığını genişletmeyi veya büyüklük filtresini düşürmeyi deneyiniz.</string>
 
     <!-- Filtreler -->
     <string name="time_range_24h">24 saat</string>
@@ -64,23 +67,24 @@
     <string name="magnitude_filter_m5">M5+</string>
     <string name="filter_province_all">Tüm iller</string>
     <string name="filter_province_search">İl ara</string>
-    <string name="filter_province_no_match">Bu adla eşleşen il yok. Yalnızca son %1$d günde deprem olan iller listelenir.</string>
+    <string name="filter_province_no_match">Bu adla eşleşen il bulunamadı. Yalnızca son %1$d günde deprem kaydı bulunan iller listelenir.</string>
     <string name="filter_label_magnitude">M%1$s ve üzeri</string>
     <string name="filter_change">Filtreleri değiştir</string>
     <string name="filter_sheet_title">Filtreler</string>
     <string name="filter_section_time">Tarih</string>
     <string name="filter_section_magnitude">Büyüklük</string>
     <string name="filter_section_province">İl</string>
-    <string name="filter_section_distance">Bana uzaklık</string>
-    <string name="filter_min_magnitude_note">M2\'nin altındaki depremler genellikle hissedilmediği için gösterilmez.</string>
-    <string name="filter_distance_unavailable">Konumunu belirledikten sonra kullanılabilecek.</string>
+    <string name="filter_section_distance">Konumunuza uzaklık</string>
+    <string name="filter_min_magnitude_note">M2,0\'ın altındaki depremler genellikle hissedilmediğinden gösterilmemektedir.</string>
+    <string name="filter_distance_unavailable">Bu filtreyi kullanmak için önce konumunuzu belirleyiniz (Daha Fazla → Ayarlar → Konumum).</string>
+    <string name="filter_distance_any">Sınır yok</string>
     <string name="filter_reset">Sıfırla</string>
     <string name="filter_done">Tamam</string>
 
     <!-- Deprem detayı -->
     <string name="screen_earthquake_detail">Deprem Detayı</string>
     <string name="detail_not_found_title">Deprem bulunamadı</string>
-    <string name="detail_not_found_message">Bu deprem artık kayıtlarda yok. Son %1$d günün depremleri saklanır.</string>
+    <string name="detail_not_found_message">Bu deprem artık kayıtlarda bulunmuyor. Son %1$d güne ait depremler saklanmaktadır.</string>
     <string name="detail_magnitude">Büyüklük</string>
     <string name="detail_magnitude_value">%1$s (%2$s)</string>
     <string name="detail_time">Tarih ve saat (Türkiye saati)</string>
@@ -88,14 +92,14 @@
     <string name="detail_depth_value">%1$s km</string>
     <string name="detail_coordinates">Merkez üssü</string>
     <string name="detail_province_district">İl / ilçe</string>
-    <string name="detail_distance_to_me">Sana uzaklık</string>
-    <string name="detail_distance_unavailable">Konumunu belirledikten sonra görünecek.</string>
+    <string name="detail_distance_to_me">Konumunuza uzaklık</string>
+    <string name="detail_distance_unavailable">Konumunuzu belirlediğinizde gösterilir.</string>
     <string name="detail_event_id">AFAD deprem kimliği</string>
     <string name="detail_felt_title">Hissedilme</string>
     <string name="detail_section_placeholder">Bu bölüm henüz hazırlanmadı. Planlanan oturum: %1$s</string>
     <string name="detail_nearby_title">Aynı bölgedeki diğer depremler</string>
     <string name="detail_nearby_scope">%1$d km içinde, bu depremden önceki ve sonraki %2$d gün</string>
-    <string name="detail_nearby_empty">Bu aralıkta başka deprem yok.</string>
+    <string name="detail_nearby_empty">Bu aralıkta başka deprem kaydı bulunmuyor.</string>
     <string name="detail_nearby_distance">%1$s km uzakta</string>
 
     <!-- Harita -->
@@ -119,9 +123,13 @@
     <string name="stats_magnitude_moderate">M4.0–4.9</string>
     <string name="stats_magnitude_strong">M5.0 ve üzeri</string>
     <string name="stats_provinces_title">En çok deprem olan iller</string>
-    <string name="stats_provinces_empty">İl bilgisi olan deprem yok.</string>
-    <string name="stats_empty">Bu dönemde kayıtlı deprem yok. Depremler sekmesinden verileri yenileyebilirsin.</string>
-    <string name="stats_note">M%1$s ve üzeri depremler; saatler ve günler Türkiye saatiyledir (şu anki saat / bugün dahil). İl bilgisi olmayan deniz depremleri il listesinde sayılmaz.</string>
+    <string name="stats_provinces_empty">İl bilgisi bulunan deprem kaydı yok.</string>
+    <string name="stats_empty">Bu dönemde kayıtlı deprem bulunmuyor. Verileri Depremler sekmesinden yenileyebilirsiniz.</string>
+    <string name="stats_region_title">Bölgeniz</string>
+    <string name="stats_region_count">Konumunuzun %1$d km çevresinde %2$d deprem</string>
+    <string name="stats_region_strongest">En büyük: M%1$s · %2$s km · %3$s</string>
+    <string name="stats_region_closest">En yakın: M%1$s · %2$s km · %3$s</string>
+    <string name="stats_note">M%1$s ve üzeri depremler gösterilmektedir. Saatler ve günler Türkiye saatine göredir (şu anki saat ve bugün dahil). İl bilgisi bulunmayan deniz depremleri il listesinde sayılmaz.</string>
 
     <!-- Büyüklük renk kodu -->
     <string name="magnitude_legend_title">Büyüklük renkleri</string>
@@ -129,4 +137,72 @@
     <string name="magnitude_light">M 3–4</string>
     <string name="magnitude_moderate">M 4–5</string>
     <string name="magnitude_strong">M ≥ 5</string>
+
+    <!-- İlk açılış -->
+    <string name="onboarding_welcome_title">Sarsıntı\'ya hoş geldiniz</string>
+    <string name="onboarding_welcome_text">Sarsıntı; Türkiye\'deki depremleri AFAD verileriyle takip etmenizi, yakınlarınızla durum paylaşmanızı ve deprem hazırlığınızı tamamlamanızı sağlar.</string>
+    <string name="onboarding_feature_track">Son depremler: liste, harita ve istatistikler</string>
+    <string name="onboarding_feature_alerts">Konumunuza yakın depremler için bildirim</string>
+    <string name="onboarding_feature_circle">Aile Çemberi: tek dokunuşla durum paylaşımı</string>
+    <string name="onboarding_feature_kit">Deprem çantası ve toplanma alanları</string>
+    <string name="onboarding_not_early_warning">Sarsıntı bir erken uyarı sistemi değildir. Bilgiler, deprem gerçekleştikten ve AFAD tarafından yayımlandıktan sonra gösterilir. Resmî uyarılar için AFAD duyurularını takip ediniz.</string>
+    <string name="onboarding_location_title">Konumum</string>
+    <string name="onboarding_location_text">Bildirimler ve uzaklık bilgileri bu konuma göre hesaplanır. Bu adımı atlayarak konumunuzu daha sonra Ayarlar ekranından belirleyebilirsiniz.</string>
+    <string name="onboarding_notifications_title">Bildirimler</string>
+    <string name="onboarding_notifications_text">Hangi depremler için bildirim almak istediğinizi seçiniz. Bu tercihi daha sonra Ayarlar ekranından değiştirebilirsiniz.</string>
+    <string name="onboarding_next">İleri</string>
+    <string name="onboarding_skip">Atla</string>
+    <string name="onboarding_start">Başla</string>
+
+    <!-- Konumum -->
+    <string name="screen_home_location">Konumum</string>
+    <string name="location_working">Konum belirleniyor…</string>
+    <string name="location_use_gps">Mevcut konumumu kullan</string>
+    <string name="location_from_list">Listeden seç</string>
+    <string name="location_from_map">Haritadan seç</string>
+    <string name="location_privacy_note">Konum bilginiz yalnızca bu cihazda saklanır ve sunucuya gönderilmez.</string>
+    <string name="location_current_label">Kayıtlı konum</string>
+    <string name="location_not_set">Henüz seçilmedi</string>
+    <string name="location_district_province">%1$s, %2$s</string>
+    <string name="location_coordinates">Koordinat: %1$s</string>
+    <string name="location_source_gps">Cihaz konumundan alındı</string>
+    <string name="location_source_list">Listeden seçildi (il veya ilçe merkezi)</string>
+    <string name="location_source_map">Haritadan seçildi</string>
+    <string name="location_saved">Konumunuz kaydedildi.</string>
+    <string name="location_no_permission">Konum izni verilmedi. Konumunuzu listeden veya haritadan seçebilirsiniz.</string>
+    <string name="location_off">Konum servisi kapalı olduğu için konum alınamadı. Konum servisini açarak tekrar deneyebilir veya konumunuzu listeden seçebilirsiniz.</string>
+    <string name="location_unavailable">Konum alınamadı. Açık bir alanda tekrar deneyebilir veya konumunuzu listeden seçebilirsiniz.</string>
+    <string name="picker_province_title">İl seçiniz</string>
+    <string name="picker_district_title">%1$s · İlçe seçiniz</string>
+    <string name="picker_district_search">İlçe ara</string>
+    <string name="picker_province_center">İl merkezi</string>
+    <string name="map_picker_hint">Haritayı kaydırarak işareti konumunuzun üzerine getiriniz.</string>
+    <string name="map_picker_select">Bu konumu seç</string>
+
+    <!-- Bildirim kuralı ve izni -->
+    <string name="rule_magnitude_label">En küçük büyüklük</string>
+    <string name="rule_distance_label">Konumunuza en fazla uzaklık</string>
+    <string name="distance_km_within">%1$d km içinde</string>
+    <string name="distance_km_option">%1$d km</string>
+    <string name="rule_magnitude_option">M%1$d+</string>
+    <string name="rule_summary">Konumunuzun %1$d km çevresindeki M%2$s ve üzeri depremler için bildirim alacaksınız.</string>
+    <string name="notification_permission_request">Bildirimlere izin ver</string>
+    <string name="notification_permission_granted">Bildirim izni verildi.</string>
+    <string name="notification_permission_note">Bildirim izni verilmediği takdirde deprem bildirimleri gösterilemez. İzni daha sonra Ayarlar ekranından da verebilirsiniz.</string>
+
+    <!-- Ayarlar -->
+    <string name="settings_section_location">Konumum</string>
+    <string name="settings_section_notifications">Bildirimler</string>
+    <string name="settings_section_followed">Takip edilen iller</string>
+    <string name="settings_followed_desc">Bu illerdeki depremler için, konumunuza uzaklıktan bağımsız olarak bildirim alırsınız (en fazla %1$d il). Bir ili listeden çıkarmak için üzerine dokununuz.</string>
+    <string name="settings_followed_add">+ İl ekle</string>
+    <string name="settings_followed_remove">%1$s ✕</string>
+    <string name="settings_section_theme">Tema</string>
+    <string name="theme_system">Sistem</string>
+    <string name="theme_light">Açık</string>
+    <string name="theme_dark">Koyu</string>
+    <string name="settings_section_about">Hakkında</string>
+    <string name="settings_about_text">Sarsıntı bir erken uyarı sistemi değildir. Bilgiler, deprem gerçekleştikten sonra AFAD verileriyle gösterilir.</string>
+    <string name="settings_sources_title">Veri kaynakları</string>
+    <string name="settings_sources_text">Deprem verileri: AFAD (deprem.afad.gov.tr). Harita: © OpenStreetMap katkıcıları (ODbL). İl ve ilçe listesi: turkiye-api (MIT lisansı).</string>
 </resources>

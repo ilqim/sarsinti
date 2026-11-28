@@ -6,9 +6,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ilkimeren.sarsinti.data.model.EarthquakeFilter
+import com.ilkimeren.sarsinti.data.model.HomeLocation
 import com.ilkimeren.sarsinti.data.model.MagnitudeFilter
 import com.ilkimeren.sarsinti.data.model.TimeRange
 import com.ilkimeren.sarsinti.data.repository.EarthquakeRepository
+import com.ilkimeren.sarsinti.data.repository.SettingsRepository
 import com.ilkimeren.sarsinti.ui.sarsintiApplication
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -21,6 +23,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -29,6 +32,7 @@ import java.io.IOException
 @OptIn(ExperimentalCoroutinesApi::class)
 class EarthquakesViewModel(
     private val repository: EarthquakeRepository,
+    settingsRepository: SettingsRepository,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
@@ -41,6 +45,7 @@ class EarthquakesViewModel(
         val provinces: List<String>,
         val count: Int,
         val lastUpdatedMillis: Long?,
+        val homeLocation: HomeLocation?,
     )
 
     private val refreshStatus = MutableStateFlow(RefreshStatus())
@@ -59,8 +64,12 @@ class EarthquakesViewModel(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), clock())
 
-    /** Filtreleme Room sorgusuyla yapılır; filtre veya zaman değişince sorgu yenilenir. */
-    private val filteredEarthquakes = combine(filter, nowMillis) { selected, now -> selected.toQuery(now) }
+    private val homeLocation = settingsRepository.settings.map { it.homeLocation }.distinctUntilChanged()
+
+    /** Filtreleme Room sorgusuyla yapılır; filtre, zaman veya Konumum değişince sorgu yenilenir. */
+    private val filteredEarthquakes = combine(filter, nowMillis, homeLocation) { selected, now, home ->
+        selected.toQuery(now, home)
+    }
         .distinctUntilChanged()
         .flatMapLatest { query -> repository.observeEarthquakes(query) }
 
@@ -68,7 +77,8 @@ class EarthquakesViewModel(
         repository.provinces,
         repository.cachedCount,
         repository.lastUpdatedMillis,
-    ) { provinces, count, lastUpdated -> CacheInfo(provinces, count, lastUpdated) }
+        homeLocation,
+    ) { provinces, count, lastUpdated, home -> CacheInfo(provinces, count, lastUpdated, home) }
 
     val uiState: StateFlow<EarthquakesUiState> = combine(
         filteredEarthquakes,
@@ -87,6 +97,7 @@ class EarthquakesViewModel(
             lastUpdatedMillis = cache.lastUpdatedMillis,
             refreshError = status.error,
             nowMillis = now,
+            homeLocation = cache.homeLocation,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -108,6 +119,9 @@ class EarthquakesViewModel(
 
     /** `null`: tüm iller. */
     fun setProvince(province: String?) = filter.update { it.copy(province = province) }
+
+    /** `null`: uzaklık sınırı yok. */
+    fun setMaxDistance(km: Int?) = filter.update { it.copy(maxDistanceKm = km) }
 
     fun resetFilters() {
         filter.value = EarthquakeFilter()
@@ -137,7 +151,8 @@ class EarthquakesViewModel(
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                EarthquakesViewModel(sarsintiApplication().container.earthquakeRepository)
+                val container = sarsintiApplication().container
+                EarthquakesViewModel(container.earthquakeRepository, container.settingsRepository)
             }
         }
     }

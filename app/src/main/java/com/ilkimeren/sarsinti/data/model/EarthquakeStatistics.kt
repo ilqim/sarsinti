@@ -36,4 +36,16 @@ data class EarthquakeStatistics(
     val strongest: Earthquake?,
     /** Çubuk başına ortalama (saatlik ya da günlük). */
     val averagePerBucket: Double,
+    /** Konumum çevresinin özeti; Konumum seçilmemişse `null`. */
+    val region: RegionSummary? = null,
+)
+
+/** Konumum'a [radiusKm] içindeki depremlerin dönem özeti. */
+data class RegionSummary(
+    val radiusKm: Int,
+    val count: Int,
+    /** Bölgedeki en büyük deprem ve Konumum'a uzaklığı; deprem yoksa `null`. */
+    val strongest: NearbyEarthquake?,
+    /** Konumum'a en yakın deprem; deprem yoksa `null`. */
+    val closest: NearbyEarthquake?,
 )

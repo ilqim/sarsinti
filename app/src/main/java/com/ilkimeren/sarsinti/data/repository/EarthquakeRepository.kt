@@ -68,7 +68,19 @@ class DefaultEarthquakeRepository(
             // Filtre ne olursa olsun taban büyüklüğün altı gösterilmez.
             minMagnitude = maxOf(query.minMagnitude, minMagnitude),
             province = query.province,
-        ).map { list -> list.map { it.toModel() } }
+        ).map { list ->
+            val area = query.area
+            if (area == null) {
+                list.map { it.toModel() }
+            } else {
+                // Önbellek ~8 günlük M2+ veridir; uzaklık süzmesi bellekte yapılır (önce kutu, sonra Haversine).
+                val bounds = Distance.boundsAround(area.latitude, area.longitude, area.radiusKm)
+                list.filter { entity ->
+                    bounds.contains(entity.latitude, entity.longitude) &&
+                        Distance.km(area.latitude, area.longitude, entity.latitude, entity.longitude) <= area.radiusKm
+                }.map { it.toModel() }
+            }
+        }
 
     override fun observeEarthquake(eventId: String): Flow<Earthquake?> =
         dao.observeById(eventId).map { entity -> entity?.takeIf { it.magnitude >= minMagnitude }?.toModel() }

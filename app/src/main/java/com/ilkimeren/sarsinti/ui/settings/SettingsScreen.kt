@@ -1,19 +1,229 @@
 package com.ilkimeren.sarsinti.ui.settings
 
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ilkimeren.sarsinti.R
-import com.ilkimeren.sarsinti.ui.components.PlaceholderScreen
+import com.ilkimeren.sarsinti.data.model.HomeLocation
+import com.ilkimeren.sarsinti.data.model.LocationSource
+import com.ilkimeren.sarsinti.data.model.NotificationRule
+import com.ilkimeren.sarsinti.data.model.ThemeMode
+import com.ilkimeren.sarsinti.data.model.UserSettings
+import com.ilkimeren.sarsinti.ui.components.NotificationPermissionState
+import com.ilkimeren.sarsinti.ui.components.ProvincePickerDialog
+import com.ilkimeren.sarsinti.ui.components.SarsintiTopBar
+import com.ilkimeren.sarsinti.ui.components.rememberNotificationPermission
+import com.ilkimeren.sarsinti.ui.location.homeLocationTitle
+import com.ilkimeren.sarsinti.ui.theme.SarsintiTheme
+
+/** Takip edilebilecek en fazla il sayısı (bildirim kalabalığını sınırlar). */
+private const val MAX_FOLLOWED_PROVINCES = 5
 
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    onOpenHomeLocation: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val notificationPermission = rememberNotificationPermission()
+    var showProvincePicker by rememberSaveable { mutableStateOf(false) }
+
+    Scaffold(
+        modifier = modifier,
+        topBar = { SarsintiTopBar(titleRes = R.string.screen_settings, onBack = onBack) },
+    ) { innerPadding ->
+        SettingsContent(
+            settings = uiState.settings,
+            notificationPermission = notificationPermission,
+            onOpenHomeLocation = onOpenHomeLocation,
+            onRuleChange = viewModel::setNotificationRule,
+            onAddProvince = { showProvincePicker = true },
+            onRemoveProvince = viewModel::removeFollowedProvince,
+            onThemeChange = viewModel::setThemeMode,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+        )
+    }
+
+    if (showProvincePicker) {
+        ProvincePickerDialog(
+            provinces = uiState.provinces.filterNot { it.name in uiState.settings.followedProvinces },
+            withDistricts = false,
+            onSelect = { province, _ ->
+                viewModel.addFollowedProvince(province.name)
+                showProvincePicker = false
+            },
+            onDismiss = { showProvincePicker = false },
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SettingsContent(
+    settings: UserSettings,
+    notificationPermission: NotificationPermissionState,
+    onOpenHomeLocation: () -> Unit,
+    onRuleChange: (NotificationRule) -> Unit,
+    onAddProvince: () -> Unit,
+    onRemoveProvince: (String) -> Unit,
+    onThemeChange: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    PlaceholderScreen(
-        titleRes = R.string.screen_settings,
-        plannedSession = "06",
-        modifier = modifier,
-        onBack = onBack,
-    )
+    Column(
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        SettingsSection(R.string.settings_section_location) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = settings.homeLocation?.let { homeLocationTitle(it) }
+                        ?: stringResource(R.string.location_not_set),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onOpenHomeLocation) { Text(stringResource(R.string.action_change)) }
+            }
+            Text(
+                stringResource(R.string.location_privacy_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        SettingsSection(R.string.settings_section_notifications) {
+            NotificationRuleEditor(rule = settings.notificationRule, onRuleChange = onRuleChange)
+            if (notificationPermission.isGranted) {
+                Text(
+                    stringResource(R.string.notification_permission_granted),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            } else {
+                OutlinedButton(onClick = notificationPermission.request, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.notification_permission_request))
+                }
+                Text(
+                    stringResource(R.string.notification_permission_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        SettingsSection(R.string.settings_section_followed) {
+            Text(
+                stringResource(R.string.settings_followed_desc, MAX_FOLLOWED_PROVINCES),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                settings.followedProvinces.sorted().forEach { name ->
+                    InputChip(
+                        selected = false,
+                        onClick = { onRemoveProvince(name) },
+                        label = { Text(stringResource(R.string.settings_followed_remove, name)) },
+                    )
+                }
+                if (settings.followedProvinces.size < MAX_FOLLOWED_PROVINCES) {
+                    AssistChip(onClick = onAddProvince, label = { Text(stringResource(R.string.settings_followed_add)) })
+                }
+            }
+        }
+
+        SettingsSection(R.string.settings_section_theme) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ThemeMode.entries.forEach { mode ->
+                    FilterChip(
+                        selected = settings.themeMode == mode,
+                        onClick = { onThemeChange(mode) },
+                        label = { Text(stringResource(mode.labelRes)) },
+                    )
+                }
+            }
+        }
+
+        SettingsSection(R.string.settings_section_about) {
+            Text(stringResource(R.string.settings_about_text), style = MaterialTheme.typography.bodyMedium)
+            HorizontalDivider()
+            Text(stringResource(R.string.settings_sources_title), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.settings_sources_text),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsSection(@StringRes titleRes: Int, content: @Composable () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(titleRes), style = MaterialTheme.typography.titleMedium)
+            content()
+        }
+    }
+}
+
+@get:StringRes
+private val ThemeMode.labelRes: Int
+    get() = when (this) {
+        ThemeMode.SYSTEM -> R.string.theme_system
+        ThemeMode.LIGHT -> R.string.theme_light
+        ThemeMode.DARK -> R.string.theme_dark
+    }
+
+@Preview(showBackground = true, heightDp = 1400)
+@Composable
+private fun SettingsPreview() {
+    SarsintiTheme {
+        SettingsContent(
+            settings = UserSettings(
+                homeLocation = HomeLocation(39.92, 32.85, "Ankara", "Çankaya", LocationSource.LIST),
+                followedProvinces = setOf("İzmir", "Hatay"),
+            ),
+            notificationPermission = NotificationPermissionState(isGranted = false, request = {}),
+            onOpenHomeLocation = {},
+            onRuleChange = {},
+            onAddProvince = {},
+            onRemoveProvince = {},
+            onThemeChange = {},
+        )
+    }
 }

@@ -1,6 +1,8 @@
 package com.ilkimeren.sarsinti.util
 
 import com.ilkimeren.sarsinti.data.model.Earthquake
+import com.ilkimeren.sarsinti.data.model.HomeLocation
+import com.ilkimeren.sarsinti.data.model.LocationSource
 import com.ilkimeren.sarsinti.data.model.StatisticsPeriod
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -15,10 +17,16 @@ class StatisticsCalculatorTest {
     private fun utc(iso: String) = Instant.parse(iso).toEpochMilli()
 
     private var nextId = 0
-    private fun quake(iso: String, magnitude: Double, province: String? = "Muğla") = Earthquake(
+    private fun quake(
+        iso: String,
+        magnitude: Double,
+        province: String? = "Muğla",
+        latitude: Double = 37.0,
+        longitude: Double = 28.0,
+    ) = Earthquake(
         eventId = (nextId++).toString(),
         timeMillis = utc(iso),
-        latitude = 37.0, longitude = 28.0, depthKm = 7.0,
+        latitude = latitude, longitude = longitude, depthKm = 7.0,
         magnitude = magnitude, magnitudeType = "ML", location = "", province = province, district = null,
     )
 
@@ -109,5 +117,28 @@ class StatisticsCalculatorTest {
         val stats = StatisticsCalculator.calculate(list, now, StatisticsPeriod.LAST_7_DAYS, topProvinceCount = 2)
 
         assertEquals(listOf("Muğla" to 2, "Çanakkale" to 1), stats.topProvinces.map { it.province to it.count })
+    }
+
+    @Test
+    fun `bölge özeti yalnızca Konumum yarıçapındaki depremleri sayıyor`() {
+        val home = HomeLocation(37.0, 28.0, "Muğla", null, LocationSource.LIST)
+        val list = listOf(
+            quake("2026-11-28T08:00:00Z", 2.4, latitude = 37.05), // ~5,6 km
+            quake("2026-11-28T09:00:00Z", 4.2, latitude = 37.5), // ~55,6 km
+            quake("2026-11-28T10:00:00Z", 5.5, latitude = 39.0), // ~222 km, dışarıda
+        )
+
+        val region = StatisticsCalculator.calculate(list, now, StatisticsPeriod.LAST_7_DAYS, home = home).region!!
+
+        assertEquals(100, region.radiusKm)
+        assertEquals(2, region.count)
+        assertEquals(4.2, region.strongest!!.earthquake.magnitude, 0.0)
+        assertEquals(2.4, region.closest!!.earthquake.magnitude, 0.0)
+        assertEquals(5.6, region.closest!!.distanceKm, 0.1)
+    }
+
+    @Test
+    fun `Konumum yoksa bölge özeti yok`() {
+        assertNull(StatisticsCalculator.calculate(listOf(quake("2026-11-28T08:00:00Z", 2.4)), now, StatisticsPeriod.LAST_7_DAYS).region)
     }
 }

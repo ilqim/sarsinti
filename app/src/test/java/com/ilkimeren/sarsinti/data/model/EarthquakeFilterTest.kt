@@ -57,4 +57,19 @@ class EarthquakeFilterTest {
 
         assertEquals(oneMinuteLater - day, filter.toQuery(oneMinuteLater).sinceMillis)
     }
+
+    @Test
+    fun `uzaklık filtresi Konumum varsa daireye çevriliyor`() {
+        val home = HomeLocation(39.9, 32.8, "Ankara", null, LocationSource.LIST)
+        val filter = EarthquakeFilter(maxDistanceKm = 100)
+
+        assertEquals(DistanceArea(39.9, 32.8, 100.0), filter.toQuery(now, home).area)
+        assertEquals(1, filter.activeCount)
+    }
+
+    @Test
+    fun `Konumum yoksa uzaklık filtresi yok sayılıyor`() {
+        assertNull(EarthquakeFilter(maxDistanceKm = 100).toQuery(now).area)
+        assertNull(EarthquakeFilter().toQuery(now, HomeLocation(39.9, 32.8, null, null, LocationSource.MAP)).area)
+    }
 }
