@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sarsıntı</string>
+
+    <!-- Alt navigasyon -->
+    <string name="nav_home">Ana Sayfa</string>
+    <string name="nav_earthquakes">Depremler</string>
+    <string name="nav_map">Harita</string>
+    <string name="nav_kit">Çantam</string>
+    <string name="nav_more">Daha Fazla</string>
+
+    <!-- Daha Fazla altındaki ekranlar -->
+    <string name="screen_statistics">İstatistikler</string>
+    <string name="screen_family_circle">Aile Çemberi</string>
+    <string name="screen_assembly_areas">Toplanma Alanları</string>
+    <string name="screen_settings">Ayarlar</string>
+
+    <string name="more_statistics_desc">Son 7 ve 30 günün grafikleri</string>
+    <string name="more_family_circle_desc">Yakınlarınla durum paylaş</string>
+    <string name="more_assembly_areas_desc">En yakın toplanma alanları</string>
+    <string name="more_settings_desc">Konumum, bildirimler, tema</string>
+
+    <!-- Ortak -->
+    <string name="action_back">Geri</string>
+    <string name="placeholder_coming_in_session">Bu ekran henüz hazırlanmadı.\nPlanlanan oturum: %1$s</string>
+
+    <!-- Büyüklük renk kodu -->
+    <string name="magnitude_legend_title">Büyüklük renkleri</string>
+    <string name="magnitude_minor">M &lt; 3</string>
+    <string name="magnitude_light">M 3–4</string>
+    <string name="magnitude_moderate">M 4–5</string>
+    <string name="magnitude_strong">M ≥ 5</string>
+</resources>

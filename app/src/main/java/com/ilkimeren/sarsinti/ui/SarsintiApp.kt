@@ -1,0 +1,80 @@
+package com.ilkimeren.sarsinti.ui
+
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.ilkimeren.sarsinti.ui.navigation.SarsintiNavHost
+import com.ilkimeren.sarsinti.ui.navigation.TopLevelDestination
+
+/** Uygulamanın kök composable'ı: alt navigasyon çubuğu + ekranlar. */
+@Composable
+fun SarsintiApp(
+    navController: NavHostController = rememberNavController(),
+) {
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = backStackEntry?.destination
+
+    Scaffold(
+        // Üst kenar boşluklarını her ekranın kendi üst çubuğu yönetir.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            SarsintiBottomBar(
+                currentDestination = currentDestination,
+                onTabSelected = { tab -> navController.navigateToTab(tab) },
+            )
+        },
+    ) { innerPadding ->
+        SarsintiNavHost(
+            navController = navController,
+            modifier = Modifier
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding),
+        )
+    }
+}
+
+@Composable
+private fun SarsintiBottomBar(
+    currentDestination: NavDestination?,
+    onTabSelected: (TopLevelDestination) -> Unit,
+) {
+    NavigationBar {
+        TopLevelDestination.entries.forEach { tab ->
+            NavigationBarItem(
+                selected = currentDestination.isInTab(tab),
+                onClick = { onTabSelected(tab) },
+                icon = { Icon(painterResource(tab.iconRes), contentDescription = null) },
+                label = { Text(stringResource(tab.labelRes)) },
+            )
+        }
+    }
+}
+
+private fun NavDestination?.isInTab(tab: TopLevelDestination): Boolean =
+    this?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
+
+/** Sekmeler arası geçişte her sekmenin kendi geçmişi korunur, geri tuşu Ana Sayfa'ya döner. */
+private fun NavHostController.navigateToTab(tab: TopLevelDestination) {
+    navigate(tab.route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}

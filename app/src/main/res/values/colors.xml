@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose temasındaki LightBackground ile aynı -->
+    <color name="window_background">#FFF8F9FE</color>
+    <color name="ic_launcher_background">#FF1C4B6D</color>
+</resources>

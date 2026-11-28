@@ -1,0 +1,50 @@
+# ---------- Gradle / Android ----------
+.gradle/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+output-metadata.json
+
+# Makineye özel SDK yolu: asla repoya girmez
+local.properties
+
+# ---------- Android Studio / IntelliJ ----------
+.idea/
+*.iml
+.kotlin/
+
+# ---------- İmzalama ----------
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+
+# ---------- Gizli anahtarlar ----------
+# Firebase servis hesabı anahtarı (Oturum 13'te Wrangler secret olarak kullanılacak)
+*service-account*.json
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
+# Ortam değişkenleri ve Wrangler yerel secret'ları
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+
+# google-services.json gizli anahtar sayılmaz; repo private olduğu sürece repoda durabilir.
+# Repo public yapılırsa aşağıdaki satırın başındaki # kaldırılır (plan A.4).
+# app/google-services.json
+
+# ---------- Cloudflare Worker (cloudflare-worker/) ----------
+node_modules/
+.wrangler/
+dist/
+
+# ---------- İşletim sistemi ----------
+.DS_Store
+Thumbs.db
