@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.app.NotificationManagerCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ilkimeren.sarsinti.data.model.ThemeMode
+import com.ilkimeren.sarsinti.notification.EarthquakeNotifier
 import com.ilkimeren.sarsinti.ui.AppViewModel
 import com.ilkimeren.sarsinti.ui.DeepLink
 import com.ilkimeren.sarsinti.ui.SarsintiApp
@@ -48,13 +50,21 @@ class MainActivity : ComponentActivity() {
 
     private fun Intent?.deepLink(): DeepLink? {
         if (this == null) return null
-        getStringExtra(EXTRA_EVENT_ID)?.let { return DeepLink.Earthquake(it) }
+        getStringExtra(EXTRA_EVENT_ID)?.let { eventId ->
+            val openFelt = getBooleanExtra(EXTRA_OPEN_FELT, false)
+            // Bildirim düğmeleri bildirimi kendiliğinden kapatmaz.
+            if (openFelt) NotificationManagerCompat.from(this@MainActivity).cancel(EarthquakeNotifier.notificationId(eventId))
+            return DeepLink.Earthquake(eventId, openFelt)
+        }
         return if (getBooleanExtra(EXTRA_OPEN_KIT, false)) DeepLink.Kit else null
     }
 
     companion object {
         /** Bildirimden açılan depremin AFAD kimliği. */
         const val EXTRA_EVENT_ID = "com.ilkimeren.sarsinti.EVENT_ID"
+
+        /** Bildirimdeki [Hissettim]: detayda puan paneli açılır (11). */
+        const val EXTRA_OPEN_FELT = "com.ilkimeren.sarsinti.OPEN_FELT"
 
         /** Çanta hatırlatmasından açılış: Afet Çantam sekmesi (09). */
         const val EXTRA_OPEN_KIT = "com.ilkimeren.sarsinti.OPEN_KIT"

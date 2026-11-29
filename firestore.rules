@@ -2,7 +2,7 @@ rules_version = '2';
 
 // Sarsıntı — Cloud Firestore güvenlik kuralları (bağlam 4.5).
 // Konsola yükleme: Firebase konsolu → Firestore → Rules → bu dosyanın tamamını yapıştır → Publish.
-// 10: users kesin. feltReports (11) ve circles (12) ilk hali; ilgili oturumlarda gözden geçirilecek.
+// 10: users · 11: feltReports · circles (12) ilk hali; 12'de gözden geçirilecek.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -31,6 +31,7 @@ service cloud.firestore {
 
     // ---------- feltReports/{eventId}/reports/{uid}: Hissedilme (11) ----------
     // Herkes (giriş yapmış) okur; kişi yalnızca kendi kaydını yazar. Belge kimliği = uid → kişi başı tek kayıt.
+    // Demo kayıtları yalnızca cihazda üretilir (11 kararı); sunucuya isDemo=true yazılamaz.
     match /feltReports/{eventId}/reports/{uid} {
       allow read: if signedIn();
       allow delete: if isUser(uid);
@@ -40,7 +41,8 @@ service cloud.firestore {
     function validFeltReport(data) {
       return data.keys().hasOnly(['felt', 'intensity', 'province', 'district', 'createdAt', 'isDemo'])
         && data.felt is bool
-        && data.isDemo is bool
+        && data.isDemo == false
+        && data.createdAt == request.time
         && (
           (data.felt == true && data.intensity is int && data.intensity >= 1 && data.intensity <= 5)
           || (data.felt == false && (!('intensity' in data) || data.intensity == null))

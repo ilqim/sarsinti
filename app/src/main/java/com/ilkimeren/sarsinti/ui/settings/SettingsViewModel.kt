@@ -95,6 +95,10 @@ class SettingsViewModel(
         viewModelScope.launch { settingsRepository.setThemeMode(mode) }
     }
 
+    fun setDemoMode(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setDemoMode(enabled) }
+    }
+
     fun editDisplayName() {
         displayNameEditor.value = DisplayNameEditor()
     }

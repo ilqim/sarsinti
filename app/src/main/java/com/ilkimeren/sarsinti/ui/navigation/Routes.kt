@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
 // "Depremler" sekmesi kendi iç grafiğine sahiptir; detaydayken sekme seçili kalır.
 @Serializable data object EarthquakesGraph
 @Serializable data object EarthquakesRoute
-@Serializable data class EarthquakeDetailRoute(val eventId: String)
+@Serializable data class EarthquakeDetailRoute(val eventId: String, val openFelt: Boolean = false)
 
 // "Harita" sekmesi de iç grafiğe sahiptir; detay buradan açılınca Harita sekmesi seçili kalır.
 // Aynı rota sınıfı iki grafikte kullanılamadığı için ayrı bir detay rotası var; ikisi de `eventId` taşır.

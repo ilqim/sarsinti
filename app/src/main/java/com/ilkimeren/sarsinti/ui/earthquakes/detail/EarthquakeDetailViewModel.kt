@@ -6,12 +6,19 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.ilkimeren.sarsinti.data.model.Earthquake
 import com.ilkimeren.sarsinti.data.repository.EarthquakeRepository
+import com.ilkimeren.sarsinti.data.repository.FeltReportRepository
+import com.ilkimeren.sarsinti.data.repository.FeltReportsState
+import com.ilkimeren.sarsinti.data.repository.FeltSubmitResult
 import com.ilkimeren.sarsinti.data.repository.SettingsRepository
 import com.ilkimeren.sarsinti.ui.sarsintiApplication
 import com.ilkimeren.sarsinti.util.Distance
+import com.ilkimeren.sarsinti.util.FeltEligibilityChecker
+import com.ilkimeren.sarsinti.util.FeltSummaryCalculator
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -21,6 +28,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
  * Tek bir depremin detayı. Veri yalnızca önbellekten okunur; liste yenilendikçe (ör. AFAD
@@ -28,11 +37,23 @@ import kotlinx.coroutines.flow.stateIn
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class EarthquakeDetailViewModel(
-    eventId: String,
+    private val eventId: String,
     repository: EarthquakeRepository,
     settingsRepository: SettingsRepository,
-    clock: () -> Long = System::currentTimeMillis,
+    private val feltReportRepository: FeltReportRepository,
+    /** Bildirimdeki [Hissettim] ile açıldıysa puan paneli hemen açılır (11). */
+    openFelt: Boolean = false,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
+
+    /** Hissedilme bölümünün ekrana özgü durumu (gönderiliyor, mesaj, panel). */
+    private data class FeltLocal(
+        val isSubmitting: Boolean = false,
+        val message: FeltMessage? = null,
+        val showRatingSheet: Boolean = false,
+    )
+
+    private val feltLocal = MutableStateFlow(FeltLocal(showRatingSheet = openFelt))
 
     private val minuteTicker = flow {
         while (true) {
@@ -53,10 +74,19 @@ class EarthquakeDetailViewModel(
             }
         }
 
-    private val homeLocation = settingsRepository.settings.map { it.homeLocation }.distinctUntilChanged()
+    private val settings = settingsRepository.settings
 
-    val uiState: StateFlow<EarthquakeDetailUiState> = combine(content, minuteTicker, homeLocation) { state, now, home ->
+    private val feltReports = feltReportRepository.observe(eventId)
+
+    val uiState: StateFlow<EarthquakeDetailUiState> = combine(
+        content,
+        minuteTicker,
+        settings,
+        feltReports,
+        feltLocal,
+    ) { state, now, settings, reports, local ->
         val earthquake = state.earthquake
+        val home = settings.homeLocation
         state.copy(
             nowMillis = now,
             distanceFromHomeKm = if (home != null && earthquake != null) {
@@ -64,6 +94,20 @@ class EarthquakeDetailViewModel(
             } else {
                 null
             },
+            felt = FeltUiState(
+                isLoading = reports is FeltReportsState.Loading,
+                isError = reports is FeltReportsState.Error,
+                summary = (reports as? FeltReportsState.Loaded)?.let { FeltSummaryCalculator.summarize(it.reports) },
+                myReport = (reports as? FeltReportsState.Loaded)?.let { loaded ->
+                    loaded.reports.firstOrNull { !it.isDemo && it.uid == loaded.myUid }
+                },
+                eligibility = earthquake?.let { FeltEligibilityChecker.check(it, settings, now) }
+                    ?: FeltUiState().eligibility,
+                demoMode = settings.demoMode,
+                isSubmitting = local.isSubmitting,
+                message = local.message,
+                showRatingSheet = local.showRatingSheet,
+            ),
         )
     }.stateIn(
         scope = viewModelScope,
@@ -71,9 +115,46 @@ class EarthquakeDetailViewModel(
         initialValue = EarthquakeDetailUiState(nowMillis = clock()),
     )
 
+    fun openRatingSheet() = feltLocal.update { it.copy(showRatingSheet = true, message = null) }
+
+    fun dismissRatingSheet() = feltLocal.update { it.copy(showRatingSheet = false) }
+
+    /** 1–5 puanla "Hissettim". */
+    fun submitFelt(intensity: Int) = submit(felt = true, intensity = intensity)
+
+    fun submitNotFelt() = submit(felt = false, intensity = null)
+
+    private fun submit(felt: Boolean, intensity: Int?) {
+        if (feltLocal.value.isSubmitting) return
+        feltLocal.update { it.copy(isSubmitting = true, message = null, showRatingSheet = false) }
+        viewModelScope.launch {
+            val message = when (feltReportRepository.submit(eventId, felt, intensity)) {
+                FeltSubmitResult.SENT -> FeltMessage.SENT
+                FeltSubmitResult.QUEUED -> FeltMessage.QUEUED
+                FeltSubmitResult.NO_HOME -> FeltMessage.NO_HOME
+                FeltSubmitResult.FAILED -> FeltMessage.FAILED
+            }
+            feltLocal.update { it.copy(isSubmitting = false, message = message) }
+        }
+    }
+
+    fun generateDemo() {
+        val earthquake: Earthquake = uiState.value.earthquake ?: return
+        viewModelScope.launch {
+            val ok = feltReportRepository.generateDemo(earthquake)
+            feltLocal.update { it.copy(message = if (ok) null else FeltMessage.DEMO_FAILED) }
+        }
+    }
+
+    fun clearDemo() {
+        feltReportRepository.clearDemo(eventId)
+        feltLocal.update { it.copy(message = null) }
+    }
+
     companion object {
         private const val TICK_INTERVAL_MILLIS = 60_000L
         private const val EVENT_ID_KEY = "eventId"
+        private const val OPEN_FELT_KEY = "openFelt"
 
         /** "Aynı bölgedeki diğer depremler": merkez üssüne bu kadar km içindekiler (plan 03). */
         const val NEARBY_RADIUS_KM: Double = 50.0
@@ -86,7 +167,8 @@ class EarthquakeDetailViewModel(
             initializer {
                 // Hem `EarthquakeDetailRoute` hem `MapEarthquakeDetailRoute` `eventId` taşır;
                 // tür güvenli rota parametreleri SavedStateHandle'a alan adıyla yazılır.
-                val eventId = checkNotNull(createSavedStateHandle().get<String>(EVENT_ID_KEY)) {
+                val savedState = createSavedStateHandle()
+                val eventId = checkNotNull(savedState.get<String>(EVENT_ID_KEY)) {
                     "Detay rotasında eventId yok"
                 }
                 val container = sarsintiApplication().container
@@ -94,6 +176,9 @@ class EarthquakeDetailViewModel(
                     eventId = eventId,
                     repository = container.earthquakeRepository,
                     settingsRepository = container.settingsRepository,
+                    feltReportRepository = container.feltReportRepository,
+                    // Yalnızca EarthquakeDetailRoute taşır (bildirimden açılış).
+                    openFelt = savedState.get<Boolean>(OPEN_FELT_KEY) ?: false,
                 )
             }
         }

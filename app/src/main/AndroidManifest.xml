@@ -33,6 +33,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Bildirimdeki [Hissetmedim] düğmesi (11). -->
+        <receiver
+            android:name=".notification.FeltActionReceiver"
+            android:exported="false" />
+
         <!-- FCM (10): token yenilenince users/{uid} güncellenir; 13'te deprem mesajları. -->
         <service
             android:name=".messaging.SarsintiMessagingService"

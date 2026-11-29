@@ -3,6 +3,7 @@ package com.ilkimeren.sarsinti.di
 import android.content.Context
 import com.ilkimeren.sarsinti.BuildConfig
 import com.ilkimeren.sarsinti.data.firebase.AuthSource
+import com.ilkimeren.sarsinti.data.firebase.FirestoreFeltReportSource
 import com.ilkimeren.sarsinti.data.firebase.FirestoreUserSource
 import com.ilkimeren.sarsinti.data.firebase.MessagingTokenSource
 import com.ilkimeren.sarsinti.data.local.ProvinceAssets
@@ -16,7 +17,9 @@ import com.ilkimeren.sarsinti.data.repository.DefaultEarthquakeRepository
 import com.ilkimeren.sarsinti.data.repository.DataStoreSettingsRepository
 import com.ilkimeren.sarsinti.data.repository.DefaultLocationRepository
 import com.ilkimeren.sarsinti.data.repository.EarthquakeRepository
+import com.ilkimeren.sarsinti.data.repository.FeltReportRepository
 import com.ilkimeren.sarsinti.data.repository.FirebaseAccountRepository
+import com.ilkimeren.sarsinti.data.repository.FirebaseFeltReportRepository
 import com.ilkimeren.sarsinti.data.repository.KitRepository
 import com.ilkimeren.sarsinti.data.repository.LocationRepository
 import com.ilkimeren.sarsinti.data.repository.RoomKitRepository
@@ -54,6 +57,7 @@ interface AppContainer {
     /** Ekrandan bağımsız, uygulama boyunca süren işler için (ör. Firebase eşitlemesi). */
     val applicationScope: CoroutineScope
     val accountRepository: AccountRepository
+    val feltReportRepository: FeltReportRepository
     val earthquakeRepository: EarthquakeRepository
     val settingsRepository: SettingsRepository
     val locationRepository: LocationRepository
@@ -144,9 +148,20 @@ class DefaultAppContainer(context: Context) : AppContainer {
 
     override val kitReminderScheduler: KitReminderScheduler by lazy { KitReminderScheduler(appContext) }
 
+    private val authSource by lazy { AuthSource() }
+
+    override val feltReportRepository: FeltReportRepository by lazy {
+        FirebaseFeltReportRepository(
+            auth = authSource,
+            source = FirestoreFeltReportSource(),
+            settingsRepository = settingsRepository,
+            locationRepository = locationRepository,
+        )
+    }
+
     override val accountRepository: AccountRepository by lazy {
         FirebaseAccountRepository(
-            auth = AuthSource(),
+            auth = authSource,
             users = FirestoreUserSource(),
             messaging = MessagingTokenSource(),
             settingsRepository = settingsRepository,

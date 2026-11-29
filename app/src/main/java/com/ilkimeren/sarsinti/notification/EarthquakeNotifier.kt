@@ -72,7 +72,7 @@ class EarthquakeNotifier(context: Context) : AlertNotifier {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val notification = NotificationCompat.Builder(appContext, CHANNEL_EARTHQUAKE_ALERTS)
+        val builder = NotificationCompat.Builder(appContext, CHANNEL_EARTHQUAKE_ALERTS)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)
@@ -82,10 +82,13 @@ class EarthquakeNotifier(context: Context) : AlertNotifier {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
-            .build()
+        // 11: [Hissettim] [Hissetmedim]. Kayıttaki il/ilçe Konumum'dan geldiği için yalnızca Konumum varsa
+        // (uzaklık hesaplanabildiyse). Bildirim kurala uyan ve 3 saatten yeni depremler için olduğundan
+        // yanıt penceresi (24 saat) her zaman açıktır.
+        if (alert.distanceKm != null) addFeltActions(builder, earthquake.eventId)
 
         return try {
-            manager.notify(earthquake.eventId.hashCode(), notification)
+            manager.notify(notificationId(earthquake.eventId), builder.build())
             true
         } catch (e: SecurityException) {
             // Android 13+: bildirim izni bu arada geri alınmış olabilir.
@@ -93,7 +96,36 @@ class EarthquakeNotifier(context: Context) : AlertNotifier {
         }
     }
 
+    private fun addFeltActions(builder: NotificationCompat.Builder, eventId: String) {
+        val feltIntent = Intent(appContext, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(MainActivity.EXTRA_EVENT_ID, eventId)
+            putExtra(MainActivity.EXTRA_OPEN_FELT, true)
+        }
+        val felt = PendingIntent.getActivity(
+            appContext,
+            eventId.hashCode() + REQUEST_FELT,
+            feltIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notFeltIntent = Intent(appContext, FeltActionReceiver::class.java)
+            .putExtra(FeltActionReceiver.EXTRA_EVENT_ID, eventId)
+        val notFelt = PendingIntent.getBroadcast(
+            appContext,
+            eventId.hashCode() + REQUEST_NOT_FELT,
+            notFeltIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        builder
+            .addAction(0, appContext.getString(R.string.felt_action_felt), felt)
+            .addAction(0, appContext.getString(R.string.felt_action_not_felt), notFelt)
+    }
+
     companion object {
         const val CHANNEL_EARTHQUAKE_ALERTS = "earthquake_alerts"
+        private const val REQUEST_FELT = 1
+        private const val REQUEST_NOT_FELT = 2
+
+        fun notificationId(eventId: String): Int = eventId.hashCode()
     }
 }

@@ -60,6 +60,8 @@ data class UserSettings(
     val kitCheckReminderSentAtMillis: Long? = null,
     /** Görünen ad (10); Aile Çemberi'nde diğer üyelere gösterilir. `null`: belirlenmedi. */
     val displayName: String? = null,
+    /** Sunum (demo) modu (11): detay sayfasında "Demo verisi üret" düğmesi görünür. */
+    val demoMode: Boolean = false,
 )
 
 /** İl ve ilçeleri (`assets/provinces.json`, kaynak: turkiye-api, MIT). Koordinat il merkezidir. */

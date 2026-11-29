@@ -19,6 +19,7 @@ import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -82,6 +83,7 @@ fun SettingsScreen(
             onAddProvince = { showProvincePicker = true },
             onRemoveProvince = viewModel::removeFollowedProvince,
             onThemeChange = viewModel::setThemeMode,
+            onDemoModeChange = viewModel::setDemoMode,
             developerTools = if (BuildConfig.DEBUG) {
                 val testLabel = stringResource(R.string.dev_test_earthquake_label)
                 DeveloperTools(
@@ -138,6 +140,7 @@ fun SettingsContent(
     onAddProvince: () -> Unit,
     onRemoveProvince: (String) -> Unit,
     onThemeChange: (ThemeMode) -> Unit,
+    onDemoModeChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     developerTools: DeveloperTools? = null,
 ) {
@@ -259,6 +262,22 @@ fun SettingsContent(
                     )
                 }
             }
+        }
+
+        SettingsSection(R.string.settings_section_demo) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.settings_demo_mode),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(checked = settings.demoMode, onCheckedChange = onDemoModeChange)
+            }
+            Text(
+                stringResource(R.string.settings_demo_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         developerTools?.let { tools ->
@@ -411,6 +430,7 @@ private fun SettingsPreview() {
             onAddProvince = {},
             onRemoveProvince = {},
             onThemeChange = {},
+            onDemoModeChange = {},
         )
     }
 }

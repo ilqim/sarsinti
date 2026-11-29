@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ilkimeren.sarsinti.R
 import com.ilkimeren.sarsinti.data.model.Earthquake
+import com.ilkimeren.sarsinti.data.model.FeltEligibility
 import com.ilkimeren.sarsinti.data.model.NearbyEarthquake
 import com.ilkimeren.sarsinti.data.repository.EarthquakeSyncPolicy
 import com.ilkimeren.sarsinti.ui.components.MagnitudeBadge
@@ -60,6 +61,14 @@ fun EarthquakeDetailScreen(
         uiState = uiState,
         onBack = onBack,
         onEarthquakeClick = onEarthquakeClick,
+        feltActions = FeltActions(
+            onOpenRatingSheet = viewModel::openRatingSheet,
+            onDismissRatingSheet = viewModel::dismissRatingSheet,
+            onSubmitFelt = viewModel::submitFelt,
+            onSubmitNotFelt = viewModel::submitNotFelt,
+            onGenerateDemo = viewModel::generateDemo,
+            onClearDemo = viewModel::clearDemo,
+        ),
         modifier = modifier,
     )
 }
@@ -70,7 +79,16 @@ fun EarthquakeDetailContent(
     onBack: () -> Unit,
     onEarthquakeClick: (eventId: String) -> Unit,
     modifier: Modifier = Modifier,
+    feltActions: FeltActions = FeltActions(),
 ) {
+    val felt = uiState.felt
+    if (felt.showRatingSheet && felt.eligibility == FeltEligibility.ELIGIBLE && uiState.earthquake != null) {
+        FeltRatingSheet(
+            initialIntensity = felt.myReport?.intensity,
+            onSubmit = feltActions.onSubmitFelt,
+            onDismiss = feltActions.onDismissRatingSheet,
+        )
+    }
     Scaffold(
         modifier = modifier,
         topBar = { SarsintiTopBar(titleRes = R.string.screen_earthquake_detail, onBack = onBack) },
@@ -93,6 +111,8 @@ fun EarthquakeDetailContent(
                 nearby = uiState.nearby,
                 nowMillis = uiState.nowMillis,
                 distanceFromHomeKm = uiState.distanceFromHomeKm,
+                felt = felt,
+                feltActions = feltActions,
                 onEarthquakeClick = onEarthquakeClick,
                 modifier = contentModifier,
             )
@@ -106,6 +126,8 @@ private fun DetailBody(
     nearby: List<NearbyEarthquake>,
     nowMillis: Long,
     distanceFromHomeKm: Double?,
+    felt: FeltUiState,
+    feltActions: FeltActions,
     onEarthquakeClick: (eventId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -117,8 +139,7 @@ private fun DetailBody(
         item(key = "header") { Header(earthquake, nowMillis) }
         item(key = "info") { InfoCard(earthquake, distanceFromHomeKm) }
         item(key = "map") { LocationMap(earthquake) }
-        // Oturum 11'de hissedilme özeti ve "Hissettin mi?" butonu buraya gelecek.
-        item(key = "felt") { PlaceholderSection(R.string.detail_felt_title, plannedSession = "11") }
+        item(key = "felt") { FeltSection(state = felt, actions = feltActions) }
         item(key = "nearby_title") { NearbyTitle() }
         if (nearby.isEmpty()) {
             item(key = "nearby_empty") {
@@ -271,24 +292,6 @@ private fun LocationMap(earthquake: Earthquake) {
 
 /** İl düzeyinde bir bakış: merkez üssü ve çevresindeki ilçeler görünür. */
 private const val LOCATION_MAP_ZOOM = 8.0
-
-/** Sonraki oturumlarda doldurulacak bölümler için çerçeve. */
-@Composable
-private fun PlaceholderSection(@StringRes titleRes: Int, plannedSession: String) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(text = stringResource(titleRes), style = MaterialTheme.typography.titleSmall)
-            Text(
-                text = stringResource(R.string.detail_section_placeholder, plannedSession),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
 
 @Composable
 private fun NearbyTitle() {

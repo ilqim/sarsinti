@@ -35,6 +35,7 @@ interface SettingsRepository {
     suspend fun setKitCheckReminderSent(atMillis: Long)
     /** Görünen ad (10); kurallara uyduğu çağıran tarafta denetlenir (`util/DisplayName`). */
     suspend fun setDisplayName(name: String)
+    suspend fun setDemoMode(enabled: Boolean)
 }
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -62,6 +63,7 @@ class DataStoreSettingsRepository(
             kitCheckedAtMillis = prefs[KIT_CHECKED_AT],
             kitCheckReminderSentAtMillis = prefs[KIT_CHECK_REMINDER_SENT_AT],
             displayName = prefs[DISPLAY_NAME],
+            demoMode = prefs[DEMO_MODE] ?: false,
         )
     }
 
@@ -128,6 +130,10 @@ class DataStoreSettingsRepository(
         dataStore.edit { it[DISPLAY_NAME] = name }
     }
 
+    override suspend fun setDemoMode(enabled: Boolean) {
+        dataStore.edit { it[DEMO_MODE] = enabled }
+    }
+
     private fun readHousehold(prefs: Preferences): HouseholdInfo? {
         val persons = prefs[HOUSEHOLD_PERSONS] ?: return null
         return HouseholdInfo(
@@ -174,5 +180,6 @@ class DataStoreSettingsRepository(
         val KIT_CHECKED_AT = longPreferencesKey("kit_checked_at_millis")
         val KIT_CHECK_REMINDER_SENT_AT = longPreferencesKey("kit_check_reminder_sent_at_millis")
         val DISPLAY_NAME = stringPreferencesKey("display_name")
+        val DEMO_MODE = booleanPreferencesKey("demo_mode")
     }
 }

@@ -40,7 +40,7 @@ fun SarsintiApp(
         when (val link = pendingDeepLink ?: return@LaunchedEffect) {
             is DeepLink.Earthquake -> {
                 navController.navigateToTab(TopLevelDestination.EARTHQUAKES)
-                navController.navigate(EarthquakeDetailRoute(link.eventId))
+                navController.navigate(EarthquakeDetailRoute(link.eventId, link.openFelt))
             }
             DeepLink.Kit -> navController.navigateToTab(TopLevelDestination.KIT)
         }

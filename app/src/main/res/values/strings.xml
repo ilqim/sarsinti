@@ -98,7 +98,6 @@
     <string name="detail_distance_unavailable">Konumunuzu belirlediğinizde gösterilir.</string>
     <string name="detail_event_id">AFAD deprem kimliği</string>
     <string name="detail_felt_title">Hissedilme</string>
-    <string name="detail_section_placeholder">Bu bölüm henüz hazırlanmadı. Planlanan oturum: %1$s</string>
     <string name="detail_nearby_title">Aynı bölgedeki diğer depremler</string>
     <string name="detail_nearby_scope">%1$d km içinde, bu depremden önceki ve sonraki %2$d gün</string>
     <string name="detail_nearby_empty">Bu aralıkta başka deprem kaydı bulunmuyor.</string>
@@ -405,4 +404,41 @@
     <string name="dev_fcm_token_yes">var</string>
     <string name="dev_fcm_token_no">yok</string>
     <string name="dev_firebase_not_signed_in">Firebase: giriş yapılmadı</string>
+
+    <!-- 11: Hissedilme sistemi -->
+    <string name="felt_question">Bu depremi hissettiniz mi?</string>
+    <string name="felt_action_felt">Hissettim</string>
+    <string name="felt_action_not_felt">Hissetmedim</string>
+    <string name="felt_intensity_1">Zor fark ettim</string>
+    <string name="felt_intensity_2">Hafif hissettim</string>
+    <string name="felt_intensity_3">Belirgin sallantı</string>
+    <string name="felt_intensity_4">Eşyalar düştü / korktum</string>
+    <string name="felt_intensity_5">Ayakta durmak zordu</string>
+    <string name="felt_intensity_option">%1$d – %2$s</string>
+    <string name="felt_sheet_title">Ne kadar hissettiniz?</string>
+    <string name="felt_sheet_subtitle">Size en uygun açıklamayı seçiniz. Yanıtınız Konumum\'daki il ve ilçeyle birlikte kaydedilir; tam konumunuz gönderilmez.</string>
+    <string name="felt_sheet_submit">Gönder</string>
+    <string name="felt_my_answer_felt">Yanıtınız: %1$d – %2$s</string>
+    <string name="felt_my_answer_not_felt">Yanıtınız: Hissetmedim</string>
+    <string name="felt_sending">Gönderiliyor…</string>
+    <string name="felt_message_sent">Yanıtınız kaydedildi. Teşekkür ederiz.</string>
+    <string name="felt_message_queued">Şu anda internet bağlantısı yok. Yanıtınız bağlantı kurulunca gönderilecektir.</string>
+    <string name="felt_message_failed">Yanıtınız gönderilemedi. Lütfen daha sonra tekrar deneyiniz.</string>
+    <string name="felt_not_eligible_no_home">Yanıt verebilmek için Ayarlar\'dan Konumum\'u belirleyiniz.</string>
+    <string name="felt_not_eligible_too_old">Bu deprem için yanıt süresi (24 saat) doldu.</string>
+    <string name="felt_not_eligible_too_far">Bu deprem Konumum\'a uzak olduğu için yanıt verilemez.</string>
+    <string name="felt_summary_loading">Yanıtlar yükleniyor…</string>
+    <string name="felt_summary_error">Yanıtlar yüklenemedi. İnternet bağlantınızı kontrol ediniz.</string>
+    <string name="felt_summary_empty">Bu deprem için henüz yanıt yok.</string>
+    <string name="felt_summary_counts">Yanıt veren: %1$d kişi · Hisseden: %2$d · Hissetmeyen oranı: %%%3$d</string>
+    <string name="felt_summary_most_felt">En çok hissedilen ilçeler: %1$s</string>
+    <string name="felt_summary_districts_title">İlçelere göre ortalama şiddet (1–5)</string>
+    <string name="felt_district_value">%1$s · %2$d kişi</string>
+    <string name="felt_demo_label">Demo veri</string>
+    <string name="felt_demo_generate">Demo verisi üret</string>
+    <string name="felt_demo_clear">Demo verisini sil</string>
+    <string name="felt_demo_failed">Bu deprem için demo verisi üretilemedi.</string>
+    <string name="settings_section_demo">Sunum modu</string>
+    <string name="settings_demo_mode">Demo verisi düğmelerini göster</string>
+    <string name="settings_demo_note">Sunum için. Açıkken deprem detayında "Demo verisi üret" düğmesi görünür. Demo yanıtları yalnızca bu cihazda tutulur, sunucuya gönderilmez ve "Demo veri" etiketiyle gösterilir; uygulama kapatılınca silinir.</string>
 </resources>
