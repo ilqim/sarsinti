@@ -1,10 +1,14 @@
 package com.ilkimeren.sarsinti
 
 import android.app.Application
+import android.util.Log
+import androidx.glance.appwidget.updateAll
 import com.ilkimeren.sarsinti.di.AppContainer
 import com.ilkimeren.sarsinti.di.AppInfo
 import com.ilkimeren.sarsinti.di.DefaultAppContainer
 import com.ilkimeren.sarsinti.ui.map.OsmdroidSetup
+import com.ilkimeren.sarsinti.widget.SarsintiWidget
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -25,6 +29,19 @@ class SarsintiApplication : Application() {
         // Çanta hatırlatmaları (09): kanal ve günlük kontrol.
         container.kitReminderNotifier.createChannel()
         container.kitReminderScheduler.schedule()
+        // Ana ekran widget'ı (16): son deprem ya da çanta değişince güncellenir. Arka plan kontrolü
+        // (07) yeni depremi Room'a yazınca da bu akış tetiklenir (süreç o sırada ayaktadır).
+        container.applicationScope.launch {
+            container.widgetDataSource.data.collect {
+                try {
+                    SarsintiWidget().updateAll(this@SarsintiApplication)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Widget güncellenemedi", e)
+                }
+            }
+        }
         // Firebase (10): açılışta ve görünen ad her değiştiğinde anonim giriş + users/{uid};
         // 12: ad değişince Aile Çemberi'ndeki kayıt da güncellenir.
         container.applicationScope.launch {
@@ -36,6 +53,10 @@ class SarsintiApplication : Application() {
                     if (name != null) container.circleRepository.updateDisplayName(name)
                 }
         }
+    }
+
+    private companion object {
+        const val TAG = "SarsintiApplication"
     }
 
     /** FCM token yenilendiğinde ya da Ayarlar'daki "Tekrar dene" ile çağrılır. */

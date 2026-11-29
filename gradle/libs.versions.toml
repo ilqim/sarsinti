@@ -26,6 +26,9 @@ osmdroid = "6.1.20"
 # Konum açma iletişim kutusu (06)
 playServicesLocation = "21.4.0"
 
+# Ana ekran widget'ı (16)
+glance = "1.2.0"
+
 # Firebase (10): sürümler BoM'dan gelir
 firebaseBom = "35.2.0"
 googleServices = "4.6.0"
@@ -68,6 +71,7 @@ kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 osmdroid-android = { group = "org.osmdroid", name = "osmdroid-android", version.ref = "osmdroid" }
 play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
+androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" }
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
 firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }
 firebase-firestore = { group = "com.google.firebase", name = "firebase-firestore" }

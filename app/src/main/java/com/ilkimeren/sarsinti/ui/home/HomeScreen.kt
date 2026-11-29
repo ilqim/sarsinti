@@ -1,5 +1,6 @@
 package com.ilkimeren.sarsinti.ui.home
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -16,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,129 +32,58 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ilkimeren.sarsinti.R
-import com.ilkimeren.sarsinti.data.kit.KitTemplate
 import com.ilkimeren.sarsinti.data.model.CircleBoard
 import com.ilkimeren.sarsinti.data.model.CircleStatus
+import com.ilkimeren.sarsinti.data.model.Earthquake
 import com.ilkimeren.sarsinti.data.model.ExpiryStatus
 import com.ilkimeren.sarsinti.data.model.KitProgress
 import com.ilkimeren.sarsinti.data.model.NearbyAssemblyArea
-import com.ilkimeren.sarsinti.data.repository.AssemblyAreaRepository
-import com.ilkimeren.sarsinti.data.repository.CircleRepository
-import com.ilkimeren.sarsinti.data.repository.CircleState
-import com.ilkimeren.sarsinti.data.repository.KitRepository
-import com.ilkimeren.sarsinti.data.repository.SettingsRepository
+import com.ilkimeren.sarsinti.data.repository.EarthquakeSyncPolicy
+import com.ilkimeren.sarsinti.data.repository.KitStatus
 import com.ilkimeren.sarsinti.ui.assembly.distanceText
 import com.ilkimeren.sarsinti.ui.assembly.openAssemblyDirections
 import com.ilkimeren.sarsinti.ui.circle.statusColors
+import com.ilkimeren.sarsinti.ui.components.MagnitudeBadge
 import com.ilkimeren.sarsinti.ui.components.MagnitudeLegend
 import com.ilkimeren.sarsinti.ui.components.SarsintiTopBar
+import com.ilkimeren.sarsinti.ui.components.dialEmergency
+import com.ilkimeren.sarsinti.ui.components.formatDistanceKm
+import com.ilkimeren.sarsinti.ui.components.formatMagnitude
+import com.ilkimeren.sarsinti.ui.components.relativeTimeText
 import com.ilkimeren.sarsinti.ui.kit.expiryColors
-import com.ilkimeren.sarsinti.ui.sarsintiApplication
 import com.ilkimeren.sarsinti.ui.theme.SarsintiTheme
-import com.ilkimeren.sarsinti.util.AssemblyAreaPolicy
-import com.ilkimeren.sarsinti.util.CircleBoardBuilder
-import com.ilkimeren.sarsinti.util.KitChecklistBuilder
+import com.ilkimeren.sarsinti.util.DaySummary
+import com.ilkimeren.sarsinti.util.HomeSummaryCalculator
 import com.ilkimeren.sarsinti.util.TurkeyTime
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 
-/** Ana Sayfa'daki çanta kartının durumu (09). `null` alanlar: hane bilgileri girilmedi. */
-data class HomeUiState(
-    val isLoaded: Boolean = false,
-    val kitEssential: KitProgress? = null,
-    val kitExpiredCount: Int = 0,
-    val kitExpiringSoonCount: Int = 0,
-    /** Aile Çemberi kartı (12): `false` iken (yükleniyor / sunucuya ulaşılamadı) kart gösterilmez. */
-    val circleKnown: Boolean = false,
-    /** Deprem panosu (12d); çemberde değilse `null`. */
-    val circleBoard: CircleBoard? = null,
-    /** Konumum'a en yakın toplanma alanı (15), cihazdaki veriden; 10 km içinde yoksa `null`. */
-    val nearestAssembly: NearbyAssemblyArea? = null,
+/** Ana Sayfa üzerinden açılan yerler. */
+data class HomeActions(
+    val onOpenEarthquake: (eventId: String) -> Unit = {},
+    val onOpenEarthquakes: () -> Unit = {},
+    val onOpenMap: () -> Unit = {},
+    val onOpenStatistics: () -> Unit = {},
+    val onCallEmergency: () -> Unit = {},
+    val onOpenKit: () -> Unit = {},
+    val onOpenCircle: () -> Unit = {},
+    val onOpenAssemblyAreas: () -> Unit = {},
+    val onAssemblyDirections: (NearbyAssemblyArea, String) -> Unit = { _, _ -> },
 )
 
-class HomeViewModel(
-    kitRepository: KitRepository,
-    settingsRepository: SettingsRepository,
-    circleRepository: CircleRepository,
-    assemblyRepository: AssemblyAreaRepository,
-    private val clock: () -> Long = System::currentTimeMillis,
-) : ViewModel() {
-
-    /** İnternete çıkmadan: cihazdaki alanlardan Konumum'a en yakını (3 km, yoksa 10 km). */
-    private val nearestAssembly = combine(
-        settingsRepository.settings.map { it.homeLocation }.distinctUntilChanged(),
-        assemblyRepository.allAreas,
-    ) { home, areas ->
-        home ?: return@combine null
-        AssemblyAreaPolicy.search(areas, home.latitude, home.longitude).areas.firstOrNull()
-    }
-
-    private val baseState: StateFlow<HomeUiState> = combine(
-        settingsRepository.settings,
-        kitRepository.itemStates,
-        kitRepository.customItems,
-        circleRepository.observe(),
-    ) { settings, states, custom, circle ->
-        val circleKnown = circle is CircleState.NoCircle || circle is CircleState.InCircle
-        val circleBoard = (circle as? CircleState.InCircle)?.let {
-            CircleBoardBuilder.build(it.circle, it.members, it.responses, emptyList(), it.myUid, clock())
-        }
-        val household = settings.household
-            ?: return@combine HomeUiState(isLoaded = true, circleKnown = circleKnown, circleBoard = circleBoard)
-        val checklist = KitChecklistBuilder.build(
-            KitTemplate.entries,
-            household,
-            states,
-            custom,
-            TurkeyTime.todayEpochDay(clock()),
-        )
-        HomeUiState(
-            isLoaded = true,
-            kitEssential = checklist.essential,
-            kitExpiredCount = checklist.expiredCount,
-            kitExpiringSoonCount = checklist.expiringSoonCount,
-            circleKnown = circleKnown,
-            circleBoard = circleBoard,
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
-
-    val uiState: StateFlow<HomeUiState> = combine(baseState, nearestAssembly) { state, nearest ->
-        state.copy(nearestAssembly = nearest)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
-
-    companion object {
-        val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer {
-                val container = sarsintiApplication().container
-                HomeViewModel(
-                    container.kitRepository,
-                    container.settingsRepository,
-                    container.circleRepository,
-                    container.assemblyAreaRepository,
-                )
-            }
-        }
-    }
-}
-
 /**
- * Ana Sayfa. İlk gerçek içerik (09): Afet Çantam kartı. Son deprem, 24 saat özeti ve Aile Çemberi
- * kartları sonraki oturumlarda (16) eklenecek.
+ * Ana Sayfa (16'da son hali): son deprem, son 24 saat, hızlı erişim, Aile Çemberi, en yakın
+ * toplanma alanı, Afet Çantam. Açık yardım isteği varsa Aile Çemberi kartı en üstte.
  */
 @Composable
 fun HomeScreen(
+    onOpenEarthquake: (eventId: String) -> Unit,
+    onOpenEarthquakes: () -> Unit,
+    onOpenMap: () -> Unit,
+    onOpenStatistics: () -> Unit,
     onOpenKit: () -> Unit,
     onOpenCircle: () -> Unit,
     onOpenAssemblyAreas: () -> Unit,
@@ -160,14 +92,22 @@ fun HomeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshIfStale() }
     HomeContent(
         uiState = uiState,
-        onOpenKit = onOpenKit,
-        onOpenCircle = onOpenCircle,
-        onOpenAssemblyAreas = onOpenAssemblyAreas,
-        onAssemblyDirections = { nearby, label ->
-            context.openAssemblyDirections(nearby.area.latitude, nearby.area.longitude, label)
-        },
+        actions = HomeActions(
+            onOpenEarthquake = onOpenEarthquake,
+            onOpenEarthquakes = onOpenEarthquakes,
+            onOpenMap = onOpenMap,
+            onOpenStatistics = onOpenStatistics,
+            onCallEmergency = { context.dialEmergency() },
+            onOpenKit = onOpenKit,
+            onOpenCircle = onOpenCircle,
+            onOpenAssemblyAreas = onOpenAssemblyAreas,
+            onAssemblyDirections = { nearby, label ->
+                context.openAssemblyDirections(nearby.area.latitude, nearby.area.longitude, label)
+            },
+        ),
         modifier = modifier,
     )
 }
@@ -175,11 +115,8 @@ fun HomeScreen(
 @Composable
 fun HomeContent(
     uiState: HomeUiState,
-    onOpenKit: () -> Unit,
+    actions: HomeActions,
     modifier: Modifier = Modifier,
-    onOpenCircle: () -> Unit = {},
-    onOpenAssemblyAreas: () -> Unit = {},
-    onAssemblyDirections: (NearbyAssemblyArea, String) -> Unit = { _, _ -> },
 ) {
     Scaffold(
         modifier = modifier,
@@ -193,12 +130,145 @@ fun HomeContent(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (uiState.circleKnown) CircleCard(uiState.circleBoard, onOpenCircle)
-            if (uiState.isLoaded) AssemblyCard(uiState.nearestAssembly, onOpenAssemblyAreas, onAssemblyDirections)
-            if (uiState.isLoaded) KitCard(uiState, onOpenKit)
+            val showCircle = uiState.circleKnown
+            if (showCircle && uiState.hasOpenHelp) CircleCard(uiState.circleBoard, actions.onOpenCircle)
+            val quakes = uiState.earthquakes
+            if (quakes.isLoaded) {
+                LatestEarthquakeCard(quakes, actions)
+                LastDayCard(quakes, actions.onOpenStatistics)
+            }
+            QuickActions(actions)
+            if (showCircle && !uiState.hasOpenHelp) CircleCard(uiState.circleBoard, actions.onOpenCircle)
+            if (uiState.isLoaded) AssemblyCard(uiState.nearestAssembly, actions.onOpenAssemblyAreas, actions.onAssemblyDirections)
+            if (uiState.isLoaded) KitCard(uiState.kit, actions.onOpenKit)
             MagnitudeLegend()
         }
     }
+}
+
+/** Kart başlığı ve sağda ok (kart dokunulabilir). */
+@Composable
+private fun CardTitle(@StringRes titleRes: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(titleRes),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+    }
+}
+
+/** Son deprem (16): rozet, yer, ne zaman, Konumum'a uzaklık; dokununca detay. */
+@Composable
+private fun LatestEarthquakeCard(quakes: HomeEarthquakes, actions: HomeActions) {
+    val latest = quakes.latest
+    Card(
+        onClick = { if (latest != null) actions.onOpenEarthquake(latest.eventId) else actions.onOpenEarthquakes() },
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            CardTitle(R.string.home_latest_title)
+            if (latest == null) {
+                Muted(stringResource(R.string.home_latest_empty))
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    MagnitudeBadge(magnitude = latest.magnitude, type = latest.magnitudeType)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(latest.location, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                        Text(
+                            stringResource(
+                                R.string.home_latest_when,
+                                relativeTimeText(latest.timeMillis, quakes.nowMillis),
+                                TurkeyTime.formatClock(latest.timeMillis, quakes.nowMillis),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        quakes.latestDistanceKm?.let { km ->
+                            Text(
+                                stringResource(R.string.home_latest_distance, formatDistanceKm(km)),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+            Muted(
+                quakes.lastUpdatedMillis?.let {
+                    stringResource(R.string.earthquakes_last_updated, TurkeyTime.formatDateTimeShort(it))
+                } ?: stringResource(R.string.earthquakes_never_updated),
+                small = true,
+            )
+        }
+    }
+}
+
+/** Son 24 saat (16): sayı, en büyük, Konumum çevresi; dokununca İstatistikler. */
+@Composable
+private fun LastDayCard(quakes: HomeEarthquakes, onOpenStatistics: () -> Unit) {
+    val summary = quakes.lastDay ?: return
+    val minMagnitude = formatMagnitude(EarthquakeSyncPolicy.MIN_MAGNITUDE)
+    Card(onClick = onOpenStatistics, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            CardTitle(R.string.home_last_day_title)
+            val strongest = summary.strongest
+            if (summary.count == 0 || strongest == null) {
+                Muted(stringResource(R.string.home_last_day_none, minMagnitude))
+            } else {
+                Text(
+                    stringResource(R.string.home_last_day_count, summary.count, minMagnitude),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    stringResource(R.string.home_last_day_strongest, formatMagnitude(strongest.magnitude), strongest.location),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            summary.nearHomeCount?.let { near ->
+                Text(
+                    stringResource(
+                        R.string.home_last_day_near,
+                        HomeSummaryCalculator.NEAR_HOME_RADIUS_KM.toInt(),
+                        near,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/** Hızlı erişim (16): Harita, İstatistikler, 112 (çevirici açılır, arama yapılmaz). */
+@Composable
+private fun QuickActions(actions: HomeActions) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = actions.onOpenMap, modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.home_quick_map), maxLines = 1)
+        }
+        OutlinedButton(onClick = actions.onOpenStatistics, modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.home_quick_statistics), maxLines = 1)
+        }
+        val help = statusColors(CircleStatus.HELP)
+        FilledTonalButton(
+            onClick = actions.onCallEmergency,
+            colors = ButtonDefaults.filledTonalButtonColors(containerColor = help.container, contentColor = help.content),
+            modifier = Modifier.weight(1f),
+        ) {
+            Text(stringResource(R.string.felt_call_112), maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun Muted(text: String, small: Boolean = false) {
+    Text(
+        text,
+        style = if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /**
@@ -315,11 +385,13 @@ private fun CircleCard(board: CircleBoard?, onClick: () -> Unit) {
  * ve uyarı kalın yazılır (09b, kullanıcı kararı); ilerleme çubuğu yerinde kalır.
  */
 @Composable
-private fun KitCard(uiState: HomeUiState, onClick: () -> Unit) {
-    val essential = uiState.kitEssential
+private fun KitCard(kit: KitStatus?, onClick: () -> Unit) {
+    val essential = kit?.essential
+    val expiredCount = kit?.expiredCount ?: 0
+    val expiringSoonCount = kit?.expiringSoonCount ?: 0
     val warningStatus = when {
-        uiState.kitExpiredCount > 0 -> ExpiryStatus.EXPIRED
-        uiState.kitExpiringSoonCount > 0 -> ExpiryStatus.SOON
+        expiredCount > 0 -> ExpiryStatus.EXPIRED
+        expiringSoonCount > 0 -> ExpiryStatus.SOON
         else -> ExpiryStatus.OK
     }
     val warningColors = expiryColors(warningStatus)
@@ -372,18 +444,18 @@ private fun KitCard(uiState: HomeUiState, onClick: () -> Unit) {
                         else -> MaterialTheme.colorScheme.onSurface
                     },
                 )
-                if (uiState.kitExpiredCount > 0) {
+                if (expiredCount > 0) {
                     Text(
-                        stringResource(R.string.kit_banner_expired, uiState.kitExpiredCount),
+                        stringResource(R.string.kit_banner_expired, expiredCount),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                     )
                 }
-                if (uiState.kitExpiringSoonCount > 0) {
+                if (expiringSoonCount > 0) {
                     Text(
-                        stringResource(R.string.kit_banner_soon, uiState.kitExpiringSoonCount),
+                        stringResource(R.string.kit_banner_soon, expiringSoonCount),
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = if (uiState.kitExpiredCount > 0) FontWeight.Normal else FontWeight.Bold,
+                        fontWeight = if (expiredCount > 0) FontWeight.Normal else FontWeight.Bold,
                     )
                 }
             }
@@ -391,13 +463,29 @@ private fun KitCard(uiState: HomeUiState, onClick: () -> Unit) {
     }
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, heightDp = 1200)
 @Composable
 private fun HomePreview() {
+    val now = 1_764_432_000_000L
+    val quake = Earthquake(
+        eventId = "1", timeMillis = now - 18 * 60_000, latitude = 39.6, longitude = 32.9, depthKm = 7.0,
+        magnitude = 4.2, magnitudeType = "ML", location = "Gölbaşı (Ankara)", province = "Ankara", district = "Gölbaşı",
+    )
     SarsintiTheme {
         HomeContent(
-            uiState = HomeUiState(isLoaded = true, kitEssential = KitProgress(18, 24), kitExpiredCount = 1, kitExpiringSoonCount = 2),
-            onOpenKit = {},
+            uiState = HomeUiState(
+                isLoaded = true,
+                earthquakes = HomeEarthquakes(
+                    isLoaded = true,
+                    latest = quake,
+                    latestDistanceKm = 36.0,
+                    lastDay = DaySummary(count = 37, strongest = quake, nearHomeCount = 3),
+                    lastUpdatedMillis = now - 60_000,
+                    nowMillis = now,
+                ),
+                kit = KitStatus(KitProgress(18, 24), expiredCount = 1, expiringSoonCount = 2),
+            ),
+            actions = HomeActions(),
         )
     }
 }

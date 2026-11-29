@@ -46,6 +46,19 @@ object TurkeyTime {
 
     /** Ör. `14:00`. Saatlik grafik etiketleri için (Türkiye saatiyle yerel zaman). */
     fun formatHour(time: LocalDateTime): String = hourFormatter.format(time)
+
+    private val clockFormatter = DateTimeFormatter.ofPattern("HH:mm").withZone(ZONE)
+    private val dayMonthClockFormatter = DateTimeFormatter.ofPattern("dd.MM HH:mm").withZone(ZONE)
+
+    /**
+     * Widget ve Ana Sayfa (16): bugünse yalnızca saat (`14:32`), değilse gün ve saat (`28.11 14:32`).
+     * Widget kendiliğinden yenilenmediği için "x dk önce" yerine kullanılır.
+     */
+    fun formatClock(epochMillis: Long, nowMillis: Long): String {
+        val instant = Instant.ofEpochMilli(epochMillis)
+        val sameDay = instant.atZone(ZONE).toLocalDate() == Instant.ofEpochMilli(nowMillis).atZone(ZONE).toLocalDate()
+        return (if (sameDay) clockFormatter else dayMonthClockFormatter).format(instant)
+    }
 }
 
 /** "x dk önce" metninin dilden bağımsız hali; metne `strings.xml` üzerinden çevrilir. */

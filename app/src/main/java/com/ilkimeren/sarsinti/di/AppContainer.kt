@@ -29,6 +29,7 @@ import com.ilkimeren.sarsinti.data.repository.FirebaseAccountRepository
 import com.ilkimeren.sarsinti.data.repository.FirebaseCircleRepository
 import com.ilkimeren.sarsinti.data.repository.FirebaseFeltReportRepository
 import com.ilkimeren.sarsinti.data.repository.KitRepository
+import com.ilkimeren.sarsinti.data.repository.KitStatusProvider
 import com.ilkimeren.sarsinti.data.repository.LocationRepository
 import com.ilkimeren.sarsinti.data.repository.RoomKitRepository
 import com.ilkimeren.sarsinti.data.repository.SettingsRepository
@@ -36,6 +37,7 @@ import com.ilkimeren.sarsinti.notification.AndroidKitReminderNotifier
 import com.ilkimeren.sarsinti.notification.EarthquakeAlertChecker
 import com.ilkimeren.sarsinti.notification.EarthquakeNotifier
 import com.ilkimeren.sarsinti.notification.KitReminderChecker
+import com.ilkimeren.sarsinti.widget.WidgetDataSource
 import com.ilkimeren.sarsinti.worker.EarthquakeCheckScheduler
 import com.ilkimeren.sarsinti.worker.KitReminderScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -79,6 +81,8 @@ interface AppContainer {
     val kitReminderNotifier: AndroidKitReminderNotifier
     val kitReminderChecker: KitReminderChecker
     val kitReminderScheduler: KitReminderScheduler
+    val kitStatusProvider: KitStatusProvider
+    val widgetDataSource: WidgetDataSource
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -191,6 +195,12 @@ class DefaultAppContainer(context: Context) : AppContainer {
     }
 
     override val kitReminderScheduler: KitReminderScheduler by lazy { KitReminderScheduler(appContext) }
+
+    override val kitStatusProvider: KitStatusProvider by lazy { KitStatusProvider(settingsRepository, kitRepository) }
+
+    override val widgetDataSource: WidgetDataSource by lazy {
+        WidgetDataSource(earthquakeRepository, settingsRepository)
+    }
 
     private val authSource by lazy { AuthSource() }
 

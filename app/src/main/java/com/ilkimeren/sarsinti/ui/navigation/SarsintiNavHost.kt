@@ -21,6 +21,8 @@ import com.ilkimeren.sarsinti.ui.location.HomeLocationScreen
 import com.ilkimeren.sarsinti.ui.more.MoreScreen
 import com.ilkimeren.sarsinti.ui.help.HelpScreen
 import com.ilkimeren.sarsinti.ui.navigateToTab
+import com.ilkimeren.sarsinti.ui.openEarthquakeDetail
+import com.ilkimeren.sarsinti.ui.openEarthquakesView
 import com.ilkimeren.sarsinti.ui.settings.PrivacyScreen
 import com.ilkimeren.sarsinti.ui.settings.SettingsScreen
 import com.ilkimeren.sarsinti.ui.statistics.StatisticsScreen
@@ -43,6 +45,13 @@ fun SarsintiNavHost(
     ) {
         composable<HomeRoute> {
             HomeScreen(
+                onOpenEarthquake = { eventId -> navController.openEarthquakeDetail(eventId) },
+                onOpenEarthquakes = { navController.openEarthquakesView(EarthquakesView.LIST) },
+                onOpenMap = { navController.openEarthquakesView(EarthquakesView.MAP) },
+                onOpenStatistics = {
+                    navController.navigateToTab(TopLevelDestination.MORE)
+                    navController.navigate(StatisticsRoute)
+                },
                 // Alt çubuktaki sekmeye geçişle aynı davranış.
                 onOpenKit = { navController.navigateToTab(TopLevelDestination.KIT) },
                 onOpenCircle = { navController.navigateToTab(TopLevelDestination.CIRCLE) },

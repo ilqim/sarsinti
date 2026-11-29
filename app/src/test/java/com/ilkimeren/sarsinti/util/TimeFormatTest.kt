@@ -54,4 +54,14 @@ class TimeFormatTest {
         assertEquals("28 Kas", TurkeyTime.formatDayMonth(LocalDate.of(2026, 11, 28)))
         assertEquals("1 Şub", TurkeyTime.formatDayMonth(LocalDate.of(2026, 2, 1)))
     }
+
+    @Test
+    fun `widget saati bugünse yalnızca saat, değilse gün ve saat`() {
+        // Şimdi: 29.11.2026 19:00 Türkiye (16:00 UTC)
+        val now = utc("2026-11-29T16:00:00Z")
+        assertEquals("14:32", TurkeyTime.formatClock(utc("2026-11-29T11:32:00Z"), now))
+        // 29.11 00:10 Türkiye = 28.11 21:10 UTC: aynı gün (Türkiye saatiyle)
+        assertEquals("00:10", TurkeyTime.formatClock(utc("2026-11-28T21:10:00Z"), now))
+        assertEquals("28.11 23:50", TurkeyTime.formatClock(utc("2026-11-28T20:50:00Z"), now))
+    }
 }

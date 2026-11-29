@@ -1,0 +1,137 @@
+package com.ilkimeren.sarsinti.ui.home
+
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.ilkimeren.sarsinti.data.model.EarthquakeQuery
+import com.ilkimeren.sarsinti.data.repository.AssemblyAreaRepository
+import com.ilkimeren.sarsinti.data.repository.CircleRepository
+import com.ilkimeren.sarsinti.data.repository.CircleState
+import com.ilkimeren.sarsinti.data.repository.EarthquakeRepository
+import com.ilkimeren.sarsinti.data.repository.KitStatusProvider
+import com.ilkimeren.sarsinti.data.repository.SettingsRepository
+import com.ilkimeren.sarsinti.ui.sarsintiApplication
+import com.ilkimeren.sarsinti.util.AssemblyAreaPolicy
+import com.ilkimeren.sarsinti.util.CircleBoardBuilder
+import com.ilkimeren.sarsinti.util.HomeSummaryCalculator
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+class HomeViewModel(
+    private val earthquakeRepository: EarthquakeRepository,
+    kitStatusProvider: KitStatusProvider,
+    settingsRepository: SettingsRepository,
+    circleRepository: CircleRepository,
+    assemblyRepository: AssemblyAreaRepository,
+    private val clock: () -> Long = System::currentTimeMillis,
+) : ViewModel() {
+
+    private val homeLocation = settingsRepository.settings.map { it.homeLocation }.distinctUntilChanged()
+
+    /** "x dk önce" ve "son 24 saat" dakikada bir güncellenir. */
+    private val ticker = flow {
+        while (true) {
+            emit(clock())
+            delay(TICK_MILLIS)
+        }
+    }
+
+    private val earthquakes = combine(
+        earthquakeRepository.observeEarthquakes(EarthquakeQuery.ALL_CACHED),
+        homeLocation,
+        earthquakeRepository.lastUpdatedMillis,
+        ticker,
+    ) { list, home, lastUpdated, now ->
+        val latest = HomeSummaryCalculator.latest(list)
+        HomeEarthquakes(
+            isLoaded = true,
+            latest = latest,
+            latestDistanceKm = latest?.let { HomeSummaryCalculator.distanceKm(home, it) },
+            lastDay = HomeSummaryCalculator.lastDay(list, home, now),
+            lastUpdatedMillis = lastUpdated,
+            nowMillis = now,
+        )
+    }
+
+    /** İnternete çıkmadan: cihazdaki alanlardan Konumum'a en yakını (3 km, yoksa 10 km). */
+    private val nearestAssembly = combine(homeLocation, assemblyRepository.allAreas) { home, areas ->
+        home ?: return@combine null
+        AssemblyAreaPolicy.search(areas, home.latitude, home.longitude).areas.firstOrNull()
+    }
+
+    private val circle = circleRepository.observe().map { circle ->
+        val known = circle is CircleState.NoCircle || circle is CircleState.InCircle
+        val board = (circle as? CircleState.InCircle)?.let {
+            CircleBoardBuilder.build(it.circle, it.members, it.responses, emptyList(), it.myUid, clock())
+        }
+        known to board
+    }
+
+    val uiState: StateFlow<HomeUiState> = combine(
+        earthquakes,
+        kitStatusProvider.status,
+        circle,
+        nearestAssembly,
+    ) { quakes, kit, (circleKnown, board), nearest ->
+        HomeUiState(
+            isLoaded = true,
+            earthquakes = quakes,
+            kit = kit,
+            circleKnown = circleKnown,
+            circleBoard = board,
+            nearestAssembly = nearest,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+
+    private var refreshJob: Job? = null
+
+    /**
+     * Ana Sayfa öne geldiğinde: veri [STALE_AFTER_MILLIS]'ten eskiyse sessizce yenilenir (uygulama
+     * açılınca son deprem güncel olsun). Hata gösterilmez; kartta "Son güncelleme" yazar.
+     */
+    fun refreshIfStale() {
+        if (refreshJob?.isActive == true) return
+        val last = uiState.value.earthquakes.lastUpdatedMillis
+        if (last != null && clock() - last < STALE_AFTER_MILLIS) return
+        refreshJob = viewModelScope.launch {
+            try {
+                earthquakeRepository.refresh()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Ana Sayfa yenilemesi başarısız", e)
+            }
+        }
+    }
+
+    companion object {
+        private const val TAG = "HomeViewModel"
+        private const val TICK_MILLIS = 60_000L
+        private const val STALE_AFTER_MILLIS = 2 * 60_000L
+
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val container = sarsintiApplication().container
+                HomeViewModel(
+                    container.earthquakeRepository,
+                    container.kitStatusProvider,
+                    container.settingsRepository,
+                    container.circleRepository,
+                    container.assemblyAreaRepository,
+                )
+            }
+        }
+    }
+}

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ana ekran widget'ı (16, 16b). Varsayılan 3×1: bildirim kuralına uyan son deprem; 2 satır ve üzeri
+  yükseklikte Türkiye'nin son 24 saat özeti de görünür.
+  updatePeriodMillis: saatte bir (gün değişince saat biçimi "28.11 14:32" olsun); asıl güncelleme
+  yeni deprem gelince SarsintiApplication'dan yapılır.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_description"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:minWidth="180dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="40dp"
+    android:targetCellWidth="3"
+    android:targetCellHeight="1"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="3600000"
+    android:widgetCategory="home_screen" />

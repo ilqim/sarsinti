@@ -42,10 +42,7 @@ fun SarsintiApp(
     // Bildirime dokunuldu: deprem detayı ya da Afet Çantam açılır.
     LaunchedEffect(pendingDeepLink) {
         when (val link = pendingDeepLink ?: return@LaunchedEffect) {
-            is DeepLink.Earthquake -> {
-                navController.navigateToTab(TopLevelDestination.EARTHQUAKES)
-                navController.navigate(EarthquakeDetailRoute(link.eventId, link.openFelt))
-            }
+            is DeepLink.Earthquake -> navController.openEarthquakeDetail(link.eventId, link.openFelt)
             is DeepLink.Help -> navController.navigate(HelpRoute(link.eventId))
             DeepLink.Kit -> navController.navigateToTab(TopLevelDestination.KIT)
         }
@@ -106,6 +103,19 @@ private fun NavHostController.popToTabStart(tab: TopLevelDestination) {
     if (tab == TopLevelDestination.EARTHQUAKES) {
         getBackStackEntry(EarthquakesRoute).savedStateHandle[EARTHQUAKES_VIEW_KEY] = EarthquakesView.LIST
     }
+}
+
+/** Depremler sekmesine geçip deprem detayını açar (bildirim, widget, Ana Sayfa). */
+internal fun NavHostController.openEarthquakeDetail(eventId: String, openFelt: Boolean = false) {
+    navigateToTab(TopLevelDestination.EARTHQUAKES)
+    navigate(EarthquakeDetailRoute(eventId, openFelt))
+}
+
+/** Depremler sekmesinin ilk ekranını istenen görünümle (Liste / Harita) açar (16: Ana Sayfa kısayolları). */
+internal fun NavHostController.openEarthquakesView(view: EarthquakesView) {
+    navigateToTab(TopLevelDestination.EARTHQUAKES)
+    popBackStack(route = EarthquakesRoute, inclusive = false)
+    getBackStackEntry(EarthquakesRoute).savedStateHandle[EARTHQUAKES_VIEW_KEY] = view
 }
 
 /** Sekmeler arası geçişte her sekmenin kendi geçmişi korunur (kullanıcı kararı, 06), geri tuşu Ana Sayfa'ya döner. */

@@ -38,6 +38,19 @@
             android:name=".notification.FeltActionReceiver"
             android:exported="false" />
 
+        <!-- Ana ekran widget'ı (16): son deprem ve Afet Çantam. -->
+        <receiver
+            android:name=".widget.SarsintiWidgetReceiver"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/sarsinti_widget_info" />
+        </receiver>
+
         <!-- FCM (10): token yenilenince users/{uid} güncellenir; 13'te deprem mesajları. -->
         <service
             android:name=".messaging.SarsintiMessagingService"

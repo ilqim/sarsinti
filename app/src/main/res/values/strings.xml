@@ -569,4 +569,29 @@
     <string name="home_assembly_title">En yakın toplanma alanı</string>
     <string name="home_assembly_distance">Konumunuza %1$s</string>
     <string name="home_assembly_prompt">Konumunuzun yakınındaki toplanma alanlarını görmek için dokununuz.</string>
+
+    <!-- Ana Sayfa (16) -->
+    <string name="home_latest_title">Son deprem</string>
+    <string name="home_latest_empty">Henüz kaydedilmiş deprem yok. Depremler sekmesinden verileri yenileyebilirsiniz.</string>
+    <string name="home_latest_when">%1$s · %2$s</string>
+    <string name="home_latest_distance">Konumunuza %1$s km</string>
+    <string name="home_last_day_title">Son 24 saat</string>
+    <string name="home_last_day_count">%1$d deprem (M%2$s ve üzeri)</string>
+    <string name="home_last_day_strongest">En büyük: M%1$s · %2$s</string>
+    <string name="home_last_day_near">Konumunuzun %1$d km çevresinde: %2$d deprem</string>
+    <string name="home_last_day_none">Son 24 saatte M%1$s ve üzeri deprem kaydedilmedi.</string>
+    <string name="home_quick_map">Harita</string>
+    <string name="home_quick_statistics">İstatistikler</string>
+
+    <!-- Ana ekran widget'ı (16, 16b: bildirim kuralına göre) -->
+    <string name="widget_description">Bildirim kuralınıza uyan son deprem</string>
+    <string name="widget_header_rule">Sizin için · %1$d km içinde M%2$s+</string>
+    <string name="widget_header_rule_followed">Sizin için · %1$d km içinde M%2$s+ · %3$d il</string>
+    <string name="widget_header_followed_only">Takip ettiğiniz iller · M%1$s+</string>
+    <string name="widget_no_rule">Size uygun depremleri görmek için uygulamada konumunuzu belirleyiniz.</string>
+    <string name="widget_no_match">Son 7 günde kuralınıza uyan deprem yok.</string>
+    <string name="widget_distance">%1$s km</string>
+    <string name="widget_followed">Takip edilen il</string>
+    <string name="widget_last_day">Türkiye, son 24 saat: %1$d deprem · en büyük M%2$s %3$s</string>
+    <string name="widget_last_day_none">Türkiye, son 24 saat: deprem kaydedilmedi</string>
 </resources>

@@ -73,7 +73,16 @@ data class EarthquakeQuery(
     val minMagnitude: Double,
     val province: String?,
     val area: DistanceArea? = null,
-)
+) {
+    companion object {
+        /** Önbellekteki tüm (M2+) depremler: Ana Sayfa ve widget son depremi buradan bulur (16). */
+        val ALL_CACHED = EarthquakeQuery(
+            sinceMillis = 0L,
+            minMagnitude = EarthquakeSyncPolicy.MIN_MAGNITUDE,
+            province = null,
+        )
+    }
+}
 
 /** Merkezden [radiusKm] yarıçaplı daire. */
 data class DistanceArea(

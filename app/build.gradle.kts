@@ -84,6 +84,9 @@ dependencies {
     // Konum kapalıysa "Konum açılsın mı?" sistem iletişim kutusu
     implementation(libs.play.services.location)
 
+    // Ana ekran widget'ı (16)
+    implementation(libs.androidx.glance.appwidget)
+
     // Firebase (10): anonim kimlik, Firestore, FCM (sürümler BoM'dan)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
