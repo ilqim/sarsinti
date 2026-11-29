@@ -185,8 +185,8 @@ class EarthquakeDetailViewModel(
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                // Hem `EarthquakeDetailRoute` hem `MapEarthquakeDetailRoute` `eventId` taşır;
-                // tür güvenli rota parametreleri SavedStateHandle'a alan adıyla yazılır.
+                // `EarthquakeDetailRoute.eventId`: tür güvenli rota parametreleri
+                // SavedStateHandle'a alan adıyla yazılır.
                 val savedState = createSavedStateHandle()
                 val eventId = checkNotNull(savedState.get<String>(EVENT_ID_KEY)) {
                     "Detay rotasında eventId yok"

@@ -17,7 +17,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.ilkimeren.sarsinti.R
 import com.ilkimeren.sarsinti.ui.components.SarsintiTopBar
 import com.ilkimeren.sarsinti.ui.navigation.AssemblyAreasRoute
-import com.ilkimeren.sarsinti.ui.navigation.FamilyCircleRoute
 import com.ilkimeren.sarsinti.ui.navigation.SettingsRoute
 import com.ilkimeren.sarsinti.ui.navigation.StatisticsRoute
 import com.ilkimeren.sarsinti.ui.theme.SarsintiTheme
@@ -30,7 +29,6 @@ private data class MoreItem(
 
 private val moreItems = listOf(
     MoreItem(StatisticsRoute, R.string.screen_statistics, R.string.more_statistics_desc),
-    MoreItem(FamilyCircleRoute, R.string.screen_family_circle, R.string.more_family_circle_desc),
     MoreItem(AssemblyAreasRoute, R.string.screen_assembly_areas, R.string.more_assembly_areas_desc),
     MoreItem(SettingsRoute, R.string.screen_settings, R.string.more_settings_desc),
 )

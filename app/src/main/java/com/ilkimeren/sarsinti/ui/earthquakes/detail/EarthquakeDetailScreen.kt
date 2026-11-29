@@ -55,7 +55,8 @@ import com.ilkimeren.sarsinti.util.TurkeyTime
 fun EarthquakeDetailScreen(
     onBack: () -> Unit,
     onEarthquakeClick: (eventId: String) -> Unit,
-    onOpenHelp: (eventId: String) -> Unit,
+    /** Yardım ekranı; `send`: yeni "Yardım lazım" basışında `true` (12.5). */
+    onOpenHelp: (eventId: String, send: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: EarthquakeDetailViewModel = viewModel(factory = EarthquakeDetailViewModel.Factory),
 ) {
@@ -70,7 +71,8 @@ fun EarthquakeDetailScreen(
             onDismissRatingSheet = viewModel::dismissRatingSheet,
             onSubmitFelt = viewModel::submitFelt,
             onSubmitNotFelt = viewModel::submitNotFelt,
-            onRequestHelp = { uiState.earthquake?.let { onOpenHelp(it.eventId) } },
+            onRequestHelp = { uiState.earthquake?.let { onOpenHelp(it.eventId, true) } },
+            onOpenHelpScreen = { uiState.earthquake?.let { onOpenHelp(it.eventId, false) } },
             onResolveHelp = viewModel::resolveHelp,
             onCallEmergency = { context.dialEmergency() },
             onGenerateDemo = viewModel::generateDemo,

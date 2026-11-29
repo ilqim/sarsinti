@@ -21,7 +21,10 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.ilkimeren.sarsinti.ui.earthquakes.EARTHQUAKES_VIEW_KEY
+import com.ilkimeren.sarsinti.ui.earthquakes.EarthquakesView
 import com.ilkimeren.sarsinti.ui.navigation.EarthquakeDetailRoute
+import com.ilkimeren.sarsinti.ui.navigation.EarthquakesRoute
 import com.ilkimeren.sarsinti.ui.navigation.HelpRoute
 import com.ilkimeren.sarsinti.ui.navigation.SarsintiNavHost
 import com.ilkimeren.sarsinti.ui.navigation.TopLevelDestination
@@ -96,10 +99,13 @@ private fun NavDestination?.isInTab(tab: TopLevelDestination): Boolean =
 
 /**
  * Seçili sekmeye tekrar dokunuldu: sekmenin ilk ekranına dönülür (ör. Ayarlar açıkken
- * "Daha Fazla"ya dokunmak). Zaten ilk ekrandaysa bir şey olmaz.
+ * "Daha Fazla"ya dokunmak). Depremler'de ilk ekran Liste'dir: Harita açıksa Liste'ye geçilir (12.5).
  */
 private fun NavHostController.popToTabStart(tab: TopLevelDestination) {
     popBackStack(route = tab.startRoute, inclusive = false)
+    if (tab == TopLevelDestination.EARTHQUAKES) {
+        getBackStackEntry(EarthquakesRoute).savedStateHandle[EARTHQUAKES_VIEW_KEY] = EarthquakesView.LIST
+    }
 }
 
 /** Sekmeler arası geçişte her sekmenin kendi geçmişi korunur (kullanıcı kararı, 06), geri tuşu Ana Sayfa'ya döner. */

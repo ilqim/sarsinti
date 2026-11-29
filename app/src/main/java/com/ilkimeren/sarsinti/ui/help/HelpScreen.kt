@@ -245,9 +245,10 @@ private fun StatusCard(uiState: HelpUiState, onRetry: () -> Unit) {
                     modifier = Modifier.padding(start = if (uiState.phase == HelpPhase.SENDING) 12.dp else 0.dp),
                 )
             }
-            if (uiState.phase == HelpPhase.SENT || uiState.phase == HelpPhase.QUEUED) {
+            val locationShared = uiState.locationShared
+            if (locationShared != null && (uiState.phase == HelpPhase.SENT || uiState.phase == HelpPhase.QUEUED)) {
                 Text(
-                    stringResource(if (uiState.locationShared) R.string.help_location_shared else R.string.help_location_not_shared),
+                    stringResource(if (locationShared) R.string.help_location_shared else R.string.help_location_not_shared),
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }

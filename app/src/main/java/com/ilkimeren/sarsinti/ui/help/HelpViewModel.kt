@@ -34,7 +34,8 @@ enum class HelpPhase {
 
 data class HelpUiState(
     val phase: HelpPhase = HelpPhase.SENDING,
-    val locationShared: Boolean = false,
+    /** Konum paylaşıldı mı; `null`: bilinmiyor (ekran göndermeden açıldı), satır gösterilmez. */
+    val locationShared: Boolean? = null,
     val isResolving: Boolean = false,
     val showResolveConfirm: Boolean = false,
     /** "Artık güvendeyim" gönderildi: ekran kapanır. */
@@ -42,11 +43,14 @@ data class HelpUiState(
 )
 
 /**
- * Yardım ekranı (12d, kullanıcı kararı): açılınca yardım isteği bir kez gönderilir (çemberdeyse
- * çembere, konumla); çemberde değilse yalnızca 112. "Artık güvendeyim" isteği kapatır.
+ * Yardım ekranı (12d, kullanıcı kararı): yeni "Yardım lazım" basışında ([send]) yardım isteği bir
+ * kez gönderilir (çemberdeyse çembere, konumla); çemberde değilse yalnızca 112. Açık isteğin
+ * "Yardım ekranı" düğmesiyle açılınca istek tekrar gönderilmez, "iletildi" gösterilir (12.5).
+ * "Artık güvendeyim" isteği kapatır.
  */
 class HelpViewModel(
     private val eventId: String,
+    send: Boolean,
     private val responder: EarthquakeResponder,
     savedState: SavedStateHandle,
 ) : ViewModel() {
@@ -56,7 +60,7 @@ class HelpViewModel(
 
     init {
         // Ekran döndürülünce ya da süreç yeniden oluşunca istek tekrar gönderilmesin.
-        if (savedState.get<Boolean>(SENT_KEY) != true) {
+        if (send && savedState.get<Boolean>(SENT_KEY) != true) {
             savedState[SENT_KEY] = true
             send()
         } else {
@@ -100,6 +104,7 @@ class HelpViewModel(
 
     companion object {
         private const val EVENT_ID_KEY = "eventId"
+        private const val SEND_KEY = "send"
         private const val SENT_KEY = "helpSent"
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
@@ -107,6 +112,7 @@ class HelpViewModel(
                 val savedState = createSavedStateHandle()
                 HelpViewModel(
                     eventId = checkNotNull(savedState.get<String>(EVENT_ID_KEY)) { "Yardım rotasında eventId yok" },
+                    send = savedState.get<Boolean>(SEND_KEY) ?: true,
                     responder = sarsintiApplication().container.earthquakeResponder,
                     savedState = savedState,
                 )

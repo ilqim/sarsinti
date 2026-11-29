@@ -5,7 +5,7 @@
     <!-- Alt navigasyon -->
     <string name="nav_home">Ana Sayfa</string>
     <string name="nav_earthquakes">Depremler</string>
-    <string name="nav_map">Harita</string>
+    <string name="nav_circle">Aile Çemberi</string>
     <string name="nav_kit">Afet Çantam</string>
     <string name="nav_more">Daha Fazla</string>
 
@@ -16,7 +16,6 @@
     <string name="screen_settings">Ayarlar</string>
 
     <string name="more_statistics_desc">Son 24 saatin ve 7 günün grafikleri</string>
-    <string name="more_family_circle_desc">Yakınlarınızla durum paylaşımı</string>
     <string name="more_assembly_areas_desc">En yakın toplanma alanları</string>
     <string name="more_settings_desc">Konumum, bildirimler, hane bilgileri, görünen ad, gizlilik</string>
 
@@ -42,6 +41,8 @@
     <string name="error_afad_response">AFAD sunucusundan beklenmeyen bir yanıt geldi.</string>
 
     <!-- Depremler listesi -->
+    <string name="earthquakes_view_list">Liste</string>
+    <string name="earthquakes_view_map">Harita</string>
     <string name="earthquakes_loading">Depremler yükleniyor…</string>
     <string name="earthquakes_count">%1$d deprem</string>
     <string name="earthquakes_last_updated">Son güncelleme: %1$s</string>

@@ -100,8 +100,10 @@ data class CircleActions(
     val onOpenRating: (eventId: String) -> Unit = {},
     val onDismissRating: () -> Unit = {},
     val onRespond: (eventId: String, QuakeResponse) -> Unit = { _, _ -> },
-    /** "Yardım lazım": Yardım ekranı açılır. */
-    val onOpenHelp: (eventId: String) -> Unit = {},
+    /** Yeni "Yardım lazım": Yardım ekranı açılır ve istek gönderilir. */
+    val onRequestHelp: (eventId: String) -> Unit = {},
+    /** Açık yardım isteğimin "Yardım ekranı" düğmesi: göndermeden açar (12.5). */
+    val onOpenHelpScreen: (eventId: String) -> Unit = {},
     val onCallEmergency: () -> Unit = {},
     val onRequestLocationPermission: () -> Unit = {},
     val onShareCode: (String) -> Unit = {},
@@ -114,7 +116,8 @@ data class CircleActions(
     fun feltFor(eventId: String) = FeltActions(
         onOpenRatingSheet = { onOpenRating(eventId) },
         onSubmitNotFelt = { onRespond(eventId, QuakeResponse.NotFelt) },
-        onRequestHelp = { onOpenHelp(eventId) },
+        onRequestHelp = { onRequestHelp(eventId) },
+        onOpenHelpScreen = { onOpenHelpScreen(eventId) },
         onCallEmergency = onCallEmergency,
         onResolveHelp = { onRespond(eventId, QuakeResponse.Resolved) },
     )
@@ -122,8 +125,8 @@ data class CircleActions(
 
 @Composable
 fun FamilyCircleScreen(
-    onBack: () -> Unit,
-    onOpenHelp: (eventId: String) -> Unit,
+    /** Yardım ekranı; `send`: yeni "Yardım lazım" basışında `true` (12.5). */
+    onOpenHelp: (eventId: String, send: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FamilyCircleViewModel = viewModel(factory = FamilyCircleViewModel.Factory),
 ) {
@@ -143,7 +146,6 @@ fun FamilyCircleScreen(
     FamilyCircleContent(
         uiState = uiState,
         hasLocationPermission = locationGranted,
-        onBack = onBack,
         onMessageShown = viewModel::dismissMessage,
         actions = CircleActions(
             onOpenDialog = viewModel::openDialog,
@@ -153,7 +155,8 @@ fun FamilyCircleScreen(
             onOpenRating = viewModel::openRatingSheet,
             onDismissRating = viewModel::dismissRatingSheet,
             onRespond = viewModel::respond,
-            onOpenHelp = onOpenHelp,
+            onRequestHelp = { eventId -> onOpenHelp(eventId, true) },
+            onOpenHelpScreen = { eventId -> onOpenHelp(eventId, false) },
             onCallEmergency = { context.dialEmergency() },
             onRequestLocationPermission = { permissionLauncher.launch(LOCATION_PERMISSIONS) },
             onShareCode = { code ->
@@ -174,7 +177,6 @@ fun FamilyCircleScreen(
 @Composable
 fun FamilyCircleContent(
     uiState: FamilyCircleUiState,
-    onBack: () -> Unit,
     actions: CircleActions,
     modifier: Modifier = Modifier,
     hasLocationPermission: Boolean = true,
@@ -191,7 +193,8 @@ fun FamilyCircleContent(
 
     Scaffold(
         modifier = modifier,
-        topBar = { SarsintiTopBar(titleRes = R.string.screen_family_circle, onBack = onBack) },
+        // 12.5: alt çubukta kendi sekmesi; sekmenin ilk ekranı olduğu için geri oku yok.
+        topBar = { SarsintiTopBar(titleRes = R.string.screen_family_circle) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         val contentModifier = Modifier
@@ -370,7 +373,7 @@ private fun MyOpenHelpActions(eventId: String, colors: MagnitudeColorPair, actio
         EmergencyCallButton(onClick = actions.onCallEmergency, compact = true, inverted = true)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
-                onClick = { actions.onOpenHelp(eventId) },
+                onClick = { actions.onOpenHelpScreen(eventId) },
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.content),
                 border = BorderStroke(1.dp, colors.content),
                 modifier = Modifier.weight(1f),
@@ -864,7 +867,7 @@ private fun previewState(): FamilyCircleUiState {
 @Composable
 private fun FamilyCirclePreview() {
     SarsintiTheme {
-        FamilyCircleContent(uiState = previewState(), onBack = {}, actions = CircleActions(), hasLocationPermission = false)
+        FamilyCircleContent(uiState = previewState(), actions = CircleActions(), hasLocationPermission = false)
     }
 }
 
@@ -872,6 +875,6 @@ private fun FamilyCirclePreview() {
 @Composable
 private fun FamilyCircleEmptyPreview() {
     SarsintiTheme {
-        FamilyCircleContent(uiState = FamilyCircleUiState(circle = CircleState.NoCircle("me")), onBack = {}, actions = CircleActions())
+        FamilyCircleContent(uiState = FamilyCircleUiState(circle = CircleState.NoCircle("me")), actions = CircleActions())
     }
 }

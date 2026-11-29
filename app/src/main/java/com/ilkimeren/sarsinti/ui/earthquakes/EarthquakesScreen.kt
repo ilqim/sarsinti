@@ -56,6 +56,7 @@ import com.ilkimeren.sarsinti.util.TurkeyTime
 fun EarthquakesScreen(
     onEarthquakeClick: (eventId: String) -> Unit,
     modifier: Modifier = Modifier,
+    viewSwitcher: @Composable () -> Unit = {},
     viewModel: EarthquakesViewModel = viewModel(factory = EarthquakesViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -73,6 +74,7 @@ fun EarthquakesScreen(
             onReset = viewModel::resetFilters,
         ),
         modifier = modifier,
+        viewSwitcher = viewSwitcher,
     )
 }
 
@@ -84,6 +86,8 @@ fun EarthquakesContent(
     onEarthquakeClick: (eventId: String) -> Unit,
     filterActions: FilterActions,
     modifier: Modifier = Modifier,
+    /** "Liste | Harita" seçimi (12.5); başlığın hemen altında. */
+    viewSwitcher: @Composable () -> Unit = {},
 ) {
     // Panelin açık olması yalnızca görünüm durumu; ekran döndürülünce de açık kalır.
     var showFilters by rememberSaveable { mutableStateOf(false) }
@@ -109,6 +113,7 @@ fun EarthquakesContent(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
+            viewSwitcher()
             if (showList) {
                 AppliedFilters(filter = uiState.appliedFilter, modifier = Modifier.padding(bottom = 4.dp))
             }

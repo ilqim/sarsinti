@@ -57,7 +57,10 @@ data class FeltActions(
     val onDismissRatingSheet: () -> Unit = {},
     val onSubmitFelt: (intensity: Int) -> Unit = {},
     val onSubmitNotFelt: () -> Unit = {},
+    /** Yeni "Yardım lazım" basışı: Yardım ekranı açılır ve istek gönderilir. */
     val onRequestHelp: () -> Unit = {},
+    /** Açık yardım isteğinin "Yardım ekranı" düğmesi: istek yeniden gönderilmez (12.5). */
+    val onOpenHelpScreen: () -> Unit = {},
     val onCallEmergency: () -> Unit = {},
     /** "Artık güvendeyim" (12d). */
     val onResolveHelp: () -> Unit = {},
@@ -167,7 +170,7 @@ fun OpenHelpAnswer(actions: FeltActions) {
         )
         EmergencyCallButton(onClick = actions.onCallEmergency, compact = true)
         Row {
-            TextButton(onClick = actions.onRequestHelp) { Text(stringResource(R.string.help_open_screen)) }
+            TextButton(onClick = actions.onOpenHelpScreen) { Text(stringResource(R.string.help_open_screen)) }
             TextButton(onClick = { confirm = true }) { Text(stringResource(R.string.help_resolve)) }
         }
     }

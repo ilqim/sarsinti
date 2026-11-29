@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -54,6 +55,7 @@ import com.ilkimeren.sarsinti.util.TurkeyTime
 fun MapScreen(
     onOpenEarthquake: (eventId: String) -> Unit,
     modifier: Modifier = Modifier,
+    viewSwitcher: @Composable () -> Unit = {},
     viewModel: MapViewModel = viewModel(factory = MapViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -68,6 +70,7 @@ fun MapScreen(
         onOpenEarthquake = onOpenEarthquake,
         onAssemblyToggle = viewModel::setAssemblyAreasVisible,
         modifier = modifier,
+        viewSwitcher = viewSwitcher,
     )
 }
 
@@ -81,69 +84,82 @@ fun MapContent(
     onOpenEarthquake: (eventId: String) -> Unit,
     modifier: Modifier = Modifier,
     onAssemblyToggle: (Boolean) -> Unit = {},
+    /** "Liste | Harita" seçimi (12.5); başlığın hemen altında, haritanın üstünde. */
+    viewSwitcher: @Composable () -> Unit = {},
 ) {
     // Bilgi kartı açıkken geri tuşu önce kartı kapatır.
     BackHandler(enabled = uiState.selected != null) { onSelectEarthquake(null) }
 
     Scaffold(
         modifier = modifier,
-        topBar = { SarsintiTopBar(titleRes = R.string.nav_map) },
+        // 12.5: harita Depremler sekmesinin içinde; başlık sekmeyle aynı.
+        topBar = { SarsintiTopBar(titleRes = R.string.nav_earthquakes) },
     ) { innerPadding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            EarthquakeMap(
-                earthquakes = uiState.earthquakes,
-                selectedEventId = uiState.selected?.eventId,
-                initialCamera = initialCamera,
-                onCameraChanged = onCameraChanged,
-                onEarthquakeTap = { earthquake -> onSelectEarthquake(earthquake?.eventId) },
-                homeLocation = uiState.homeLocation,
-                assemblyAreas = uiState.assemblyAreas,
-                modifier = Modifier.fillMaxSize(),
-            )
-
-            Column(
+            viewSwitcher()
+            // osmdroid'in MapView'ı kendi sınırlarının dışına da çizer; kırpılmazsa üstteki
+            // "Liste | Harita" satırını örter (12.5 cihaz denemesi).
+            Box(
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .padding(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                    .weight(1f)
+                    .clipToBounds(),
             ) {
-                TimeRangeSelector(selected = uiState.timeRange, onSelect = onTimeRangeChange)
-                MapLabel(
-                    text = stringResource(
-                        R.string.map_count,
-                        uiState.earthquakes.size,
-                        formatMagnitude(EarthquakeSyncPolicy.MIN_MAGNITUDE),
-                    ),
+                EarthquakeMap(
+                    earthquakes = uiState.earthquakes,
+                    selectedEventId = uiState.selected?.eventId,
+                    initialCamera = initialCamera,
+                    onCameraChanged = onCameraChanged,
+                    onEarthquakeTap = { earthquake -> onSelectEarthquake(earthquake?.eventId) },
+                    homeLocation = uiState.homeLocation,
+                    assemblyAreas = uiState.assemblyAreas,
+                    modifier = Modifier.fillMaxSize(),
                 )
-                AssemblyToggle(checked = uiState.showAssemblyAreas, onToggle = onAssemblyToggle)
-            }
 
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                uiState.selected?.let { earthquake ->
-                    EarthquakeInfoCard(
-                        earthquake = earthquake,
-                        nowMillis = uiState.nowMillis,
-                        onClose = { onSelectEarthquake(null) },
-                        onOpen = { onOpenEarthquake(earthquake.eventId) },
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    TimeRangeSelector(selected = uiState.timeRange, onSelect = onTimeRangeChange)
+                    MapLabel(
+                        text = stringResource(
+                            R.string.map_count,
+                            uiState.earthquakes.size,
+                            formatMagnitude(EarthquakeSyncPolicy.MIN_MAGNITUDE),
+                        ),
+                    )
+                    AssemblyToggle(checked = uiState.showAssemblyAreas, onToggle = onAssemblyToggle)
+                }
+
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    uiState.selected?.let { earthquake ->
+                        EarthquakeInfoCard(
+                            earthquake = earthquake,
+                            nowMillis = uiState.nowMillis,
+                            onClose = { onSelectEarthquake(null) },
+                            onOpen = { onOpenEarthquake(earthquake.eventId) },
+                        )
+                    }
+                    // OSM atfı zorunludur ve her zaman görünür kalır.
+                    MapLabel(
+                        text = stringResource(R.string.map_attribution),
+                        modifier = Modifier.align(Alignment.End),
                     )
                 }
-                // OSM atfı zorunludur ve her zaman görünür kalır.
-                MapLabel(
-                    text = stringResource(R.string.map_attribution),
-                    modifier = Modifier.align(Alignment.End),
-                )
             }
         }
     }
