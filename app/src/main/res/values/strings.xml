@@ -397,7 +397,7 @@
     <string name="privacy_circle_title">Aile Çemberi</string>
     <string name="privacy_circle_text">Bir çembere katıldığınızda görünen adınız ve bir depreme verdiğiniz yanıt ("Güvendeyim" ve puanınız, "Yardım lazım" ya da "Hissetmedim"), yanıt verdiğiniz depremin adı, yanıt anındaki konumunuz ve saat yalnızca o çemberin üyelerine görünür. Konumunuz yalnızca uygulama açıkken yanıt verdiğinizde ve konum izni varsa, bir kez alınır. Telefon numarası istenmez ve saklanmaz.</string>
     <string name="privacy_services_title">Kullanılan servisler</string>
-    <string name="privacy_services_text">Deprem verileri AFAD\'dan, harita OpenStreetMap\'ten alınır. Hesap, sunucu verileri ve bildirimler için Google Firebase\'in ücretsiz planı kullanılır; veriler Avrupa\'daki sunucularda tutulur.</string>
+    <string name="privacy_services_text">Deprem verileri AFAD\'dan, harita OpenStreetMap\'ten alınır. Toplanma alanları uygulamanın içinde gelir ve OpenStreetMap\'in Overpass servisinden güncellenir; bu sorguda yalnızca arama merkezinin (Konumum ya da o anki konumunuz) koordinatı gönderilir, hesabınızla ilişkilendirilmez. Hesap, sunucu verileri ve bildirimler için Google Firebase\'in ücretsiz planı kullanılır; veriler Avrupa\'daki sunucularda tutulur.</string>
     <string name="privacy_delete_title">Verilerin silinmesi</string>
     <string name="privacy_delete_text">Uygulamayı kaldırdığınızda ya da uygulama verilerini sildiğinizde cihazdaki tüm bilgiler silinir ve anonim hesabınızla bağlantınız kopar. Sunucudaki kayıtlarınızın silinmesini isterseniz geliştiriciyle iletişime geçebilirsiniz.</string>
     <string name="dev_firebase_status">Firebase uid: %1$s · FCM token: %2$s</string>
@@ -539,4 +539,33 @@
     <string name="circle_cannot_respond">Bu deprem size uzak ya da 24 saatten eski olduğu için yanıt veremezsiniz.</string>
     <string name="circle_earlier_title">Önceki depremler (son 24 saat): %1$d</string>
     <string name="home_circle_latest">%1$s · Yanıt veren: %2$d / %3$d kişi</string>
+
+    <!-- 15: Toplanma Alanları -->
+    <string name="assembly_source_home">Konumum</string>
+    <string name="assembly_source_current">Şu anki konumum</string>
+    <string name="assembly_origin_home">Arama merkezi: %1$s</string>
+    <string name="assembly_origin_current">Arama merkezi: şu anki konumunuz</string>
+    <string name="assembly_loading">Toplanma alanları aranıyor…</string>
+    <string name="assembly_found_count">%1$d km içinde %2$d alan, en yakını üstte</string>
+    <string name="assembly_found_expanded">%1$d km içinde alan bulunamadı; %2$d km içindekiler gösteriliyor.</string>
+    <string name="assembly_unnamed">Adı girilmemiş toplanma alanı</string>
+    <string name="assembly_distance_km">%1$s km</string>
+    <string name="assembly_distance_m">%1$d m</string>
+    <string name="assembly_directions">Yol tarifi</string>
+    <string name="assembly_directions_desc">%1$s için yol tarifi</string>
+    <string name="assembly_empty">%1$d km içinde kayıtlı toplanma alanı bulunamadı. OpenStreetMap\'te Türkiye\'deki resmî toplanma alanlarının yalnızca küçük bir kısmı kayıtlıdır; resmî toplanma alanınızı e-Devlet\'ten öğrenebilirsiniz.</string>
+    <string name="assembly_no_home">Konumunuz henüz belirlenmedi. Konumunuzu belirleyebilir ya da şu anki konumunuzu kullanabilirsiniz.</string>
+    <string name="assembly_set_home">Konumumu belirle</string>
+    <string name="assembly_use_current">Şu anki konumumu kullan</string>
+    <string name="assembly_permission">Şu anki konumunuzun yakınındaki alanları bulmak için konum izni gerekir. Konumunuz yalnızca bu arama için kullanılır, kaydedilmez.</string>
+    <string name="assembly_permission_action">Konum izni ver</string>
+    <string name="assembly_location_off">Cihazınızın konum servisi kapalı.</string>
+    <string name="assembly_location_on_action">Konumu aç</string>
+    <string name="assembly_location_unavailable">Konumunuz alınamadı. Açık bir alanda tekrar deneyebilirsiniz.</string>
+    <string name="assembly_edevlet">e-Devlet\'te sorgula</string>
+    <string name="assembly_source_note">Veriler OpenStreetMap gönüllülerinden gelir ve uygulamanın içinde bulunur; internet yokken de çalışır. Türkiye\'deki resmî toplanma alanlarının yalnızca küçük bir kısmı kayıtlı olduğundan listede sizin alanınız olmayabilir. Resmî toplanma alanınızı e-Devlet\'ten öğrenebilirsiniz.</string>
+    <string name="map_assembly_toggle">Toplanma alanları</string>
+    <string name="home_assembly_title">En yakın toplanma alanı</string>
+    <string name="home_assembly_distance">Konumunuza %1$s</string>
+    <string name="home_assembly_prompt">Konumunuzun yakınındaki toplanma alanlarını görmek için dokununuz.</string>
 </resources>

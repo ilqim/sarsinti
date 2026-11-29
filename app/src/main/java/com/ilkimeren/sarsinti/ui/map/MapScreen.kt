@@ -1,6 +1,7 @@
 package com.ilkimeren.sarsinti.ui.map
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,10 +9,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -61,6 +66,7 @@ fun MapScreen(
         onTimeRangeChange = viewModel::setTimeRange,
         onSelectEarthquake = viewModel::selectEarthquake,
         onOpenEarthquake = onOpenEarthquake,
+        onAssemblyToggle = viewModel::setAssemblyAreasVisible,
         modifier = modifier,
     )
 }
@@ -74,6 +80,7 @@ fun MapContent(
     onSelectEarthquake: (eventId: String?) -> Unit,
     onOpenEarthquake: (eventId: String) -> Unit,
     modifier: Modifier = Modifier,
+    onAssemblyToggle: (Boolean) -> Unit = {},
 ) {
     // Bilgi kartı açıkken geri tuşu önce kartı kapatır.
     BackHandler(enabled = uiState.selected != null) { onSelectEarthquake(null) }
@@ -94,6 +101,7 @@ fun MapContent(
                 onCameraChanged = onCameraChanged,
                 onEarthquakeTap = { earthquake -> onSelectEarthquake(earthquake?.eventId) },
                 homeLocation = uiState.homeLocation,
+                assemblyAreas = uiState.assemblyAreas,
                 modifier = Modifier.fillMaxSize(),
             )
 
@@ -113,6 +121,7 @@ fun MapContent(
                         formatMagnitude(EarthquakeSyncPolicy.MIN_MAGNITUDE),
                     ),
                 )
+                AssemblyToggle(checked = uiState.showAssemblyAreas, onToggle = onAssemblyToggle)
             }
 
             Column(
@@ -164,6 +173,25 @@ private fun TimeRangeSelector(
             }
         }
     }
+}
+
+/** Toplanma alanı katmanı düğmesi; renkli kare aynı zamanda haritadaki işaretin açıklamasıdır. */
+@Composable
+private fun AssemblyToggle(checked: Boolean, onToggle: (Boolean) -> Unit) {
+    FilterChip(
+        selected = checked,
+        onClick = { onToggle(!checked) },
+        label = { Text(stringResource(R.string.map_assembly_toggle)) },
+        leadingIcon = {
+            Box(
+                Modifier
+                    .size(12.dp)
+                    .background(AssemblyAreaColor, RoundedCornerShape(2.dp)),
+            )
+        },
+        colors = FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = FilterChipDefaults.filterChipElevation(elevation = 2.dp),
+    )
 }
 
 /** Haritanın üstünde okunaklı küçük yazı (deprem sayısı, OSM atfı). */

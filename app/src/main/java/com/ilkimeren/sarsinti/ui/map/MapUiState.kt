@@ -1,5 +1,6 @@
 package com.ilkimeren.sarsinti.ui.map
 
+import com.ilkimeren.sarsinti.data.model.AssemblyArea
 import com.ilkimeren.sarsinti.data.model.Earthquake
 import com.ilkimeren.sarsinti.data.model.HomeLocation
 import com.ilkimeren.sarsinti.data.model.TimeRange
@@ -15,4 +16,8 @@ data class MapUiState(
     val nowMillis: Long = 0L,
     /** Konumum; haritada elmas işaretle gösterilir. */
     val homeLocation: HomeLocation? = null,
+    /** Toplanma alanı katmanı açık mı (15); varsayılan kapalı. */
+    val showAssemblyAreas: Boolean = false,
+    /** Tüm toplanma alanları (uygulamayla gelen + önbellek); katman kapalıyken boş. */
+    val assemblyAreas: List<AssemblyArea> = emptyList(),
 )

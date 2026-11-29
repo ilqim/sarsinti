@@ -7,22 +7,26 @@ import com.ilkimeren.sarsinti.data.firebase.FirestoreCircleSource
 import com.ilkimeren.sarsinti.data.firebase.FirestoreFeltReportSource
 import com.ilkimeren.sarsinti.data.firebase.FirestoreUserSource
 import com.ilkimeren.sarsinti.data.firebase.MessagingTokenSource
+import com.ilkimeren.sarsinti.data.local.AssemblyAreaAssets
 import com.ilkimeren.sarsinti.data.local.ProvinceAssets
 import com.ilkimeren.sarsinti.data.local.SarsintiDatabase
 import com.ilkimeren.sarsinti.data.local.SyncPreferences
 import com.ilkimeren.sarsinti.data.location.DeviceLocationSource
 import com.ilkimeren.sarsinti.data.remote.AfadApi
 import com.ilkimeren.sarsinti.data.remote.AfadJson
+import com.ilkimeren.sarsinti.data.remote.OverpassApi
 import com.ilkimeren.sarsinti.data.repository.AccountRepository
-import com.ilkimeren.sarsinti.data.repository.DefaultEarthquakeRepository
+import com.ilkimeren.sarsinti.data.repository.AssemblyAreaRepository
+import com.ilkimeren.sarsinti.data.repository.CircleRepository
 import com.ilkimeren.sarsinti.data.repository.DataStoreSettingsRepository
+import com.ilkimeren.sarsinti.data.repository.DefaultAssemblyAreaRepository
+import com.ilkimeren.sarsinti.data.repository.DefaultEarthquakeRepository
 import com.ilkimeren.sarsinti.data.repository.DefaultLocationRepository
 import com.ilkimeren.sarsinti.data.repository.EarthquakeRepository
-import com.ilkimeren.sarsinti.data.repository.CircleRepository
 import com.ilkimeren.sarsinti.data.repository.EarthquakeResponder
 import com.ilkimeren.sarsinti.data.repository.FeltReportRepository
-import com.ilkimeren.sarsinti.data.repository.FirebaseCircleRepository
 import com.ilkimeren.sarsinti.data.repository.FirebaseAccountRepository
+import com.ilkimeren.sarsinti.data.repository.FirebaseCircleRepository
 import com.ilkimeren.sarsinti.data.repository.FirebaseFeltReportRepository
 import com.ilkimeren.sarsinti.data.repository.KitRepository
 import com.ilkimeren.sarsinti.data.repository.LocationRepository
@@ -63,6 +67,7 @@ interface AppContainer {
     val accountRepository: AccountRepository
     val feltReportRepository: FeltReportRepository
     val circleRepository: CircleRepository
+    val assemblyAreaRepository: AssemblyAreaRepository
     val earthquakeResponder: EarthquakeResponder
     val earthquakeRepository: EarthquakeRepository
     val settingsRepository: SettingsRepository
@@ -84,7 +89,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
 
     private val database: SarsintiDatabase by lazy { SarsintiDatabase.create(appContext) }
 
-    /** Tüm uzak servisler (AFAD, ileride Overpass ve Worker) aynı istemciyi paylaşır. */
+    /** Tüm uzak servisler (AFAD, Overpass) aynı istemciyi paylaşır. */
     private val okHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
@@ -112,6 +117,39 @@ class DefaultAppContainer(context: Context) : AppContainer {
             .addConverterFactory(AfadJson.asConverterFactory("application/json".toMediaType()))
             .build()
             .create(AfadApi::class.java)
+    }
+
+    /**
+     * Overpass (15b): ana sunucu yalnızca User-Agent'ı olan ama tarayıcıya benzemeyen isteklere 406
+     * döndürüyor; geniş bir Accept ve Referer de gönderilir.
+     */
+    private val overpassClient: OkHttpClient by lazy {
+        okHttpClient.newBuilder()
+            .addInterceptor { chain ->
+                chain.proceed(
+                    chain.request().newBuilder()
+                        .header("Accept", "*/*")
+                        .header("Referer", AppInfo.WEBSITE)
+                        .build(),
+                )
+            }
+            .build()
+    }
+
+    private fun overpassApi(baseUrl: String): OverpassApi =
+        Retrofit.Builder()
+            .baseUrl(baseUrl)
+            .client(overpassClient)
+            .addConverterFactory(AfadJson.asConverterFactory("application/json".toMediaType()))
+            .build()
+            .create(OverpassApi::class.java)
+
+    override val assemblyAreaRepository: AssemblyAreaRepository by lazy {
+        DefaultAssemblyAreaRepository(
+            apis = listOf(overpassApi(OverpassApi.BASE_URL), overpassApi(OverpassApi.FALLBACK_BASE_URL)),
+            dao = database.assemblyAreaDao(),
+            assets = AssemblyAreaAssets(appContext),
+        )
     }
 
     override val settingsRepository: SettingsRepository by lazy { DataStoreSettingsRepository(appContext) }

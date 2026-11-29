@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
@@ -22,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -36,26 +38,33 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ilkimeren.sarsinti.R
 import com.ilkimeren.sarsinti.data.kit.KitTemplate
-import com.ilkimeren.sarsinti.data.model.CircleStatus
 import com.ilkimeren.sarsinti.data.model.CircleBoard
+import com.ilkimeren.sarsinti.data.model.CircleStatus
 import com.ilkimeren.sarsinti.data.model.ExpiryStatus
 import com.ilkimeren.sarsinti.data.model.KitProgress
+import com.ilkimeren.sarsinti.data.model.NearbyAssemblyArea
+import com.ilkimeren.sarsinti.data.repository.AssemblyAreaRepository
 import com.ilkimeren.sarsinti.data.repository.CircleRepository
 import com.ilkimeren.sarsinti.data.repository.CircleState
 import com.ilkimeren.sarsinti.data.repository.KitRepository
 import com.ilkimeren.sarsinti.data.repository.SettingsRepository
+import com.ilkimeren.sarsinti.ui.assembly.distanceText
+import com.ilkimeren.sarsinti.ui.assembly.openAssemblyDirections
+import com.ilkimeren.sarsinti.ui.circle.statusColors
 import com.ilkimeren.sarsinti.ui.components.MagnitudeLegend
 import com.ilkimeren.sarsinti.ui.components.SarsintiTopBar
-import com.ilkimeren.sarsinti.ui.circle.statusColors
 import com.ilkimeren.sarsinti.ui.kit.expiryColors
 import com.ilkimeren.sarsinti.ui.sarsintiApplication
 import com.ilkimeren.sarsinti.ui.theme.SarsintiTheme
+import com.ilkimeren.sarsinti.util.AssemblyAreaPolicy
 import com.ilkimeren.sarsinti.util.CircleBoardBuilder
 import com.ilkimeren.sarsinti.util.KitChecklistBuilder
 import com.ilkimeren.sarsinti.util.TurkeyTime
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 /** Ana Sayfa'daki çanta kartının durumu (09). `null` alanlar: hane bilgileri girilmedi. */
@@ -68,16 +77,28 @@ data class HomeUiState(
     val circleKnown: Boolean = false,
     /** Deprem panosu (12d); çemberde değilse `null`. */
     val circleBoard: CircleBoard? = null,
+    /** Konumum'a en yakın toplanma alanı (15), cihazdaki veriden; 10 km içinde yoksa `null`. */
+    val nearestAssembly: NearbyAssemblyArea? = null,
 )
 
 class HomeViewModel(
     kitRepository: KitRepository,
     settingsRepository: SettingsRepository,
     circleRepository: CircleRepository,
+    assemblyRepository: AssemblyAreaRepository,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
-    val uiState: StateFlow<HomeUiState> = combine(
+    /** İnternete çıkmadan: cihazdaki alanlardan Konumum'a en yakını (3 km, yoksa 10 km). */
+    private val nearestAssembly = combine(
+        settingsRepository.settings.map { it.homeLocation }.distinctUntilChanged(),
+        assemblyRepository.allAreas,
+    ) { home, areas ->
+        home ?: return@combine null
+        AssemblyAreaPolicy.search(areas, home.latitude, home.longitude).areas.firstOrNull()
+    }
+
+    private val baseState: StateFlow<HomeUiState> = combine(
         settingsRepository.settings,
         kitRepository.itemStates,
         kitRepository.customItems,
@@ -106,11 +127,20 @@ class HomeViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
+    val uiState: StateFlow<HomeUiState> = combine(baseState, nearestAssembly) { state, nearest ->
+        state.copy(nearestAssembly = nearest)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = sarsintiApplication().container
-                HomeViewModel(container.kitRepository, container.settingsRepository, container.circleRepository)
+                HomeViewModel(
+                    container.kitRepository,
+                    container.settingsRepository,
+                    container.circleRepository,
+                    container.assemblyAreaRepository,
+                )
             }
         }
     }
@@ -124,11 +154,22 @@ class HomeViewModel(
 fun HomeScreen(
     onOpenKit: () -> Unit,
     onOpenCircle: () -> Unit,
+    onOpenAssemblyAreas: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeContent(uiState = uiState, onOpenKit = onOpenKit, onOpenCircle = onOpenCircle, modifier = modifier)
+    val context = LocalContext.current
+    HomeContent(
+        uiState = uiState,
+        onOpenKit = onOpenKit,
+        onOpenCircle = onOpenCircle,
+        onOpenAssemblyAreas = onOpenAssemblyAreas,
+        onAssemblyDirections = { nearby, label ->
+            context.openAssemblyDirections(nearby.area.latitude, nearby.area.longitude, label)
+        },
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -137,6 +178,8 @@ fun HomeContent(
     onOpenKit: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenCircle: () -> Unit = {},
+    onOpenAssemblyAreas: () -> Unit = {},
+    onAssemblyDirections: (NearbyAssemblyArea, String) -> Unit = { _, _ -> },
 ) {
     Scaffold(
         modifier = modifier,
@@ -151,8 +194,55 @@ fun HomeContent(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (uiState.circleKnown) CircleCard(uiState.circleBoard, onOpenCircle)
+            if (uiState.isLoaded) AssemblyCard(uiState.nearestAssembly, onOpenAssemblyAreas, onAssemblyDirections)
             if (uiState.isLoaded) KitCard(uiState, onOpenKit)
             MagnitudeLegend()
+        }
+    }
+}
+
+/**
+ * En yakın toplanma alanı kısayolu (15): önbellekte varsa adı, uzaklığı ve tek dokunuşla yol tarifi;
+ * yoksa ekrana yönlendiren kısa bir davet. Karta dokunmak listeyi açar.
+ */
+@Composable
+private fun AssemblyCard(
+    nearest: NearbyAssemblyArea?,
+    onOpen: () -> Unit,
+    onDirections: (NearbyAssemblyArea, String) -> Unit,
+) {
+    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(if (nearest != null) R.string.home_assembly_title else R.string.screen_assembly_areas),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+            }
+            if (nearest == null) {
+                Text(
+                    stringResource(R.string.home_assembly_prompt),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                val label = nearest.area.name ?: stringResource(R.string.assembly_unnamed)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                        Text(
+                            stringResource(R.string.home_assembly_distance, distanceText(nearest.distanceKm)),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    FilledTonalButton(onClick = { onDirections(nearest, label) }) {
+                        Text(stringResource(R.string.assembly_directions))
+                    }
+                }
+            }
         }
     }
 }

@@ -56,6 +56,10 @@ fun SarsintiNavHost(
                     navController.navigateToTab(TopLevelDestination.MORE)
                     navController.navigate(FamilyCircleRoute)
                 },
+                onOpenAssemblyAreas = {
+                    navController.navigateToTab(TopLevelDestination.MORE)
+                    navController.navigate(AssemblyAreasRoute)
+                },
             )
         }
         composable<KitRoute> { KitScreen() }
@@ -81,7 +85,12 @@ fun SarsintiNavHost(
             }
             composable<StatisticsRoute> { StatisticsScreen(onBack = navigateUp) }
             composable<FamilyCircleRoute> { FamilyCircleScreen(onBack = navigateUp, onOpenHelp = openHelp) }
-            composable<AssemblyAreasRoute> { AssemblyAreasScreen(onBack = navigateUp) }
+            composable<AssemblyAreasRoute> {
+                AssemblyAreasScreen(
+                    onBack = navigateUp,
+                    onSetHome = { navController.navigate(HomeLocationRoute) },
+                )
+            }
             composable<SettingsRoute> {
                 SettingsScreen(
                     onBack = navigateUp,

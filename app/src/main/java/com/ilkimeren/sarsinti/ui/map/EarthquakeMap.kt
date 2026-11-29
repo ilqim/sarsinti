@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -17,6 +18,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.ilkimeren.sarsinti.data.model.AssemblyArea
 import com.ilkimeren.sarsinti.data.model.Earthquake
 import com.ilkimeren.sarsinti.data.model.HomeLocation
 import com.ilkimeren.sarsinti.ui.theme.SarsintiTheme
@@ -58,6 +60,7 @@ fun EarthquakeMap(
     onCameraChanged: ((MapCamera) -> Unit)? = null,
     onEarthquakeTap: ((Earthquake?) -> Unit)? = null,
     homeLocation: HomeLocation? = null,
+    assemblyAreas: List<AssemblyArea> = emptyList(),
 ) {
     // Android Studio önizlemesinde osmdroid çalışmaz; yerine düz bir alan çizilir.
     if (LocalInspectionMode.current) {
@@ -85,6 +88,16 @@ fun EarthquakeMap(
     DisposableEffect(mapView, overlay) {
         mapView.overlays.add(overlay)
         onDispose { mapView.overlays.remove(overlay) }
+    }
+
+    // Toplanma alanları (15) depremlerin üstünde, Konumum'un altında çizilir.
+    val assemblyFill = AssemblyAreaColor.toArgb()
+    val assemblyOverlay = remember(assemblyFill, outlineColor, density) {
+        AssemblyAreaOverlay(density = density, fillColor = assemblyFill, outlineColor = outlineColor)
+    }
+    DisposableEffect(mapView, assemblyOverlay) {
+        mapView.overlays.add(assemblyOverlay)
+        onDispose { mapView.overlays.remove(assemblyOverlay) }
     }
 
     // Konumum işareti depremlerin üstünde çizilir.
@@ -118,6 +131,7 @@ fun EarthquakeMap(
         modifier = modifier,
         update = { view ->
             overlay.setData(earthquakes, selectedEventId)
+            assemblyOverlay.setAreas(assemblyAreas)
             homeOverlay.setHome(homeLocation?.latitude, homeLocation?.longitude)
             view.invalidate()
         },
@@ -159,6 +173,9 @@ private fun rememberMapView(initialCamera: MapCamera, interactive: Boolean): Map
     }
     return mapView
 }
+
+/** Toplanma alanı işareti: deprem renklerinden (yeşil-sarı-turuncu-kırmızı) ayrışan camgöbeği. */
+val AssemblyAreaColor = Color(0xFF00838F)
 
 private const val MIN_ZOOM = 4.0
 private const val MAX_ZOOM = 18.0

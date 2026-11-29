@@ -5,8 +5,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.ilkimeren.sarsinti.data.model.AssemblyArea
 import com.ilkimeren.sarsinti.data.model.EarthquakeFilter
 import com.ilkimeren.sarsinti.data.model.TimeRange
+import com.ilkimeren.sarsinti.data.repository.AssemblyAreaRepository
 import com.ilkimeren.sarsinti.data.repository.EarthquakeRepository
 import com.ilkimeren.sarsinti.data.repository.SettingsRepository
 import com.ilkimeren.sarsinti.ui.sarsintiApplication
@@ -21,6 +23,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -29,6 +32,7 @@ import kotlinx.coroutines.launch
 class MapViewModel(
     private val repository: EarthquakeRepository,
     settingsRepository: SettingsRepository,
+    private val assemblyRepository: AssemblyAreaRepository,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
@@ -51,7 +55,12 @@ class MapViewModel(
 
     private val homeLocation = settingsRepository.settings.map { it.homeLocation }.distinctUntilChanged()
 
-    val uiState: StateFlow<MapUiState> = combine(
+    private val showAssemblyAreas = MutableStateFlow(false)
+    private val assemblyAreas = showAssemblyAreas.flatMapLatest { visible ->
+        if (visible) assemblyRepository.allAreas else flowOf(emptyList<AssemblyArea>())
+    }
+
+    private val earthquakeState = combine(
         timeRange,
         earthquakes,
         selectedEventId,
@@ -66,6 +75,14 @@ class MapViewModel(
             nowMillis = now,
             homeLocation = home,
         )
+    }
+
+    val uiState: StateFlow<MapUiState> = combine(
+        earthquakeState,
+        showAssemblyAreas,
+        assemblyAreas,
+    ) { state, visible, areas ->
+        state.copy(showAssemblyAreas = visible, assemblyAreas = areas)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -98,6 +115,19 @@ class MapViewModel(
         }
     }
 
+    /**
+     * Toplanma alanı katmanı (15). Uygulamayla gelen alanlar hemen çizilir; açılınca Konumum çevresi
+     * arka planda Overpass'tan tazelenir (7 günde bir; hata olursa sessizce geçilir).
+     */
+    fun setAssemblyAreasVisible(visible: Boolean) {
+        showAssemblyAreas.value = visible
+        if (!visible) return
+        viewModelScope.launch {
+            val home = homeLocation.first() ?: return@launch
+            assemblyRepository.refreshAround(home.latitude, home.longitude)
+        }
+    }
+
     fun setTimeRange(range: TimeRange) {
         timeRange.value = range
     }
@@ -118,7 +148,11 @@ class MapViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = sarsintiApplication().container
-                MapViewModel(container.earthquakeRepository, container.settingsRepository)
+                MapViewModel(
+                    container.earthquakeRepository,
+                    container.settingsRepository,
+                    container.assemblyAreaRepository,
+                )
             }
         }
     }
