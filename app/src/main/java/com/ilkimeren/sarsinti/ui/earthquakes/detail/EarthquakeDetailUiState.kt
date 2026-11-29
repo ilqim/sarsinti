@@ -1,5 +1,6 @@
 package com.ilkimeren.sarsinti.ui.earthquakes.detail
 
+import com.ilkimeren.sarsinti.data.model.CircleStatus
 import com.ilkimeren.sarsinti.data.model.Earthquake
 import com.ilkimeren.sarsinti.data.model.FeltEligibility
 import com.ilkimeren.sarsinti.data.model.FeltReport
@@ -39,6 +40,17 @@ data class FeltUiState(
     val message: FeltMessage? = null,
     /** 1–5 puan paneli açık mı (yalnızca yanıt verilebiliyorsa gösterilir). */
     val showRatingSheet: Boolean = false,
+    /** Aile Çemberi'ndeki bu depreme yanıtım (12c/12d); çemberde değilse ya da yanıt yoksa `null`. */
+    val myCircleStatus: CircleStatus? = null,
 )
 
-enum class FeltMessage { SENT, QUEUED, FAILED, NO_HOME, DEMO_FAILED }
+enum class FeltMessage {
+    SENT,
+
+    /** Yanıt kaydedildi ve Aile Çemberi'ne de yazıldı. */
+    SENT_WITH_CIRCLE,
+    QUEUED,
+    FAILED,
+    NO_HOME,
+    DEMO_FAILED,
+}

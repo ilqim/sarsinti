@@ -52,9 +52,12 @@ class MainActivity : ComponentActivity() {
         if (this == null) return null
         getStringExtra(EXTRA_EVENT_ID)?.let { eventId ->
             val openFelt = getBooleanExtra(EXTRA_OPEN_FELT, false)
+            val requestHelp = getBooleanExtra(EXTRA_REQUEST_HELP, false)
             // Bildirim düğmeleri bildirimi kendiliğinden kapatmaz.
-            if (openFelt) NotificationManagerCompat.from(this@MainActivity).cancel(EarthquakeNotifier.notificationId(eventId))
-            return DeepLink.Earthquake(eventId, openFelt)
+            if (openFelt || requestHelp) {
+                NotificationManagerCompat.from(this@MainActivity).cancel(EarthquakeNotifier.notificationId(eventId))
+            }
+            return if (requestHelp) DeepLink.Help(eventId) else DeepLink.Earthquake(eventId, openFelt)
         }
         return if (getBooleanExtra(EXTRA_OPEN_KIT, false)) DeepLink.Kit else null
     }
@@ -63,8 +66,11 @@ class MainActivity : ComponentActivity() {
         /** Bildirimden açılan depremin AFAD kimliği. */
         const val EXTRA_EVENT_ID = "com.ilkimeren.sarsinti.EVENT_ID"
 
-        /** Bildirimdeki [Hissettim]: detayda puan paneli açılır (11). */
+        /** Bildirimdeki [Güvendeyim]: detayda puan paneli açılır (11, 12c). */
         const val EXTRA_OPEN_FELT = "com.ilkimeren.sarsinti.OPEN_FELT"
+
+        /** Bildirimdeki [Yardım lazım] (12c). */
+        const val EXTRA_REQUEST_HELP = "com.ilkimeren.sarsinti.REQUEST_HELP"
 
         /** Çanta hatırlatmasından açılış: Afet Çantam sekmesi (09). */
         const val EXTRA_OPEN_KIT = "com.ilkimeren.sarsinti.OPEN_KIT"

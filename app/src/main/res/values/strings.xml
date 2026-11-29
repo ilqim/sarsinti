@@ -395,7 +395,7 @@
     <string name="privacy_felt_title">"Hissettiniz mi?" yanıtları</string>
     <string name="privacy_felt_text">Bir depremi hissedip hissetmediğinize ilişkin yanıtınız, puanınız ve Konumum\'daki il ile ilçe bilgisi kaydedilir. Tam konumunuz gönderilmez. Yanıtlar, depremin ilçelere göre ne kadar hissedildiğini göstermek için diğer kullanıcılara özet olarak gösterilir; adınız gösterilmez.</string>
     <string name="privacy_circle_title">Aile Çemberi</string>
-    <string name="privacy_circle_text">Bir çembere katıldığınızda görünen adınız ve paylaştığınız durum ("Güvendeyim" ya da "Yardım lazım"), durumu paylaştığınız andaki konumunuz ve saat yalnızca o çemberin üyelerine görünür. Konumunuz yalnızca durum düğmesine bastığınızda, bir kez alınır.</string>
+    <string name="privacy_circle_text">Bir çembere katıldığınızda görünen adınız ve bir depreme verdiğiniz yanıt ("Güvendeyim" ve puanınız, "Yardım lazım" ya da "Hissetmedim"), yanıt verdiğiniz depremin adı, yanıt anındaki konumunuz ve saat yalnızca o çemberin üyelerine görünür. Konumunuz yalnızca uygulama açıkken yanıt verdiğinizde ve konum izni varsa, bir kez alınır. Telefon numarası istenmez ve saklanmaz.</string>
     <string name="privacy_services_title">Kullanılan servisler</string>
     <string name="privacy_services_text">Deprem verileri AFAD\'dan, harita OpenStreetMap\'ten alınır. Hesap, sunucu verileri ve bildirimler için Google Firebase\'in ücretsiz planı kullanılır; veriler Avrupa\'daki sunucularda tutulur.</string>
     <string name="privacy_delete_title">Verilerin silinmesi</string>
@@ -407,7 +407,6 @@
 
     <!-- 11: Hissedilme sistemi -->
     <string name="felt_question">Bu depremi hissettiniz mi?</string>
-    <string name="felt_action_felt">Hissettim</string>
     <string name="felt_action_not_felt">Hissetmedim</string>
     <string name="felt_intensity_1">Zor fark ettim</string>
     <string name="felt_intensity_2">Hafif hissettim</string>
@@ -418,7 +417,6 @@
     <string name="felt_sheet_title">Ne kadar hissettiniz?</string>
     <string name="felt_sheet_subtitle">Size en uygun açıklamayı seçiniz. Yanıtınız Konumum\'daki il ve ilçeyle birlikte kaydedilir; tam konumunuz gönderilmez.</string>
     <string name="felt_sheet_submit">Gönder</string>
-    <string name="felt_my_answer_felt">Yanıtınız: %1$d – %2$s</string>
     <string name="felt_my_answer_not_felt">Yanıtınız: Hissetmedim</string>
     <string name="felt_sending">Gönderiliyor…</string>
     <string name="felt_message_sent">Yanıtınız kaydedildi. Teşekkür ederiz.</string>
@@ -441,4 +439,104 @@
     <string name="settings_section_demo">Sunum modu</string>
     <string name="settings_demo_mode">Demo verisi düğmelerini göster</string>
     <string name="settings_demo_note">Sunum için. Açıkken deprem detayında "Demo verisi üret" düğmesi görünür. Demo yanıtları yalnızca bu cihazda tutulur, sunucuya gönderilmez ve "Demo veri" etiketiyle gösterilir; uygulama kapatılınca silinir.</string>
+
+    <!-- 12: Aile Çemberi -->
+    <string name="circle_intro_title">Yakınlarınızla durum paylaşın</string>
+    <string name="circle_intro_text">Aile Çemberi\'nde bir deprem olduğunda yakınlarınızın verdiği yanıtı ("Güvendeyim", "Yardım lazım" ya da "Hissetmedim"), o anki konum ve saatle görürsünüz. Bir çember kurup davet kodunu yakınlarınızla paylaşabilir ya da size verilen kodla bir çembere katılabilirsiniz.</string>
+    <string name="circle_create">Çember kur</string>
+    <string name="circle_create_confirm">Kur</string>
+    <string name="circle_join">Davet koduyla katıl</string>
+    <string name="circle_join_confirm">Katıl</string>
+    <string name="circle_name_label">Çemberin adı (ör. Ailem)</string>
+    <string name="circle_code_label">6 haneli davet kodu</string>
+    <string name="circle_display_name_label">Görünen adınız</string>
+    <string name="circle_member_count">Üye: %1$d / %2$d kişi</string>
+    <string name="circle_invite_code">Davet kodu</string>
+    <string name="circle_share_code">Kodu paylaş</string>
+    <string name="circle_share_text">Sarsıntı uygulamasında Aile Çemberi\'ne katılmak için davet kodu: %1$s</string>
+    <string name="circle_status_safe">Hissetti, güvende</string>
+    <string name="circle_status_help">Hissetti, yardım lazım</string>
+    <string name="circle_status_not_felt">Hissetmedi</string>
+    <string name="circle_status_safe_detail">Hissetti, güvende (%1$d – %2$s)</string>
+    <string name="circle_status_none">Henüz bir depreme yanıt vermedi</string>
+    <string name="circle_members_title">Üyeler</string>
+    <string name="circle_member_me">siz</string>
+    <string name="circle_member_unnamed">Adsız üye</string>
+    <string name="circle_show_on_map">Konumunu haritada göster</string>
+    <string name="circle_remove">Çemberden çıkar</string>
+    <string name="circle_remove_confirm">%1$s çemberden çıkarılsın mı?</string>
+    <string name="circle_leave">Çemberden ayrıl</string>
+    <string name="circle_leave_confirm">Çemberden ayrılmak istediğinize emin misiniz? Durumunuz ve konumunuz çemberden silinir.</string>
+    <string name="circle_delete">Çemberi sil</string>
+    <string name="circle_delete_confirm">Çember tüm üyeler için silinsin mi? Bu işlem geri alınamaz.</string>
+    <string name="circle_privacy_note">Aile Çemberi\'nde görünen adınız ve paylaştığınız durumlar yalnızca çember üyelerine görünür. Ayrıntılar: Ayarlar → Aydınlatma metni.</string>
+    <string name="circle_error">Aile Çemberi yüklenemedi. İnternet bağlantınızı kontrol edip ekranı yeniden açınız.</string>
+    <string name="circle_message_created">Çember kuruldu. Davet kodunu yakınlarınızla paylaşabilirsiniz.</string>
+    <string name="circle_message_joined">Çembere katıldınız.</string>
+    <string name="circle_message_queued">İnternet bağlantısı yok. İşlem bağlantı kurulunca tamamlanacaktır.</string>
+    <string name="circle_message_invalid_code">Bu davet koduyla bir çember bulunamadı.</string>
+    <string name="circle_message_already">Zaten bir çemberdesiniz.</string>
+    <string name="circle_message_join_rejected">Çembere katılınamadı. Çember dolu olabilir.</string>
+    <string name="circle_message_left">Çemberden ayrıldınız.</string>
+    <string name="circle_message_deleted">Çember silindi.</string>
+    <string name="circle_message_removed">Üye çemberden çıkarıldı.</string>
+    <string name="circle_message_failed">İşlem tamamlanamadı. İnternet bağlantınızı kontrol edip tekrar deneyiniz.</string>
+    <string name="circle_error_name_empty">Çember adı boş olamaz.</string>
+    <string name="circle_error_name_long">Çember adı çok uzun.</string>
+    <string name="circle_error_display_name_short">Ad en az 2 karakter olmalıdır.</string>
+    <string name="circle_error_display_name_long">Ad en fazla 30 karakter olabilir.</string>
+    <string name="circle_error_code">Davet kodu 6 rakamdan oluşmalıdır.</string>
+    <string name="home_circle_none">Henüz bir çembere katılmadınız. Yakınlarınızla durum paylaşmak için bir çember kurabilirsiniz.</string>
+    <string name="home_circle_help">Yardım isteyen: %1$s</string>
+
+    <!-- 12c: depreme bağlı yanıt -->
+    <string name="felt_action_safe">Güvendeyim</string>
+    <string name="felt_action_help">Yardım lazım</string>
+    <string name="felt_action_safe_long">Hissettim, güvendeyim</string>
+    <string name="felt_action_help_long">Hissettim, yardım lazım</string>
+    <string name="felt_question_hint">Hissettiyseniz durumunuzu seçiniz. Aile Çemberi\'ndeyseniz yanıtınız çember üyelerine de görünür.</string>
+    <string name="felt_notification_hint">Hissettiyseniz "Güvendeyim" ya da "Yardım lazım"ı seçiniz.</string>
+    <string name="felt_my_answer_safe">Yanıtınız: Hissettim, güvendeyim · %1$d – %2$s</string>
+    <string name="felt_my_answer_help">Yanıtınız: Yardım lazım</string>
+    <string name="felt_call_112">112\'yi ara</string>
+    <string name="felt_message_sent_circle">Yanıtınız kaydedildi ve Aile Çemberi\'nize iletildi.</string>
+    <string name="circle_quake_title">Son deprem</string>
+    <string name="circle_quake_none">Yanıt verebileceğiniz bir deprem yok. Size yakın bir deprem olduğunda durumunuzu buradan ya da deprem bildiriminden bildirebilirsiniz.</string>
+    <string name="circle_location_permission">Bir depreme yanıt verdiğinizde konumunuzun da çember üyelerine gösterilebilmesi için konum izni veriniz. İzin vermezseniz yanıtınız konumsuz paylaşılır.</string>
+    <string name="circle_no_location">Konum paylaşılmadı</string>
+    <string name="circle_location_permission_action">Konum izni ver</string>
+    <string name="circle_message_response_sent">Yanıtınız Aile Çemberi\'nize iletildi.</string>
+    <string name="home_circle_no_response">Son 24 saatte deprem yok · Üye: %1$d kişi</string>
+
+    <!-- 12d: deprem panosu ve Yardım ekranı -->
+    <string name="help_title">Yardım</string>
+    <string name="help_status_sending">Yardım isteğiniz gönderiliyor…</string>
+    <string name="help_status_sent">Yardım isteğiniz Aile Çemberi\'nize iletildi.</string>
+    <string name="help_status_queued">İnternet bağlantısı yok. Yardım isteğiniz bağlantı kurulunca iletilecektir.</string>
+    <string name="help_status_failed">Yardım isteğiniz iletilemedi.</string>
+    <string name="help_location_shared">Konumunuz da paylaşıldı.</string>
+    <string name="help_location_not_shared">Konumunuz paylaşılamadı.</string>
+    <string name="help_whistle_start">Düdük sesi çal</string>
+    <string name="help_whistle_stop">Düdük sesini durdur</string>
+    <string name="help_whistle_note">Düdüğünüz yanınızda değilse telefonunuz yüksek ve tiz bir ses çalabilir. Telefon hoparlörü gerçek bir düdükten zayıftır; pilinizi korumak için sesi aralıklı çalınız.</string>
+    <string name="help_tips_title">Enkaz altındaysanız</string>
+    <string name="help_tip_dust">Ağzınızı ve burnunuzu bir kumaşla kapatarak tozdan korununuz.</string>
+    <string name="help_tip_shout">Rastgele bağırmayınız; toz yutabilir ve enerjinizi tüketebilirsiniz.</string>
+    <string name="help_tip_energy">Sakin kalınız, gereksiz hareket etmeyerek enerjinizi koruyunuz.</string>
+    <string name="help_tip_signal">Kurtarma ekipleri sessizlik istediğinde sesleri dinler. O zaman düdük çalarak ya da boruya veya duvara vurarak yerinizi belli ediniz.</string>
+    <string name="help_tips_source">AFAD ve arama kurtarma uzmanlarının önerilerinden derlenmiştir.</string>
+    <string name="help_resolve">Artık güvendeyim</string>
+    <string name="help_resolve_confirm">Yardım isteğiniz kapatılsın ve Aile Çemberi\'nize artık güvende olduğunuz bildirilsin mi?</string>
+    <string name="help_open_screen">Yardım ekranı</string>
+    <string name="help_call_subtitle">Acil çağrı merkezi · dokununuz</string>
+    <string name="felt_my_answer_resolved">Yanıtınız: Yardım istediniz, artık güvendesiniz</string>
+    <string name="circle_status_resolved">Yardım istemişti, artık güvende</string>
+    <string name="circle_help_me">Yardım istediniz</string>
+    <string name="circle_help_other">%1$s yardım istiyor</string>
+    <string name="circle_quake_unknown">Deprem</string>
+    <string name="circle_quake_meta">%1$s · Yanıt veren: %2$d / %3$d kişi</string>
+    <string name="circle_my_answer">Yanıtınız: %1$s</string>
+    <string name="circle_cannot_respond">Bu deprem size uzak ya da 24 saatten eski olduğu için yanıt veremezsiniz.</string>
+    <string name="circle_earlier_title">Önceki depremler (son 24 saat): %1$d</string>
+    <string name="home_circle_latest">%1$s · Yanıt veren: %2$d / %3$d kişi</string>
 </resources>

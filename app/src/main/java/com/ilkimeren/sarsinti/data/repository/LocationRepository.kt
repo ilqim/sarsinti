@@ -2,6 +2,7 @@ package com.ilkimeren.sarsinti.data.repository
 
 import com.ilkimeren.sarsinti.data.local.ProvinceAssets
 import com.ilkimeren.sarsinti.data.location.DeviceLocationSource
+import com.ilkimeren.sarsinti.data.model.Coordinates
 import com.ilkimeren.sarsinti.data.model.HomeLocation
 import com.ilkimeren.sarsinti.data.model.LocationSource
 import com.ilkimeren.sarsinti.data.model.Province
@@ -26,6 +27,13 @@ interface LocationRepository {
 
     /** Listeden seçim: koordinat il merkezidir (ilçe koordinatı veri setinde yok). */
     fun fromList(province: Province, district: String?): HomeLocation
+
+    /** O anki konum (Aile Çemberi durumu, 12); izin yoksa, konum kapalıysa ya da alınamazsa `null`. */
+    suspend fun currentCoordinates(): Coordinates?
+
+    /** Konum alınamayınca nedenini göstermek için (12). */
+    fun hasLocationPermission(): Boolean
+    fun isLocationEnabled(): Boolean
 }
 
 class DefaultLocationRepository(
@@ -40,6 +48,15 @@ class DefaultLocationRepository(
         if (!device.isLocationEnabled()) return GpsResult.LocationOff
         val location = device.currentLocation() ?: return GpsResult.Unavailable
         return GpsResult.Success(resolve(location.latitude, location.longitude, LocationSource.GPS))
+    }
+
+    override fun hasLocationPermission(): Boolean = device.hasPermission()
+
+    override fun isLocationEnabled(): Boolean = device.isLocationEnabled()
+
+    override suspend fun currentCoordinates(): Coordinates? {
+        if (!device.hasPermission() || !device.isLocationEnabled()) return null
+        return device.currentLocation()?.let { Coordinates(it.latitude, it.longitude) }
     }
 
     override suspend fun fromMap(latitude: Double, longitude: Double): HomeLocation =

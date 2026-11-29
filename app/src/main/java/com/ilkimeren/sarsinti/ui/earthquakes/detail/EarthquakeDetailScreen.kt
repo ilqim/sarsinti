@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,6 +39,7 @@ import com.ilkimeren.sarsinti.data.model.FeltEligibility
 import com.ilkimeren.sarsinti.data.model.NearbyEarthquake
 import com.ilkimeren.sarsinti.data.repository.EarthquakeSyncPolicy
 import com.ilkimeren.sarsinti.ui.components.MagnitudeBadge
+import com.ilkimeren.sarsinti.ui.components.dialEmergency
 import com.ilkimeren.sarsinti.ui.components.SarsintiTopBar
 import com.ilkimeren.sarsinti.ui.components.formatCoordinates
 import com.ilkimeren.sarsinti.ui.components.formatDistanceKm
@@ -53,10 +55,12 @@ import com.ilkimeren.sarsinti.util.TurkeyTime
 fun EarthquakeDetailScreen(
     onBack: () -> Unit,
     onEarthquakeClick: (eventId: String) -> Unit,
+    onOpenHelp: (eventId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: EarthquakeDetailViewModel = viewModel(factory = EarthquakeDetailViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     EarthquakeDetailContent(
         uiState = uiState,
         onBack = onBack,
@@ -66,6 +70,9 @@ fun EarthquakeDetailScreen(
             onDismissRatingSheet = viewModel::dismissRatingSheet,
             onSubmitFelt = viewModel::submitFelt,
             onSubmitNotFelt = viewModel::submitNotFelt,
+            onRequestHelp = { uiState.earthquake?.let { onOpenHelp(it.eventId) } },
+            onResolveHelp = viewModel::resolveHelp,
+            onCallEmergency = { context.dialEmergency() },
             onGenerateDemo = viewModel::generateDemo,
             onClearDemo = viewModel::clearDemo,
         ),

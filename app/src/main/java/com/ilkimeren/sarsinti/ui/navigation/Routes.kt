@@ -13,6 +13,9 @@ import kotlinx.serialization.Serializable
 @Serializable data object EarthquakesRoute
 @Serializable data class EarthquakeDetailRoute(val eventId: String, val openFelt: Boolean = false)
 
+/** Yardım ekranı (12d): sekmelerden bağımsız, her yerden açılır. */
+@Serializable data class HelpRoute(val eventId: String)
+
 // "Harita" sekmesi de iç grafiğe sahiptir; detay buradan açılınca Harita sekmesi seçili kalır.
 // Aynı rota sınıfı iki grafikte kullanılamadığı için ayrı bir detay rotası var; ikisi de `eventId` taşır.
 @Serializable data object MapGraph

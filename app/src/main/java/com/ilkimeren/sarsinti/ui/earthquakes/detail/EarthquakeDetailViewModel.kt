@@ -6,11 +6,17 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.ilkimeren.sarsinti.data.model.CircleStatus
 import com.ilkimeren.sarsinti.data.model.Earthquake
+import com.ilkimeren.sarsinti.data.repository.CircleRepository
+import com.ilkimeren.sarsinti.data.repository.CircleResult
+import com.ilkimeren.sarsinti.data.repository.CircleState
 import com.ilkimeren.sarsinti.data.repository.EarthquakeRepository
+import com.ilkimeren.sarsinti.data.repository.EarthquakeResponder
 import com.ilkimeren.sarsinti.data.repository.FeltReportRepository
 import com.ilkimeren.sarsinti.data.repository.FeltReportsState
 import com.ilkimeren.sarsinti.data.repository.FeltSubmitResult
+import com.ilkimeren.sarsinti.data.repository.QuakeResponse
 import com.ilkimeren.sarsinti.data.repository.SettingsRepository
 import com.ilkimeren.sarsinti.ui.sarsintiApplication
 import com.ilkimeren.sarsinti.util.Distance
@@ -41,7 +47,9 @@ class EarthquakeDetailViewModel(
     repository: EarthquakeRepository,
     settingsRepository: SettingsRepository,
     private val feltReportRepository: FeltReportRepository,
-    /** Bildirimdeki [Hissettim] ile açıldıysa puan paneli hemen açılır (11). */
+    circleRepository: CircleRepository,
+    private val responder: EarthquakeResponder,
+    /** Bildirimdeki [Güvendeyim] ile açıldıysa puan paneli hemen açılır (11, 12c). */
     openFelt: Boolean = false,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
@@ -76,7 +84,12 @@ class EarthquakeDetailViewModel(
 
     private val settings = settingsRepository.settings
 
-    private val feltReports = feltReportRepository.observe(eventId)
+    /** Yanıtlarım + Aile Çemberi'ndeki bu depreme ait durumum (12c). */
+    private val feltReports = combine(feltReportRepository.observe(eventId), circleRepository.observe()) { reports, circle ->
+        reports to (circle as? CircleState.InCircle)?.let { inCircle ->
+            inCircle.responses.firstOrNull { it.uid == inCircle.myUid && it.eventId == eventId }?.status
+        }
+    }
 
     val uiState: StateFlow<EarthquakeDetailUiState> = combine(
         content,
@@ -84,7 +97,7 @@ class EarthquakeDetailViewModel(
         settings,
         feltReports,
         feltLocal,
-    ) { state, now, settings, reports, local ->
+    ) { state, now, settings, (reports, myCircleStatus), local ->
         val earthquake = state.earthquake
         val home = settings.homeLocation
         state.copy(
@@ -107,6 +120,7 @@ class EarthquakeDetailViewModel(
                 isSubmitting = local.isSubmitting,
                 message = local.message,
                 showRatingSheet = local.showRatingSheet,
+                myCircleStatus = myCircleStatus,
             ),
         )
     }.stateIn(
@@ -119,20 +133,26 @@ class EarthquakeDetailViewModel(
 
     fun dismissRatingSheet() = feltLocal.update { it.copy(showRatingSheet = false) }
 
-    /** 1–5 puanla "Hissettim". */
-    fun submitFelt(intensity: Int) = submit(felt = true, intensity = intensity)
+    /** "Hissettim, güvendeyim" (1–5 puanla). */
+    fun submitFelt(intensity: Int) = respond(QuakeResponse.FeltSafe(intensity))
 
-    fun submitNotFelt() = submit(felt = false, intensity = null)
+    fun submitNotFelt() = respond(QuakeResponse.NotFelt)
 
-    private fun submit(felt: Boolean, intensity: Int?) {
+    /** "Artık güvendeyim" (12d): açık yardım isteğini kapatır. ("Yardım lazım" Yardım ekranını açar.) */
+    fun resolveHelp() = respond(QuakeResponse.Resolved)
+
+    private fun respond(response: QuakeResponse) {
         if (feltLocal.value.isSubmitting) return
         feltLocal.update { it.copy(isSubmitting = true, message = null, showRatingSheet = false) }
         viewModelScope.launch {
-            val message = when (feltReportRepository.submit(eventId, felt, intensity)) {
-                FeltSubmitResult.SENT -> FeltMessage.SENT
+            val result = responder.respond(eventId, response, withLocation = true)
+            val message = when (result.felt) {
+                FeltSubmitResult.SENT -> if (result.circle == CircleResult.OK) FeltMessage.SENT_WITH_CIRCLE else FeltMessage.SENT
                 FeltSubmitResult.QUEUED -> FeltMessage.QUEUED
                 FeltSubmitResult.NO_HOME -> FeltMessage.NO_HOME
                 FeltSubmitResult.FAILED -> FeltMessage.FAILED
+                // "Artık güvendeyim" hissedilme kaydı yazmaz; sonuç çemberden.
+                null -> if (result.circle == CircleResult.OK || result.circle == CircleResult.QUEUED) null else FeltMessage.FAILED
             }
             feltLocal.update { it.copy(isSubmitting = false, message = message) }
         }
@@ -177,6 +197,8 @@ class EarthquakeDetailViewModel(
                     repository = container.earthquakeRepository,
                     settingsRepository = container.settingsRepository,
                     feltReportRepository = container.feltReportRepository,
+                    circleRepository = container.circleRepository,
+                    responder = container.earthquakeResponder,
                     // Yalnızca EarthquakeDetailRoute taşır (bildirimden açılış).
                     openFelt = savedState.get<Boolean>(OPEN_FELT_KEY) ?: false,
                 )

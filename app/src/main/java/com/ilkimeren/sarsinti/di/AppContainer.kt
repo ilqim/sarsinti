@@ -3,6 +3,7 @@ package com.ilkimeren.sarsinti.di
 import android.content.Context
 import com.ilkimeren.sarsinti.BuildConfig
 import com.ilkimeren.sarsinti.data.firebase.AuthSource
+import com.ilkimeren.sarsinti.data.firebase.FirestoreCircleSource
 import com.ilkimeren.sarsinti.data.firebase.FirestoreFeltReportSource
 import com.ilkimeren.sarsinti.data.firebase.FirestoreUserSource
 import com.ilkimeren.sarsinti.data.firebase.MessagingTokenSource
@@ -17,7 +18,10 @@ import com.ilkimeren.sarsinti.data.repository.DefaultEarthquakeRepository
 import com.ilkimeren.sarsinti.data.repository.DataStoreSettingsRepository
 import com.ilkimeren.sarsinti.data.repository.DefaultLocationRepository
 import com.ilkimeren.sarsinti.data.repository.EarthquakeRepository
+import com.ilkimeren.sarsinti.data.repository.CircleRepository
+import com.ilkimeren.sarsinti.data.repository.EarthquakeResponder
 import com.ilkimeren.sarsinti.data.repository.FeltReportRepository
+import com.ilkimeren.sarsinti.data.repository.FirebaseCircleRepository
 import com.ilkimeren.sarsinti.data.repository.FirebaseAccountRepository
 import com.ilkimeren.sarsinti.data.repository.FirebaseFeltReportRepository
 import com.ilkimeren.sarsinti.data.repository.KitRepository
@@ -58,6 +62,8 @@ interface AppContainer {
     val applicationScope: CoroutineScope
     val accountRepository: AccountRepository
     val feltReportRepository: FeltReportRepository
+    val circleRepository: CircleRepository
+    val earthquakeResponder: EarthquakeResponder
     val earthquakeRepository: EarthquakeRepository
     val settingsRepository: SettingsRepository
     val locationRepository: LocationRepository
@@ -157,6 +163,18 @@ class DefaultAppContainer(context: Context) : AppContainer {
             settingsRepository = settingsRepository,
             locationRepository = locationRepository,
         )
+    }
+
+    override val circleRepository: CircleRepository by lazy {
+        FirebaseCircleRepository(
+            auth = authSource,
+            source = FirestoreCircleSource(),
+            settingsRepository = settingsRepository,
+        )
+    }
+
+    override val earthquakeResponder: EarthquakeResponder by lazy {
+        EarthquakeResponder(earthquakeRepository, feltReportRepository, circleRepository, locationRepository)
     }
 
     override val accountRepository: AccountRepository by lazy {

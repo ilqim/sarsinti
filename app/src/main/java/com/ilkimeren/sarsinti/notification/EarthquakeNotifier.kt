@@ -82,10 +82,15 @@ class EarthquakeNotifier(context: Context) : AlertNotifier {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
-        // 11: [Hissettim] [Hissetmedim]. Kayıttaki il/ilçe Konumum'dan geldiği için yalnızca Konumum varsa
-        // (uzaklık hesaplanabildiyse). Bildirim kurala uyan ve 3 saatten yeni depremler için olduğundan
-        // yanıt penceresi (24 saat) her zaman açıktır.
-        if (alert.distanceKm != null) addFeltActions(builder, earthquake.eventId)
+        // 12c: [Güvendeyim] [Yardım lazım] [Hissetmedim]. Kayıttaki il/ilçe Konumum'dan geldiği için
+        // yalnızca Konumum varsa (uzaklık hesaplanabildiyse). Bildirim kurala uyan ve 3 saatten yeni
+        // depremler için olduğundan yanıt penceresi (24 saat) her zaman açıktır.
+        if (alert.distanceKm != null) {
+            builder.setStyle(
+                NotificationCompat.BigTextStyle().bigText("$text\n${appContext.getString(R.string.felt_notification_hint)}"),
+            )
+            addResponseActions(builder, earthquake.eventId)
+        }
 
         return try {
             manager.notify(notificationId(earthquake.eventId), builder.build())
@@ -96,18 +101,20 @@ class EarthquakeNotifier(context: Context) : AlertNotifier {
         }
     }
 
-    private fun addFeltActions(builder: NotificationCompat.Builder, eventId: String) {
-        val feltIntent = Intent(appContext, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(MainActivity.EXTRA_EVENT_ID, eventId)
-            putExtra(MainActivity.EXTRA_OPEN_FELT, true)
-        }
-        val felt = PendingIntent.getActivity(
+    private fun addResponseActions(builder: NotificationCompat.Builder, eventId: String) {
+        fun openApp(extra: String, requestCode: Int): PendingIntent = PendingIntent.getActivity(
             appContext,
-            eventId.hashCode() + REQUEST_FELT,
-            feltIntent,
+            eventId.hashCode() + requestCode,
+            Intent(appContext, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(MainActivity.EXTRA_EVENT_ID, eventId)
+                putExtra(extra, true)
+            },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        // Güvendeyim ve Yardım lazım uygulamayı açar (puan paneli / konum ve 112 için ön planda olmalı).
+        val safe = openApp(MainActivity.EXTRA_OPEN_FELT, REQUEST_SAFE)
+        val help = openApp(MainActivity.EXTRA_REQUEST_HELP, REQUEST_HELP)
         val notFeltIntent = Intent(appContext, FeltActionReceiver::class.java)
             .putExtra(FeltActionReceiver.EXTRA_EVENT_ID, eventId)
         val notFelt = PendingIntent.getBroadcast(
@@ -117,14 +124,16 @@ class EarthquakeNotifier(context: Context) : AlertNotifier {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         builder
-            .addAction(0, appContext.getString(R.string.felt_action_felt), felt)
+            .addAction(0, appContext.getString(R.string.felt_action_safe), safe)
+            .addAction(0, appContext.getString(R.string.felt_action_help), help)
             .addAction(0, appContext.getString(R.string.felt_action_not_felt), notFelt)
     }
 
     companion object {
         const val CHANNEL_EARTHQUAKE_ALERTS = "earthquake_alerts"
-        private const val REQUEST_FELT = 1
+        private const val REQUEST_SAFE = 1
         private const val REQUEST_NOT_FELT = 2
+        private const val REQUEST_HELP = 3
 
         fun notificationId(eventId: String): Int = eventId.hashCode()
     }

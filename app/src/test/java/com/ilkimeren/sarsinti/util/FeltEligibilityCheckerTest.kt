@@ -58,4 +58,21 @@ class FeltEligibilityCheckerTest {
             FeltEligibilityChecker.check(quake(38.42, 27.14, 4.5, province = "İzmir"), following, now),
         )
     }
+
+    @Test
+    fun `en yeni uygun deprem seçilir`() {
+        val near = quake(39.9, 32.8, 4.5, ageMillis = 3 * hour)
+        val newerFar = quake(38.42, 27.14, 4.5, ageMillis = hour)
+        val newestNear = quake(39.85, 33.51, 2.5, ageMillis = 30 * 60 * 1000L).copy(eventId = "yeni")
+        val old = quake(39.9, 32.8, 5.0, ageMillis = 30 * hour)
+        assertEquals("yeni", FeltEligibilityChecker.latestEligible(listOf(near, newerFar, newestNear, old), settings, now)?.eventId)
+        assertEquals(null, FeltEligibilityChecker.latestEligible(listOf(newerFar, old), settings, now))
+    }
+
+    @Test
+    fun `deprem etiketi`() {
+        val e = Earthquake("e", 0, 0.0, 0.0, 7.0, 4.56, "ML", "Gölbaşı (Ankara)", "Ankara", "Gölbaşı")
+        assertEquals("M4.6 · Gölbaşı, Ankara", FeltEligibilityChecker.label(e))
+        assertEquals("M3.0 · Ege Denizi", FeltEligibilityChecker.label(e.copy(magnitude = 3.0, province = null, district = null, location = "Ege Denizi")))
+    }
 }

@@ -2,7 +2,7 @@ rules_version = '2';
 
 // Sarsıntı — Cloud Firestore güvenlik kuralları (bağlam 4.5).
 // Konsola yükleme: Firebase konsolu → Firestore → Rules → bu dosyanın tamamını yapıştır → Publish.
-// 10: users · 11: feltReports · circles (12) ilk hali; 12'de gözden geçirilecek.
+// 10: users · 11: feltReports · 12: circles, statuses, inviteCodes · 12d: responses.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -52,55 +52,128 @@ service cloud.firestore {
     }
 
     // ---------- circles: Aile Çemberi (12) ----------
-    function isMember(circleId) {
-      return signedIn()
-        && request.auth.uid in get(/databases/$(database)/documents/circles/$(circleId)).data.memberUids;
+    // Bir kişi tek çemberde, en çok 10 üye. Kurma ve katılma toplu yazmayla (batch) yapılır;
+    // getAfter() toplu yazmanın sonucunu görür.
+    function circlePath(circleId) {
+      return /databases/$(database)/documents/circles/$(circleId);
+    }
+
+    function circleBefore(circleId) {
+      return get(circlePath(circleId)).data;
+    }
+
+    function circleAfter(circleId) {
+      return getAfter(circlePath(circleId)).data;
+    }
+
+    // statuses/{uid}: üyenin görünen adı (12d'den beri yalnızca ad; 12/12c'den kalan eski alanlar
+    // silinmeden kalabilir, bu yüzden hepsi get() ile isteğe bağlı denetlenir).
+    function validStatus(data) {
+      return data.keys().hasOnly(['displayName', 'status', 'intensity', 'eventId', 'eventLabel', 'lat', 'lon', 'updatedAt'])
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 30;
+    }
+
+    // responses/{eventId}_{uid}: bir üyenin bir depreme yanıtı (12d). Her deprem ayrı belge:
+    // sonraki yanıt öncekini (ör. açık yardım isteğini) silmez.
+    function validResponse(data, responseId) {
+      return data.keys().hasOnly(['uid', 'displayName', 'eventId', 'eventLabel', 'eventTimeMillis', 'status', 'intensity', 'lat', 'lon', 'updatedAt'])
+        && data.uid == request.auth.uid
+        && data.eventId is string && data.eventId.size() >= 1 && data.eventId.size() <= 40
+        && responseId == data.eventId + '_' + request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 30
+        && (data.eventLabel == null || (data.eventLabel is string && data.eventLabel.size() <= 80))
+        && data.eventTimeMillis is int
+        && data.status in ['SAFE', 'HELP', 'NOT_FELT', 'RESOLVED']
+        && (data.intensity == null || (data.intensity is int && data.intensity >= 1 && data.intensity <= 5))
+        && (data.lat == null || (data.lat is number && data.lat >= -90 && data.lat <= 90))
+        && (data.lon == null || (data.lon is number && data.lon >= -180 && data.lon <= 180))
+        && data.updatedAt == request.time;
     }
 
     match /circles/{circleId} {
+      // array-contains sorgusu (memberUids, uid) bu kuralı sağlar.
       allow read: if signedIn() && request.auth.uid in resource.data.memberUids;
 
-      // Oluşturan sahip olur ve tek üyedir.
+      // Kurucu sahip ve tek üye; davet kodu aynı toplu yazmada bu çembere bağlanır.
       allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['name', 'ownerUid', 'inviteCode', 'memberUids', 'createdAt'])
         && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.memberUids == [request.auth.uid];
+        && request.resource.data.memberUids == [request.auth.uid]
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 40
+        && request.resource.data.inviteCode is string
+        && request.resource.data.inviteCode.matches('[0-9]{6}')
+        && request.resource.data.createdAt == request.time
+        && getAfter(/databases/$(database)/documents/inviteCodes/$(request.resource.data.inviteCode)).data.circleId
+          == circleId;
 
-      // Sahip: sahipliği değiştirmeden her şeyi güncelleyebilir (üye çıkarma dahil).
-      // Diğerleri: yalnızca üye listesine kendini ekleyebilir (katılma) ya da kendini çıkarabilir (ayrılma).
+      // Yalnızca üye listesi değişir, en çok 10 kişi:
+      // - katılma: kişi yalnızca kendini ekler
+      // - ayrılma: sahip dışındaki üye yalnızca kendini çıkarır
+      // - çıkarma: sahip başkalarını çıkarır (kendisi listede kalır)
       allow update: if signedIn()
-        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids'])
+        && request.resource.data.memberUids.size() <= 10
         && (
-          resource.data.ownerUid == request.auth.uid
+          (
+            !(request.auth.uid in resource.data.memberUids)
+            && request.resource.data.memberUids.toSet()
+              == resource.data.memberUids.toSet().union([request.auth.uid].toSet())
+          )
           || (
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids'])
-            && (
-              request.resource.data.memberUids.toSet()
-                == resource.data.memberUids.toSet().union([request.auth.uid].toSet())
-              || request.resource.data.memberUids.toSet()
-                == resource.data.memberUids.toSet().difference([request.auth.uid].toSet())
-            )
+            request.auth.uid != resource.data.ownerUid
+            && request.resource.data.memberUids.toSet()
+              == resource.data.memberUids.toSet().difference([request.auth.uid].toSet())
+          )
+          || (
+            request.auth.uid == resource.data.ownerUid
+            && resource.data.ownerUid in request.resource.data.memberUids
+            && resource.data.memberUids.toSet().hasAll(request.resource.data.memberUids)
           )
         );
 
       allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
 
-      // Üyeler tüm durumları okur; kişi yalnızca kendi durumunu yazar.
+      // Deprem yanıtları (12d): üyeler okur; kişi yalnızca kendi yanıtını yazar (üyeyse).
+      // Silme: kendi yanıtı (ayrılma) ya da sahip (çıkarma, çemberi silme).
+      match /responses/{responseId} {
+        allow read: if signedIn() && request.auth.uid in circleBefore(circleId).memberUids;
+        allow create, update: if signedIn()
+          && request.auth.uid in circleAfter(circleId).memberUids
+          && validResponse(request.resource.data, responseId);
+        allow delete: if signedIn()
+          && (resource.data.uid == request.auth.uid || circleBefore(circleId).ownerUid == request.auth.uid);
+      }
+
+      // Üyelerin görünen adları: üyeler okur; kişi yalnızca kendi kaydını yazar (üyeyse).
+      // Silme: kendi kaydı (ayrılma) ya da sahip (çıkarma, çemberi silme).
       match /statuses/{uid} {
-        allow read: if isMember(circleId);
-        allow write: if isUser(uid) && isMember(circleId);
+        allow read: if signedIn() && request.auth.uid in circleBefore(circleId).memberUids;
+        // Zaman sunucu zamanı olmalı; yalnızca ad değişirse (12) eski zaman kalabilir.
+        allow create, update: if isUser(uid)
+          && request.auth.uid in circleAfter(circleId).memberUids
+          && validStatus(request.resource.data)
+          && (
+            request.resource.data.updatedAt == request.time
+            || (resource != null && request.resource.data.updatedAt == resource.data.updatedAt)
+          );
+        allow delete: if isUser(uid)
+          || (signedIn() && circleBefore(circleId).ownerUid == request.auth.uid);
       }
     }
 
-    // inviteCodes/{code}: kodu bilen okuyabilir; liste alınamaz (kodlar taranamasın).
+    // inviteCodes/{code}: kodu bilen tek tek okuyabilir; liste alınamaz (kodlar taranamasın).
     match /inviteCodes/{code} {
       allow get: if signedIn();
       allow list: if false;
+      // Var olan koda yazmak güncelleme sayılır ve reddedilir: kod çakışmaz.
       allow create: if signedIn()
-        && get(/databases/$(database)/documents/circles/$(request.resource.data.circleId)).data.ownerUid
-          == request.auth.uid;
+        && code.matches('[0-9]{6}')
+        && request.resource.data.keys().hasOnly(['circleId', 'createdAt'])
+        && request.resource.data.createdAt == request.time
+        && circleAfter(request.resource.data.circleId).ownerUid == request.auth.uid;
       allow delete: if signedIn()
-        && get(/databases/$(database)/documents/circles/$(resource.data.circleId)).data.ownerUid
-          == request.auth.uid;
+        && circleBefore(resource.data.circleId).ownerUid == request.auth.uid;
     }
   }
 }

@@ -5,13 +5,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,6 +29,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,14 +37,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ilkimeren.sarsinti.R
+import com.ilkimeren.sarsinti.data.model.CircleStatus
 import com.ilkimeren.sarsinti.data.model.DistrictFelt
 import com.ilkimeren.sarsinti.data.model.FeltEligibility
 import com.ilkimeren.sarsinti.data.model.FeltReport
 import com.ilkimeren.sarsinti.data.model.FeltSummary
+import com.ilkimeren.sarsinti.ui.circle.statusColors
 import com.ilkimeren.sarsinti.ui.components.formatOneDecimal
+import com.ilkimeren.sarsinti.ui.help.EmergencyCallButton
 import com.ilkimeren.sarsinti.ui.theme.SarsintiTheme
 
 /** Hissedilme bölümünün kullanıcı eylemleri. */
@@ -49,6 +57,10 @@ data class FeltActions(
     val onDismissRatingSheet: () -> Unit = {},
     val onSubmitFelt: (intensity: Int) -> Unit = {},
     val onSubmitNotFelt: () -> Unit = {},
+    val onRequestHelp: () -> Unit = {},
+    val onCallEmergency: () -> Unit = {},
+    /** "Artık güvendeyim" (12d). */
+    val onResolveHelp: () -> Unit = {},
     val onGenerateDemo: () -> Unit = {},
     val onClearDemo: () -> Unit = {},
 )
@@ -63,7 +75,10 @@ fun intensityLabelRes(intensity: Int): Int = when (intensity) {
     else -> R.string.felt_intensity_5
 }
 
-/** Detay sayfasındaki "Hissettiniz mi?" kartı: yanıt düğmeleri, özet ve ilçe listesi (11). */
+/**
+ * Detay sayfasındaki "Hissettiniz mi?" kartı (11, 12c): üç yanıt (Güvendeyim / Yardım lazım /
+ * Hissetmedim), yanıtım, 112, özet ve ilçe listesi.
+ */
 @Composable
 fun FeltSection(state: FeltUiState, actions: FeltActions, modifier: Modifier = Modifier) {
     Card(modifier = modifier.fillMaxWidth()) {
@@ -81,6 +96,8 @@ fun FeltSection(state: FeltUiState, actions: FeltActions, modifier: Modifier = M
 @Composable
 private fun MyAnswer(state: FeltUiState, actions: FeltActions) {
     val myReport = state.myReport
+    // "Değiştir": yanıt düğmeleri yeniden gösterilir.
+    var editing by rememberSaveable { mutableStateOf(false) }
     when {
         state.eligibility != FeltEligibility.ELIGIBLE -> {
             // Pencere kapandıysa önceki yanıt yine gösterilir.
@@ -103,21 +120,91 @@ private fun MyAnswer(state: FeltUiState, actions: FeltActions) {
             )
         }
 
-        myReport != null -> Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(myAnswerText(myReport), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            TextButton(onClick = actions.onOpenRatingSheet) { Text(stringResource(R.string.action_change)) }
-        }
+        // Açık yardım isteği: "Değiştir" yok; 112 ve Yardım ekranı öne, "Artık güvendeyim" küçük ve onaylı.
+        state.myCircleStatus == CircleStatus.HELP -> OpenHelpAnswer(actions)
+
+        !editing && state.myCircleStatus == CircleStatus.RESOLVED ->
+            AnswerRow(text = stringResource(R.string.felt_my_answer_resolved), onChange = { editing = true })
+
+        !editing && myReport != null -> AnswerRow(text = myAnswerText(myReport), onChange = { editing = true })
 
         else -> {
             Text(stringResource(R.string.felt_question), style = MaterialTheme.typography.bodyLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = actions.onOpenRatingSheet, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.felt_action_felt))
-                }
-                OutlinedButton(onClick = actions.onSubmitNotFelt, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.felt_action_not_felt))
-                }
-            }
+            Text(
+                stringResource(R.string.felt_question_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            ResponseButtons(
+                actions = actions.copy(
+                    onOpenRatingSheet = { editing = false; actions.onOpenRatingSheet() },
+                    onRequestHelp = { editing = false; actions.onRequestHelp() },
+                    onSubmitNotFelt = { editing = false; actions.onSubmitNotFelt() },
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AnswerRow(text: String, onChange: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        TextButton(onClick = onChange) { Text(stringResource(R.string.action_change)) }
+    }
+}
+
+/** Açık yardım isteğim (detay ve çember ekranı ortak, 12d). */
+@Composable
+fun OpenHelpAnswer(actions: FeltActions) {
+    var confirm by rememberSaveable { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(R.string.felt_my_answer_help),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.error,
+        )
+        EmergencyCallButton(onClick = actions.onCallEmergency, compact = true)
+        Row {
+            TextButton(onClick = actions.onRequestHelp) { Text(stringResource(R.string.help_open_screen)) }
+            TextButton(onClick = { confirm = true }) { Text(stringResource(R.string.help_resolve)) }
+        }
+    }
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            text = { Text(stringResource(R.string.help_resolve_confirm)) },
+            confirmButton = {
+                TextButton(onClick = { confirm = false; actions.onResolveHelp() }) { Text(stringResource(R.string.help_resolve)) }
+            },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+}
+
+/** Üç yanıt: Güvendeyim (puan paneli), Yardım lazım, Hissetmedim. Çember ekranı da kullanır. */
+@Composable
+fun ResponseButtons(actions: FeltActions, enabled: Boolean = true) {
+    val safe = statusColors(CircleStatus.SAFE)
+    val help = statusColors(CircleStatus.HELP)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = actions.onOpenRatingSheet,
+                enabled = enabled,
+                colors = ButtonDefaults.buttonColors(containerColor = safe.container, contentColor = safe.content),
+                modifier = Modifier.weight(1f),
+            ) { Text(stringResource(R.string.felt_action_safe_long), textAlign = TextAlign.Center) }
+            Button(
+                onClick = actions.onRequestHelp,
+                enabled = enabled,
+                colors = ButtonDefaults.buttonColors(containerColor = help.container, contentColor = help.content),
+                modifier = Modifier.weight(1f),
+            ) { Text(stringResource(R.string.felt_action_help_long), textAlign = TextAlign.Center) }
+        }
+        OutlinedButton(onClick = actions.onSubmitNotFelt, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.felt_action_not_felt))
         }
     }
 }
@@ -126,7 +213,7 @@ private fun MyAnswer(state: FeltUiState, actions: FeltActions) {
 private fun myAnswerText(report: FeltReport): String {
     val intensity = report.intensity
     return if (report.felt && intensity != null) {
-        stringResource(R.string.felt_my_answer_felt, intensity, stringResource(intensityLabelRes(intensity)))
+        stringResource(R.string.felt_my_answer_safe, intensity, stringResource(intensityLabelRes(intensity)))
     } else {
         stringResource(R.string.felt_my_answer_not_felt)
     }
@@ -136,6 +223,7 @@ private fun myAnswerText(report: FeltReport): String {
 private fun FeltMessageText(message: FeltMessage) {
     val (res, isError) = when (message) {
         FeltMessage.SENT -> R.string.felt_message_sent to false
+        FeltMessage.SENT_WITH_CIRCLE -> R.string.felt_message_sent_circle to false
         FeltMessage.QUEUED -> R.string.felt_message_queued to false
         FeltMessage.NO_HOME -> R.string.felt_not_eligible_no_home to true
         FeltMessage.FAILED -> R.string.felt_message_failed to true

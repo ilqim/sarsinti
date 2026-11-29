@@ -17,6 +17,8 @@ import com.ilkimeren.sarsinti.ui.kit.KitScreen
 import com.ilkimeren.sarsinti.ui.location.HomeLocationScreen
 import com.ilkimeren.sarsinti.ui.map.MapScreen
 import com.ilkimeren.sarsinti.ui.more.MoreScreen
+import com.ilkimeren.sarsinti.ui.help.HelpScreen
+import com.ilkimeren.sarsinti.ui.navigateToTab
 import com.ilkimeren.sarsinti.ui.settings.PrivacyScreen
 import com.ilkimeren.sarsinti.ui.settings.SettingsScreen
 import com.ilkimeren.sarsinti.ui.statistics.StatisticsScreen
@@ -31,6 +33,8 @@ fun SarsintiNavHost(
     val openEarthquakeFromMap: (String) -> Unit = { eventId ->
         navController.navigate(MapEarthquakeDetailRoute(eventId))
     }
+    // 12d: "Yardım lazım" her yerden aynı Yardım ekranını açar.
+    val openHelp: (String) -> Unit = { eventId -> navController.navigate(HelpRoute(eventId)) }
 
     NavHost(
         navController = navController,
@@ -47,21 +51,27 @@ fun SarsintiNavHost(
                         restoreState = true
                     }
                 },
+                // Daha Fazla sekmesine geçilip orada açılır (sekme düğmeleri normal çalışsın).
+                onOpenCircle = {
+                    navController.navigateToTab(TopLevelDestination.MORE)
+                    navController.navigate(FamilyCircleRoute)
+                },
             )
         }
         composable<KitRoute> { KitScreen() }
+        composable<HelpRoute> { HelpScreen(onBack = navigateUp) }
 
         navigation<EarthquakesGraph>(startDestination = EarthquakesRoute) {
             composable<EarthquakesRoute> { EarthquakesScreen(onEarthquakeClick = openEarthquake) }
             composable<EarthquakeDetailRoute> {
-                EarthquakeDetailScreen(onBack = navigateUp, onEarthquakeClick = openEarthquake)
+                EarthquakeDetailScreen(onBack = navigateUp, onEarthquakeClick = openEarthquake, onOpenHelp = openHelp)
             }
         }
 
         navigation<MapGraph>(startDestination = MapRoute) {
             composable<MapRoute> { MapScreen(onOpenEarthquake = openEarthquakeFromMap) }
             composable<MapEarthquakeDetailRoute> {
-                EarthquakeDetailScreen(onBack = navigateUp, onEarthquakeClick = openEarthquakeFromMap)
+                EarthquakeDetailScreen(onBack = navigateUp, onEarthquakeClick = openEarthquakeFromMap, onOpenHelp = openHelp)
             }
         }
 
@@ -70,7 +80,7 @@ fun SarsintiNavHost(
                 MoreScreen(onNavigate = { route -> navController.navigate(route) })
             }
             composable<StatisticsRoute> { StatisticsScreen(onBack = navigateUp) }
-            composable<FamilyCircleRoute> { FamilyCircleScreen(onBack = navigateUp) }
+            composable<FamilyCircleRoute> { FamilyCircleScreen(onBack = navigateUp, onOpenHelp = openHelp) }
             composable<AssemblyAreasRoute> { AssemblyAreasScreen(onBack = navigateUp) }
             composable<SettingsRoute> {
                 SettingsScreen(

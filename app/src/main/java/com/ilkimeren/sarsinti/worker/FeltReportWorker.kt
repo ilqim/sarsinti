@@ -11,11 +11,14 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.ilkimeren.sarsinti.SarsintiApplication
+import com.ilkimeren.sarsinti.data.repository.CircleResult
 import com.ilkimeren.sarsinti.data.repository.FeltSubmitResult
+import com.ilkimeren.sarsinti.data.repository.QuakeResponse
 
 /**
- * Bildirimdeki [Hissetmedim] düğmesi (11): uygulamayı açmadan `felt=false` kaydı gönderir.
- * İnternet gelince çalışır; başarısız olursa birkaç kez yeniden dener.
+ * Bildirimdeki [Hissetmedim] düğmesi (11): uygulamayı açmadan `felt=false` kaydı gönderir; çemberdeyse
+ * Aile Çemberi'ne de "Hissetmedi" yazar (12c, konumsuz). İnternet gelince çalışır; başarısız olursa
+ * birkaç kez yeniden dener.
  */
 class FeltReportWorker(
     context: Context,
@@ -24,14 +27,16 @@ class FeltReportWorker(
 
     override suspend fun doWork(): Result {
         val eventId = inputData.getString(KEY_EVENT_ID) ?: return Result.failure()
-        val repository = (applicationContext as SarsintiApplication).container.feltReportRepository
-        return when (repository.submit(eventId, felt = false, intensity = null)) {
-            FeltSubmitResult.SENT, FeltSubmitResult.QUEUED -> Result.success()
-            FeltSubmitResult.NO_HOME -> Result.failure()
-            FeltSubmitResult.FAILED -> {
+        val responder = (applicationContext as SarsintiApplication).container.earthquakeResponder
+        val result = responder.respond(eventId, QuakeResponse.NotFelt, withLocation = false)
+        val circleFailed = result.circle == CircleResult.FAILED
+        return when {
+            result.felt == FeltSubmitResult.NO_HOME -> Result.failure()
+            result.felt == FeltSubmitResult.FAILED || circleFailed -> {
                 Log.w(TAG, "Hissetmedim gönderilemedi (deneme $runAttemptCount)")
                 if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()
             }
+            else -> Result.success()
         }
     }
 

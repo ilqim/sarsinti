@@ -23,4 +23,18 @@ object FeltEligibilityChecker {
         val distanceKm = Distance.km(home.latitude, home.longitude, earthquake.latitude, earthquake.longitude)
         return if (distanceKm <= MAX_DISTANCE_KM) FeltEligibility.ELIGIBLE else FeltEligibility.TOO_FAR
     }
+
+    /** Yanıt verilebilecek en yeni deprem (Aile Çemberi'ndeki "son deprem" kartı, 12c); yoksa `null`. */
+    fun latestEligible(earthquakes: List<Earthquake>, settings: UserSettings, nowMillis: Long): Earthquake? =
+        earthquakes
+            .filter { check(it, settings, nowMillis) == FeltEligibility.ELIGIBLE }
+            .maxByOrNull { it.timeMillis }
+
+    /** Çemberde gösterilen deprem adı: "M4.6 · Gölbaşı, Ankara". */
+    fun label(earthquake: Earthquake): String {
+        val place = listOfNotNull(earthquake.district, earthquake.province).joinToString(", ")
+            .ifBlank { earthquake.location }
+        val magnitude = String.format(java.util.Locale.ROOT, "M%.1f", earthquake.magnitude)
+        return if (place.isBlank()) magnitude else "$magnitude · $place"
+    }
 }

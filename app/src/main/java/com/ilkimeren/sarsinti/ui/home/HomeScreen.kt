@@ -36,15 +36,21 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ilkimeren.sarsinti.R
 import com.ilkimeren.sarsinti.data.kit.KitTemplate
+import com.ilkimeren.sarsinti.data.model.CircleStatus
+import com.ilkimeren.sarsinti.data.model.CircleBoard
 import com.ilkimeren.sarsinti.data.model.ExpiryStatus
 import com.ilkimeren.sarsinti.data.model.KitProgress
+import com.ilkimeren.sarsinti.data.repository.CircleRepository
+import com.ilkimeren.sarsinti.data.repository.CircleState
 import com.ilkimeren.sarsinti.data.repository.KitRepository
 import com.ilkimeren.sarsinti.data.repository.SettingsRepository
 import com.ilkimeren.sarsinti.ui.components.MagnitudeLegend
 import com.ilkimeren.sarsinti.ui.components.SarsintiTopBar
+import com.ilkimeren.sarsinti.ui.circle.statusColors
 import com.ilkimeren.sarsinti.ui.kit.expiryColors
 import com.ilkimeren.sarsinti.ui.sarsintiApplication
 import com.ilkimeren.sarsinti.ui.theme.SarsintiTheme
+import com.ilkimeren.sarsinti.util.CircleBoardBuilder
 import com.ilkimeren.sarsinti.util.KitChecklistBuilder
 import com.ilkimeren.sarsinti.util.TurkeyTime
 import kotlinx.coroutines.flow.SharingStarted
@@ -58,11 +64,16 @@ data class HomeUiState(
     val kitEssential: KitProgress? = null,
     val kitExpiredCount: Int = 0,
     val kitExpiringSoonCount: Int = 0,
+    /** Aile Çemberi kartı (12): `false` iken (yükleniyor / sunucuya ulaşılamadı) kart gösterilmez. */
+    val circleKnown: Boolean = false,
+    /** Deprem panosu (12d); çemberde değilse `null`. */
+    val circleBoard: CircleBoard? = null,
 )
 
 class HomeViewModel(
     kitRepository: KitRepository,
     settingsRepository: SettingsRepository,
+    circleRepository: CircleRepository,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
@@ -70,8 +81,14 @@ class HomeViewModel(
         settingsRepository.settings,
         kitRepository.itemStates,
         kitRepository.customItems,
-    ) { settings, states, custom ->
-        val household = settings.household ?: return@combine HomeUiState(isLoaded = true)
+        circleRepository.observe(),
+    ) { settings, states, custom, circle ->
+        val circleKnown = circle is CircleState.NoCircle || circle is CircleState.InCircle
+        val circleBoard = (circle as? CircleState.InCircle)?.let {
+            CircleBoardBuilder.build(it.circle, it.members, it.responses, emptyList(), it.myUid, clock())
+        }
+        val household = settings.household
+            ?: return@combine HomeUiState(isLoaded = true, circleKnown = circleKnown, circleBoard = circleBoard)
         val checklist = KitChecklistBuilder.build(
             KitTemplate.entries,
             household,
@@ -84,6 +101,8 @@ class HomeViewModel(
             kitEssential = checklist.essential,
             kitExpiredCount = checklist.expiredCount,
             kitExpiringSoonCount = checklist.expiringSoonCount,
+            circleKnown = circleKnown,
+            circleBoard = circleBoard,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
@@ -91,7 +110,7 @@ class HomeViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = sarsintiApplication().container
-                HomeViewModel(container.kitRepository, container.settingsRepository)
+                HomeViewModel(container.kitRepository, container.settingsRepository, container.circleRepository)
             }
         }
     }
@@ -104,15 +123,21 @@ class HomeViewModel(
 @Composable
 fun HomeScreen(
     onOpenKit: () -> Unit,
+    onOpenCircle: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeContent(uiState = uiState, onOpenKit = onOpenKit, modifier = modifier)
+    HomeContent(uiState = uiState, onOpenKit = onOpenKit, onOpenCircle = onOpenCircle, modifier = modifier)
 }
 
 @Composable
-fun HomeContent(uiState: HomeUiState, onOpenKit: () -> Unit, modifier: Modifier = Modifier) {
+fun HomeContent(
+    uiState: HomeUiState,
+    onOpenKit: () -> Unit,
+    modifier: Modifier = Modifier,
+    onOpenCircle: () -> Unit = {},
+) {
     Scaffold(
         modifier = modifier,
         topBar = { SarsintiTopBar(titleRes = R.string.app_name) },
@@ -125,8 +150,72 @@ fun HomeContent(uiState: HomeUiState, onOpenKit: () -> Unit, modifier: Modifier 
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            if (uiState.circleKnown) CircleCard(uiState.circleBoard, onOpenCircle)
             if (uiState.isLoaded) KitCard(uiState, onOpenKit)
             MagnitudeLegend()
+        }
+    }
+}
+
+/**
+ * Aile Çemberi kartı (12d): açık yardım isteği varsa kırmızı ve adlar; yoksa son depreme kaç kişinin
+ * yanıt verdiği; son 24 saatte deprem yoksa üye sayısı.
+ */
+@Composable
+private fun CircleCard(board: CircleBoard?, onClick: () -> Unit) {
+    val helpColors = if (board != null && board.openHelps.isNotEmpty()) statusColors(CircleStatus.HELP) else null
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        colors = if (helpColors != null) {
+            CardDefaults.cardColors(containerColor = helpColors.container, contentColor = helpColors.content)
+        } else {
+            CardDefaults.cardColors()
+        },
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.screen_family_circle),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+            }
+            when {
+                board == null -> Text(
+                    stringResource(R.string.home_circle_none),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                else -> {
+                    if (board.openHelps.isNotEmpty()) {
+                        val unnamed = stringResource(R.string.circle_member_unnamed)
+                        Text(
+                            stringResource(
+                                R.string.home_circle_help,
+                                board.openHelps.joinToString(", ") { it.member.displayName ?: unnamed },
+                            ),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    val latest = board.latest
+                    Text(
+                        if (latest != null) {
+                            stringResource(
+                                R.string.home_circle_latest,
+                                latest.eventLabel ?: stringResource(R.string.circle_quake_unknown),
+                                latest.respondedCount,
+                                latest.rows.size,
+                            )
+                        } else {
+                            stringResource(R.string.home_circle_no_response, board.memberCount)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
         }
     }
 }

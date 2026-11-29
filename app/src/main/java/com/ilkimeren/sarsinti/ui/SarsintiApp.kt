@@ -22,6 +22,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.ilkimeren.sarsinti.ui.navigation.EarthquakeDetailRoute
+import com.ilkimeren.sarsinti.ui.navigation.HelpRoute
 import com.ilkimeren.sarsinti.ui.navigation.SarsintiNavHost
 import com.ilkimeren.sarsinti.ui.navigation.TopLevelDestination
 
@@ -42,6 +43,7 @@ fun SarsintiApp(
                 navController.navigateToTab(TopLevelDestination.EARTHQUAKES)
                 navController.navigate(EarthquakeDetailRoute(link.eventId, link.openFelt))
             }
+            is DeepLink.Help -> navController.navigate(HelpRoute(link.eventId))
             DeepLink.Kit -> navController.navigateToTab(TopLevelDestination.KIT)
         }
         onDeepLinkOpened()
@@ -101,7 +103,7 @@ private fun NavHostController.popToTabStart(tab: TopLevelDestination) {
 }
 
 /** Sekmeler arası geçişte her sekmenin kendi geçmişi korunur (kullanıcı kararı, 06), geri tuşu Ana Sayfa'ya döner. */
-private fun NavHostController.navigateToTab(tab: TopLevelDestination) {
+internal fun NavHostController.navigateToTab(tab: TopLevelDestination) {
     navigate(tab.route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true

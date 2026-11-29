@@ -25,12 +25,16 @@ class SarsintiApplication : Application() {
         // Çanta hatırlatmaları (09): kanal ve günlük kontrol.
         container.kitReminderNotifier.createChannel()
         container.kitReminderScheduler.schedule()
-        // Firebase (10): açılışta ve görünen ad her değiştiğinde anonim giriş + users/{uid}.
+        // Firebase (10): açılışta ve görünen ad her değiştiğinde anonim giriş + users/{uid};
+        // 12: ad değişince Aile Çemberi'ndeki kayıt da güncellenir.
         container.applicationScope.launch {
             container.settingsRepository.settings
                 .map { it.displayName }
                 .distinctUntilChanged()
-                .collect { container.accountRepository.sync() }
+                .collect { name ->
+                    container.accountRepository.sync()
+                    if (name != null) container.circleRepository.updateDisplayName(name)
+                }
         }
     }
 
