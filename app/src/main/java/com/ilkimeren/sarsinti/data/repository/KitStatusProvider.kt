@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 /** Afet çantasının özeti: Ana Sayfa kartı (09) ve widget (16) ortak kullanır. */
 data class KitStatus(
     val essential: KitProgress,
+    /** 17: Ana Sayfa'da Temel ve Önerilen ayrı çubuklarla gösterilir. */
+    val recommended: KitProgress,
     val expiredCount: Int,
     val expiringSoonCount: Int,
 ) {
@@ -37,6 +39,6 @@ class KitStatusProvider(
             custom,
             TurkeyTime.todayEpochDay(clock()),
         )
-        KitStatus(checklist.essential, checklist.expiredCount, checklist.expiringSoonCount)
+        KitStatus(checklist.essential, checklist.recommended, checklist.expiredCount, checklist.expiringSoonCount)
     }.distinctUntilChanged()
 }

@@ -3,11 +3,7 @@ package com.ilkimeren.sarsinti.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -17,6 +13,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ilkimeren.sarsinti.R
 import com.ilkimeren.sarsinti.data.model.NotificationRule
+import com.ilkimeren.sarsinti.ui.components.PillSegmentedRow
 import com.ilkimeren.sarsinti.ui.components.formatMagnitude
 import com.ilkimeren.sarsinti.ui.theme.SarsintiTheme
 
@@ -57,7 +54,6 @@ fun NotificationRuleEditor(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun <T> SegmentedChoice(
     options: List<T>,
@@ -65,18 +61,8 @@ private fun <T> SegmentedChoice(
     label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
 ) {
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        options.forEachIndexed { index, option ->
-            SegmentedButton(
-                selected = option == selected,
-                onClick = { onSelect(option) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                // Onay işareti yer kaplamasın; seçili bölüm zaten renkli.
-                icon = {},
-                label = { Text(label(option), maxLines = 1, overflow = TextOverflow.Clip) },
-            )
-        }
-    }
+    // 17: ayar değeri olduğu için seçili bölüm koyu mavi (tasarım "D").
+    PillSegmentedRow(options = options, selected = selected, label = label, onSelect = onSelect, strongSelection = true)
 }
 
 @Preview(showBackground = true, widthDp = 360)

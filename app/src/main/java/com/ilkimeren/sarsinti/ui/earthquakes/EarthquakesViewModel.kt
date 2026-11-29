@@ -11,6 +11,7 @@ import com.ilkimeren.sarsinti.data.model.HomeLocation
 import com.ilkimeren.sarsinti.data.model.MagnitudeFilter
 import com.ilkimeren.sarsinti.data.model.TimeRange
 import com.ilkimeren.sarsinti.data.repository.EarthquakeRepository
+import com.ilkimeren.sarsinti.data.repository.EarthquakeSyncPolicy
 import com.ilkimeren.sarsinti.data.repository.SettingsRepository
 import com.ilkimeren.sarsinti.ui.sarsintiApplication
 import kotlinx.coroutines.CancellationException
@@ -34,6 +35,7 @@ import java.io.IOException
 class EarthquakesViewModel(
     private val repository: EarthquakeRepository,
     settingsRepository: SettingsRepository,
+    selections: EarthquakesSelections,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
@@ -51,8 +53,11 @@ class EarthquakesViewModel(
 
     private val refreshStatus = MutableStateFlow(RefreshStatus())
 
-    /** Seçili filtreler; ekran döndürülünce korunur, uygulama yeniden açılınca varsayılana döner. */
-    private val filter = MutableStateFlow(EarthquakeFilter())
+    /**
+     * Seçili filtreler; uygulama genelindeki seçimlerde tutulur (17f): sekmeler arası geçişte korunur,
+     * uygulama yeniden açılınca varsayılana döner.
+     */
+    private val filter = selections.filter
 
     /**
      * Dakikada bir şimdiki zaman: "x dk önce" metinleri güncel kalır ve "son 24 saat" gibi
@@ -97,6 +102,8 @@ class EarthquakesViewModel(
             isRefreshing = status.isRefreshing,
             lastUpdatedMillis = cache.lastUpdatedMillis,
             refreshError = status.error,
+            showRefreshError = status.error != null &&
+                EarthquakeSyncPolicy.shouldShowRefreshError(cache.lastUpdatedMillis, now),
             nowMillis = now,
             homeLocation = cache.homeLocation,
         )
@@ -167,7 +174,7 @@ class EarthquakesViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = sarsintiApplication().container
-                EarthquakesViewModel(container.earthquakeRepository, container.settingsRepository)
+                EarthquakesViewModel(container.earthquakeRepository, container.settingsRepository, container.earthquakesSelections)
             }
         }
     }

@@ -6,7 +6,7 @@
     <string name="nav_home">Ana Sayfa</string>
     <string name="nav_earthquakes">Depremler</string>
     <string name="nav_circle">Aile Çemberi</string>
-    <string name="nav_kit">Afet Çantam</string>
+    <string name="nav_kit">Afet Çantası</string>
     <string name="nav_more">Daha Fazla</string>
 
     <!-- Daha Fazla altındaki ekranlar -->
@@ -91,13 +91,13 @@
     <string name="detail_magnitude">Büyüklük</string>
     <string name="detail_magnitude_value">%1$s (%2$s)</string>
     <string name="detail_time">Tarih ve saat (Türkiye saati)</string>
-    <string name="detail_depth">Derinlik</string>
     <string name="detail_depth_value">%1$s km</string>
     <string name="detail_coordinates">Merkez üssü</string>
-    <string name="detail_province_district">İl / ilçe</string>
-    <string name="detail_distance_to_me">Konumunuza uzaklık</string>
     <string name="detail_distance_unavailable">Konumunuzu belirlediğinizde gösterilir.</string>
     <string name="detail_event_id">AFAD deprem kimliği</string>
+    <string name="detail_cell_depth">derinlik</string>
+    <string name="detail_cell_distance">konumunuza</string>
+    <string name="detail_cell_province">il</string>
     <string name="detail_felt_title">Hissedilme</string>
     <string name="detail_nearby_title">Aynı bölgedeki diğer depremler</string>
     <string name="detail_nearby_scope">%1$d km içinde, bu depremden önceki ve sonraki %2$d gün</string>
@@ -106,7 +106,7 @@
 
     <!-- Harita -->
     <string name="map_count">%1$d deprem · M%2$s ve üzeri</string>
-    <string name="map_attribution">© OpenStreetMap katkıcıları</string>
+    <string name="map_attribution">© OpenStreetMap</string>
     <string name="map_open_detail">Detayı aç</string>
 
     <!-- İstatistikler -->
@@ -134,11 +134,6 @@
     <string name="stats_note">M%1$s ve üzeri depremler gösterilmektedir. Saatler ve günler Türkiye saatine göredir (şu anki saat ve bugün dahil). İl bilgisi bulunmayan deniz depremleri il listesinde sayılmaz.</string>
 
     <!-- Büyüklük renk kodu -->
-    <string name="magnitude_legend_title">Büyüklük renkleri</string>
-    <string name="magnitude_minor">M &lt; 3</string>
-    <string name="magnitude_light">M 3–4</string>
-    <string name="magnitude_moderate">M 4–5</string>
-    <string name="magnitude_strong">M ≥ 5</string>
 
     <!-- İlk açılış -->
     <string name="onboarding_welcome_title">Sarsıntı\'ya hoş geldiniz</string>
@@ -206,7 +201,7 @@
     <string name="settings_section_about">Hakkında</string>
     <string name="settings_about_text">Sarsıntı bir erken uyarı sistemi değildir. Bilgiler, deprem gerçekleştikten sonra AFAD verileriyle gösterilir.</string>
     <string name="settings_sources_title">Veri kaynakları</string>
-    <string name="settings_sources_text">Deprem verileri: AFAD (deprem.afad.gov.tr). Harita: © OpenStreetMap katkıcıları (ODbL). İl ve ilçe listesi: turkiye-api (MIT lisansı).</string>
+    <string name="settings_sources_text">Deprem verileri: AFAD (deprem.afad.gov.tr). Harita ve toplanma alanları: © OpenStreetMap (ODbL lisansı). İl ve ilçe listesi: turkiye-api (MIT lisansı).</string>
 
     <!-- Deprem bildirimleri (07) -->
     <string name="notification_channel_alerts">Deprem uyarıları</string>
@@ -215,6 +210,15 @@
     <string name="alert_text_near">Konumunuza %1$s km uzaklıkta</string>
     <string name="alert_text_followed">Takip ettiğiniz il: %1$s</string>
     <string name="alert_text_followed_with_distance">Takip ettiğiniz il: %1$s · Konumunuza %2$s km</string>
+    <string name="settings_notifications_summary">%1$d km içinde M%2$d ve üzeri</string>
+    <string name="settings_notifications_summary_followed">%1$s · %2$d il</string>
+    <string name="settings_notifications_permission_off">Bildirim izni verilmedi</string>
+    <string name="settings_notifications_rule_title">Hangi depremler bildirilsin?</string>
+    <string name="settings_notifications_permission_title">Bildirim izni</string>
+    <string name="settings_demo_summary">Deprem detayında demo verisi düğmeleri</string>
+    <string name="settings_about_version">Sürüm %1$s</string>
+    <string name="settings_dev_summary">Sahte deprem, bildirim ve hatırlatma denemeleri</string>
+    <string name="settings_account_title">Anonim hesap</string>
     <string name="settings_notifications_background_note">Kontrol yaklaşık 15 dakikada bir yapılır; pil tasarrufu modunda bildirimler gecikebilir.</string>
 
     <!-- Geliştirici araçları (yalnızca debug derlemesi) -->
@@ -352,7 +356,6 @@
     <string name="kit_never_checked">Henüz kontrol edilmedi</string>
     <string name="kit_mark_checked">Kontrol ettim</string>
     <string name="home_kit_not_started">Afet çantanızı hazırlamak için dokununuz.</string>
-    <string name="home_kit_essential_progress">Temel malzemeler %1$d/%2$d</string>
 
     <string name="notification_channel_kit">Çanta hatırlatmaları</string>
     <string name="notification_channel_kit_desc">Son kullanma tarihleri ve 6 aylık çanta kontrolü</string>
@@ -385,12 +388,12 @@
     <string name="account_connecting">Sunucuya bağlanılıyor…</string>
     <string name="account_signed_in">Anonim hesap: bağlı</string>
     <string name="account_unavailable">Sunucuya bağlanılamadı</string>
-    <string name="account_note">Hesap anonimdir; ad, e-posta veya telefon numarası istenmez. Sunucuya bağlanılamadığında deprem listesi, bildirimler ve Afet Çantam çalışmaya devam eder.</string>
+    <string name="account_note">Hesap anonimdir; ad, e-posta veya telefon numarası istenmez. Sunucuya bağlanılamadığında deprem listesi, bildirimler ve Afet Çantası çalışmaya devam eder.</string>
     <string name="privacy_open">Aydınlatma metnini oku</string>
     <string name="screen_privacy">Aydınlatma metni</string>
     <string name="privacy_intro">Sarsıntı, bir ders projesi olarak geliştirilmektedir. Bu metin, uygulamanın hangi bilgileri nerede tuttuğunu ve bu bilgilerin kimlere görünür olduğunu açıklar.</string>
     <string name="privacy_device_title">Yalnızca bu cihazda tutulanlar</string>
-    <string name="privacy_device_text">Konumum (koordinat, il ve ilçe), bildirim kuralı, takip edilen iller, hane bilgileri, Afet Çantam içeriği ve tema ayarı yalnızca bu cihazda saklanır ve sunucuya gönderilmez. Deprem bildirimlerinin size uyup uymadığı da bu cihazda hesaplanır.</string>
+    <string name="privacy_device_text">Konumum (koordinat, il ve ilçe), bildirim kuralı, takip edilen iller, hane bilgileri, Afet Çantası içeriği ve tema ayarı yalnızca bu cihazda saklanır ve sunucuya gönderilmez. Deprem bildirimlerinin size uyup uymadığı da bu cihazda hesaplanır.</string>
     <string name="privacy_account_title">Hesap</string>
     <string name="privacy_account_text">Uygulama ilk açılışta sizin için anonim bir hesap oluşturur (Firebase Authentication). Sunucuda (Cloud Firestore) bu hesaba ait bir kayıtta yalnızca görünen adınız ve bildirim gönderebilmek için cihazınızın bildirim anahtarı (FCM token) bulunur. Bu kaydı yalnızca siz okuyabilirsiniz.</string>
     <string name="privacy_felt_title">"Hissettiniz mi?" yanıtları</string>
@@ -438,8 +441,6 @@
     <string name="felt_demo_clear">Demo verisini sil</string>
     <string name="felt_demo_failed">Bu deprem için demo verisi üretilemedi.</string>
     <string name="settings_section_demo">Sunum modu</string>
-    <string name="settings_demo_mode">Demo verisi düğmelerini göster</string>
-    <string name="settings_demo_note">Sunum için. Açıkken deprem detayında "Demo verisi üret" düğmesi görünür. Demo yanıtları yalnızca bu cihazda tutulur, sunucuya gönderilmez ve "Demo veri" etiketiyle gösterilir; uygulama kapatılınca silinir.</string>
 
     <!-- 12: Aile Çemberi -->
     <string name="circle_intro_title">Yakınlarınızla durum paylaşın</string>
@@ -487,7 +488,6 @@
     <string name="circle_error_display_name_short">Ad en az 2 karakter olmalıdır.</string>
     <string name="circle_error_display_name_long">Ad en fazla 30 karakter olabilir.</string>
     <string name="circle_error_code">Davet kodu 6 rakamdan oluşmalıdır.</string>
-    <string name="home_circle_none">Henüz bir çembere katılmadınız. Yakınlarınızla durum paylaşmak için bir çember kurabilirsiniz.</string>
     <string name="home_circle_help">Yardım isteyen: %1$s</string>
 
     <!-- 12c: depreme bağlı yanıt -->
@@ -566,32 +566,44 @@
     <string name="assembly_edevlet">e-Devlet\'te sorgula</string>
     <string name="assembly_source_note">Veriler OpenStreetMap gönüllülerinden gelir ve uygulamanın içinde bulunur; internet yokken de çalışır. Türkiye\'deki resmî toplanma alanlarının yalnızca küçük bir kısmı kayıtlı olduğundan listede sizin alanınız olmayabilir. Resmî toplanma alanınızı e-Devlet\'ten öğrenebilirsiniz.</string>
     <string name="map_assembly_toggle">Toplanma alanları</string>
-    <string name="home_assembly_title">En yakın toplanma alanı</string>
-    <string name="home_assembly_distance">Konumunuza %1$s</string>
-    <string name="home_assembly_prompt">Konumunuzun yakınındaki toplanma alanlarını görmek için dokununuz.</string>
 
-    <!-- Ana Sayfa (16) -->
-    <string name="home_latest_title">Son deprem</string>
+    <!-- Ana Sayfa (16, 17: tasarım "D") -->
+    <string name="home_location_unset">Konum yok</string>
+    <string name="home_status_quiet">Yakın zamanda çevrenizde önemli bir deprem olmadı</string>
+    <string name="home_status_scope">Son 7 gün · %1$d km içinde M%2$d ve üzeri</string>
+    <string name="home_status_scope_followed">Son 7 gün · %1$d km içinde M%2$d ve üzeri · %3$d il</string>
+    <string name="home_status_scope_followed_only">Son 7 gün · takip ettiğiniz illerde M%1$d ve üzeri</string>
+    <string name="home_status_match_distance">%1$s · Konumunuza %2$s km</string>
+    <string name="home_status_match_followed">%1$s · Takip ettiğiniz il</string>
+    <string name="home_status_no_home">Size yakın depremleri görmek için konumunuzu belirleyiniz</string>
+    <string name="home_status_no_home_action">Dokununuz</string>
+    <string name="home_latest_title">Türkiye\'de son deprem</string>
     <string name="home_latest_empty">Henüz kaydedilmiş deprem yok. Depremler sekmesinden verileri yenileyebilirsiniz.</string>
-    <string name="home_latest_when">%1$s · %2$s</string>
-    <string name="home_latest_distance">Konumunuza %1$s km</string>
+    <string name="home_km">%1$s km</string>
     <string name="home_last_day_title">Son 24 saat</string>
-    <string name="home_last_day_count">%1$d deprem (M%2$s ve üzeri)</string>
-    <string name="home_last_day_strongest">En büyük: M%1$s · %2$s</string>
-    <string name="home_last_day_near">Konumunuzun %1$d km çevresinde: %2$d deprem</string>
-    <string name="home_last_day_none">Son 24 saatte M%1$s ve üzeri deprem kaydedilmedi.</string>
+    <string name="home_last_day_strongest_short">deprem · en büyük M%1$s</string>
+    <string name="home_last_day_none_short">deprem kaydedilmedi</string>
+    <string name="home_near_title">Çevrenizde</string>
+    <string name="home_near_detail">%1$d km içinde, 24 saat</string>
+    <string name="home_near_no_home">Konum belirlenmedi</string>
     <string name="home_quick_map">Harita</string>
-    <string name="home_quick_statistics">İstatistikler</string>
+    <string name="home_quick_statistics">İstatistik</string>
+    <string name="home_circle_none_short">Bir çember kurabilir ya da katılabilirsiniz</string>
+    <string name="home_assembly_title_short">Toplanma alanı</string>
+    <string name="home_assembly_nearest">En yakın: %1$s</string>
+    <string name="home_assembly_prompt_short">Yakınınızdaki alanları görmek için dokununuz</string>
 
-    <!-- Ana ekran widget'ı (16, 16b: bildirim kuralına göre) -->
-    <string name="widget_description">Bildirim kuralınıza uyan son deprem</string>
-    <string name="widget_header_rule">Sizin için · %1$d km içinde M%2$s+</string>
-    <string name="widget_header_rule_followed">Sizin için · %1$d km içinde M%2$s+ · %3$d il</string>
-    <string name="widget_header_followed_only">Takip ettiğiniz iller · M%1$s+</string>
-    <string name="widget_no_rule">Size uygun depremleri görmek için uygulamada konumunuzu belirleyiniz.</string>
-    <string name="widget_no_match">Son 7 günde kuralınıza uyan deprem yok.</string>
-    <string name="widget_distance">%1$s km</string>
-    <string name="widget_followed">Takip edilen il</string>
-    <string name="widget_last_day">Türkiye, son 24 saat: %1$d deprem · en büyük M%2$s %3$s</string>
-    <string name="widget_last_day_none">Türkiye, son 24 saat: deprem kaydedilmedi</string>
+    <!-- Ana ekran widget'ı (16, 16b: bildirim kuralına göre; 17: tasarım "D") -->
+    <string name="widget_description">Yakınınızdaki son deprem ve son 24 saatin özeti</string>
+    <string name="widget_quiet_title">Çevrenizde deprem olmadı</string>
+    <string name="widget_quiet_scope">Son 7 gün · %1$d km, M%2$d+</string>
+    <string name="widget_quiet_scope_followed">Son 7 gün · %1$d km, M%2$d+ · %3$d il</string>
+    <string name="widget_quiet_scope_followed_only">Son 7 gün · takip ettiğiniz iller, M%1$d+</string>
+    <string name="widget_no_rule_title">Konumunuzu belirleyiniz</string>
+    <string name="widget_no_rule_text">Yakınınızdaki depremleri görmek için dokununuz</string>
+    <string name="widget_match_distance">%1$s · Konumunuza %2$s km</string>
+    <string name="widget_match_followed">%1$s · Takip edilen il</string>
+    <string name="widget_cell_count">Türkiye, 24 sa</string>
+    <string name="widget_cell_strongest">en büyük</string>
+    <string name="widget_cell_near">çevrenizde</string>
 </resources>

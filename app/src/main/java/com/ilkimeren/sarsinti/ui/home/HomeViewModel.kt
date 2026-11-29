@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ilkimeren.sarsinti.data.model.EarthquakeQuery
+import com.ilkimeren.sarsinti.data.model.UserSettings
 import com.ilkimeren.sarsinti.data.repository.AssemblyAreaRepository
 import com.ilkimeren.sarsinti.data.repository.CircleRepository
 import com.ilkimeren.sarsinti.data.repository.CircleState
@@ -40,6 +41,11 @@ class HomeViewModel(
 
     private val homeLocation = settingsRepository.settings.map { it.homeLocation }.distinctUntilChanged()
 
+    /** Kişisel durum için gereken ayarlar (kural, Konumum, takip edilen iller). */
+    private val ruleSettings = settingsRepository.settings
+        .map { UserSettings(homeLocation = it.homeLocation, notificationRule = it.notificationRule, followedProvinces = it.followedProvinces) }
+        .distinctUntilChanged()
+
     /** "x dk önce" ve "son 24 saat" dakikada bir güncellenir. */
     private val ticker = flow {
         while (true) {
@@ -50,13 +56,20 @@ class HomeViewModel(
 
     private val earthquakes = combine(
         earthquakeRepository.observeEarthquakes(EarthquakeQuery.ALL_CACHED),
-        homeLocation,
+        ruleSettings,
         earthquakeRepository.lastUpdatedMillis,
         ticker,
-    ) { list, home, lastUpdated, now ->
+    ) { list, settings, lastUpdated, now ->
+        val home = settings.homeLocation
         val latest = HomeSummaryCalculator.latest(list)
         HomeEarthquakes(
             isLoaded = true,
+            status = PersonalStatus(
+                rule = settings.notificationRule,
+                hasHome = home != null,
+                followedProvinceCount = settings.followedProvinces.size,
+                match = HomeSummaryCalculator.latestMatching(list, settings, now),
+            ),
             latest = latest,
             latestDistanceKm = latest?.let { HomeSummaryCalculator.distanceKm(home, it) },
             lastDay = HomeSummaryCalculator.lastDay(list, home, now),
@@ -84,9 +97,11 @@ class HomeViewModel(
         kitStatusProvider.status,
         circle,
         nearestAssembly,
-    ) { quakes, kit, (circleKnown, board), nearest ->
+        homeLocation,
+    ) { quakes, kit, (circleKnown, board), nearest, home ->
         HomeUiState(
             isLoaded = true,
+            locationLabel = home?.let { listOfNotNull(it.district, it.province).joinToString(", ").ifEmpty { null } },
             earthquakes = quakes,
             kit = kit,
             circleKnown = circleKnown,

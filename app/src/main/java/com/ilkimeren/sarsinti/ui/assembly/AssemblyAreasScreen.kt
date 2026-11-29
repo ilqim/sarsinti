@@ -24,9 +24,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,6 +43,8 @@ import com.ilkimeren.sarsinti.data.model.AssemblyArea
 import com.ilkimeren.sarsinti.data.model.HomeLocation
 import com.ilkimeren.sarsinti.data.model.LocationSource
 import com.ilkimeren.sarsinti.data.model.NearbyAssemblyArea
+import com.ilkimeren.sarsinti.ui.components.OsmAttribution
+import com.ilkimeren.sarsinti.ui.components.PillSegmentedRow
 import com.ilkimeren.sarsinti.ui.components.SarsintiTopBar
 import com.ilkimeren.sarsinti.ui.components.formatDistanceKm
 import com.ilkimeren.sarsinti.ui.location.rememberLocationSettingsRequest
@@ -108,7 +107,7 @@ fun AssemblyAreasContent(
 ) {
     Scaffold(
         modifier = modifier,
-        topBar = { SarsintiTopBar(titleRes = R.string.screen_assembly_areas, onBack = onBack) },
+        topBar = { SarsintiTopBar(titleRes = R.string.screen_assembly_areas, onBack = onBack, iconRes = R.drawable.ic_flag) },
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -137,26 +136,19 @@ private fun SourceSelector(uiState: AssemblyAreasUiState, onChange: (AssemblySou
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            val options = AssemblySource.entries
-            options.forEachIndexed { index, source ->
-                SegmentedButton(
-                    selected = source == uiState.source,
-                    onClick = { onChange(source) },
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                    label = {
-                        Text(
-                            stringResource(
-                                when (source) {
-                                    AssemblySource.HOME -> R.string.assembly_source_home
-                                    AssemblySource.CURRENT -> R.string.assembly_source_current
-                                },
-                            ),
-                        )
+        PillSegmentedRow(
+            options = AssemblySource.entries,
+            selected = uiState.source,
+            label = { source ->
+                stringResource(
+                    when (source) {
+                        AssemblySource.HOME -> R.string.assembly_source_home
+                        AssemblySource.CURRENT -> R.string.assembly_source_current
                     },
                 )
-            }
-        }
+            },
+            onSelect = onChange,
+        )
         val origin = when (uiState.source) {
             AssemblySource.HOME -> uiState.homeLocation?.placeLabel()?.let {
                 stringResource(R.string.assembly_origin_home, it)
@@ -301,11 +293,7 @@ private fun SourceNote(onEDevlet: () -> Unit) {
         TextButton(onClick = onEDevlet, contentPadding = PaddingValues(0.dp)) {
             Text(stringResource(R.string.assembly_edevlet))
         }
-        Text(
-            stringResource(R.string.map_attribution),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        OsmAttribution()
     }
 }
 

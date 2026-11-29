@@ -5,8 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,9 +19,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -27,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -39,8 +42,9 @@ import com.ilkimeren.sarsinti.data.model.FeltEligibility
 import com.ilkimeren.sarsinti.data.model.NearbyEarthquake
 import com.ilkimeren.sarsinti.data.repository.EarthquakeSyncPolicy
 import com.ilkimeren.sarsinti.ui.components.MagnitudeBadge
-import com.ilkimeren.sarsinti.ui.components.dialEmergency
+import com.ilkimeren.sarsinti.ui.components.OsmAttribution
 import com.ilkimeren.sarsinti.ui.components.SarsintiTopBar
+import com.ilkimeren.sarsinti.ui.components.dialEmergency
 import com.ilkimeren.sarsinti.ui.components.formatCoordinates
 import com.ilkimeren.sarsinti.ui.components.formatDistanceKm
 import com.ilkimeren.sarsinti.ui.components.formatMagnitude
@@ -100,7 +104,7 @@ fun EarthquakeDetailContent(
     }
     Scaffold(
         modifier = modifier,
-        topBar = { SarsintiTopBar(titleRes = R.string.screen_earthquake_detail, onBack = onBack) },
+        topBar = { SarsintiTopBar(titleRes = R.string.screen_earthquake_detail, onBack = onBack, iconRes = R.drawable.ic_seismograph) },
     ) { innerPadding ->
         val contentModifier = Modifier
             .fillMaxSize()
@@ -145,10 +149,10 @@ private fun DetailBody(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(key = "header") { Header(earthquake, nowMillis) }
-        item(key = "info") { InfoCard(earthquake, distanceFromHomeKm) }
-        item(key = "map") { LocationMap(earthquake) }
+        // 17 (tasarım "D"): özet kartı (rozet, yer, zaman, küçük harita, üç hücre), hissedilme, ayrıntılar.
+        item(key = "summary") { SummaryCard(earthquake, nowMillis, distanceFromHomeKm) }
         item(key = "felt") { FeltSection(state = felt, actions = feltActions) }
+        item(key = "info") { InfoCard(earthquake) }
         item(key = "nearby_title") { NearbyTitle() }
         if (nearby.isEmpty()) {
             item(key = "nearby_empty") {
@@ -165,33 +169,84 @@ private fun DetailBody(
     }
 }
 
+/** Özet (17): rozet + yer + zaman, küçük harita, altta üç hücre (derinlik · uzaklık · il/ilçe). */
 @Composable
-private fun Header(earthquake: Earthquake, nowMillis: Long) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MagnitudeBadge(magnitude = earthquake.magnitude, type = earthquake.magnitudeType, size = 72.dp)
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+private fun SummaryCard(earthquake: Earthquake, nowMillis: Long, distanceFromHomeKm: Double?) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = earthquake.location.ifBlank { stringResource(R.string.earthquake_unknown_location) },
-                style = MaterialTheme.typography.titleLarge,
+            MagnitudeBadge(magnitude = earthquake.magnitude, type = earthquake.magnitudeType, size = 64.dp)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = earthquake.location.ifBlank { stringResource(R.string.earthquake_unknown_location) },
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = stringResource(
+                        R.string.earthquake_time_with_relative,
+                        TurkeyTime.formatDateTime(earthquake.timeMillis),
+                        relativeTimeText(eventMillis = earthquake.timeMillis, nowMillis = nowMillis),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        LocationMap(earthquake)
+        Row(Modifier.height(IntrinsicSize.Min)) {
+            SummaryCell(
+                value = stringResource(R.string.detail_depth_value, formatOneDecimal(earthquake.depthKm)),
+                label = stringResource(R.string.detail_cell_depth),
             )
+            CellDivider()
+            SummaryCell(
+                value = distanceFromHomeKm?.let { stringResource(R.string.detail_depth_value, formatDistanceKm(it)) } ?: "–",
+                label = stringResource(R.string.detail_cell_distance),
+            )
+            CellDivider()
+            SummaryCell(
+                value = earthquake.district ?: earthquake.province ?: "–",
+                label = if (earthquake.district != null) earthquake.province.orEmpty() else stringResource(R.string.detail_cell_province),
+            )
+        }
+        if (distanceFromHomeKm == null) {
             Text(
-                text = relativeTimeText(eventMillis = earthquake.timeMillis, nowMillis = nowMillis),
-                style = MaterialTheme.typography.bodyMedium,
+                text = stringResource(R.string.detail_distance_unavailable),
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
             )
         }
     }
 }
 
 @Composable
-private fun InfoCard(earthquake: Earthquake, distanceFromHomeKm: Double?) {
-    val provinceDistrict = listOfNotNull(earthquake.province, earthquake.district).joinToString(" / ")
+private fun RowScope.SummaryCell(value: String, label: String) {
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+    ) {
+        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    }
+}
+
+@Composable
+private fun CellDivider() {
+    VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+}
+
+/** Ayrıntılar: büyüklük türü, tam saat, merkez üssü, AFAD kimliği. */
+@Composable
+private fun InfoCard(earthquake: Earthquake) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 4.dp)) {
             InfoRow(
@@ -209,23 +264,7 @@ private fun InfoCard(earthquake: Earthquake, distanceFromHomeKm: Double?) {
             InfoDivider()
             InfoRow(R.string.detail_time, TurkeyTime.formatDateTime(earthquake.timeMillis))
             InfoDivider()
-            InfoRow(R.string.detail_depth, stringResource(R.string.detail_depth_value, formatOneDecimal(earthquake.depthKm)))
-            if (provinceDistrict.isNotEmpty()) {
-                InfoDivider()
-                InfoRow(R.string.detail_province_district, provinceDistrict)
-            }
-            InfoDivider()
             InfoRow(R.string.detail_coordinates, formatCoordinates(earthquake.latitude, earthquake.longitude))
-            InfoDivider()
-            InfoRow(
-                labelRes = R.string.detail_distance_to_me,
-                value = if (distanceFromHomeKm == null) {
-                    stringResource(R.string.detail_distance_unavailable)
-                } else {
-                    stringResource(R.string.detail_depth_value, formatDistanceKm(distanceFromHomeKm))
-                },
-                isValueMuted = distanceFromHomeKm == null,
-            )
             InfoDivider()
             InfoRow(R.string.detail_event_id, earthquake.eventId)
         }
@@ -263,39 +302,33 @@ private fun InfoDivider() {
 }
 
 /**
- * Merkez üssünü gösteren küçük, sabit harita. Kaydırılamaz: sayfa kaydırılırken parmağın haritaya
+ * Merkez üssünü gösteren küçük, sabit harita (17: özet kartının içinde). Kaydırılamaz: sayfa kaydırılırken parmağın haritaya
  * takılmaması için üstüne dokunmaları yutan şeffaf bir katman konur.
  */
 @Composable
 private fun LocationMap(earthquake: Earthquake) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(160.dp),
+    ) {
+        EarthquakeMap(
+            earthquakes = listOf(earthquake),
+            selectedEventId = earthquake.eventId,
+            initialCamera = MapCamera(earthquake.latitude, earthquake.longitude, zoom = LOCATION_MAP_ZOOM),
+            interactive = false,
+            modifier = Modifier.matchParentSize(),
+        )
         Box(
+            Modifier
+                .matchParentSize()
+                .pointerInput(Unit) {},
+        )
+        OsmAttribution(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(200.dp),
-        ) {
-            EarthquakeMap(
-                earthquakes = listOf(earthquake),
-                selectedEventId = earthquake.eventId,
-                initialCamera = MapCamera(earthquake.latitude, earthquake.longitude, zoom = LOCATION_MAP_ZOOM),
-                interactive = false,
-                modifier = Modifier.matchParentSize(),
-            )
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .pointerInput(Unit) {},
-            )
-            Text(
-                text = stringResource(R.string.map_attribution),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
-            )
-        }
+                .align(Alignment.BottomEnd)
+                .padding(4.dp),
+        )
     }
 }
 

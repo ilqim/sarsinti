@@ -15,7 +15,7 @@ import kotlinx.serialization.json.Json
  * OpenStreetMap'teki `emergency=assembly_point` kayıtlarının Türkiye'deki tamamı (overpass-turbo'dan
  * dışa aktarılıp `tools/convert_assembly_areas.py` ile dönüştürüldü). İnternet yokken de (deprem anı)
  * arama yapılabilsin, Overpass sunucusu yanıt vermese de liste boş kalmasın diye. © OpenStreetMap
- * katkıcıları, ODbL. İlk istekte okunur, sonra bellekte tutulur.
+ * katkıda bulunanlar, ODbL. İlk istekte okunur, sonra bellekte tutulur.
  */
 class AssemblyAreaAssets(context: Context) {
 

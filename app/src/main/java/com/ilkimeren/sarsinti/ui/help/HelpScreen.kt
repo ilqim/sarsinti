@@ -101,7 +101,7 @@ fun HelpContent(
 ) {
     Scaffold(
         modifier = modifier,
-        topBar = { SarsintiTopBar(titleRes = R.string.help_title, onBack = onBack) },
+        topBar = { SarsintiTopBar(titleRes = R.string.help_title, onBack = onBack, iconRes = R.drawable.ic_call) },
     ) { innerPadding ->
         Column(
             modifier = Modifier

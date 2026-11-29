@@ -1,5 +1,9 @@
 package com.ilkimeren.sarsinti.ui.circle
 
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.text.style.TextAlign
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -32,10 +36,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -51,9 +53,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -64,6 +64,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ilkimeren.sarsinti.R
+import com.ilkimeren.sarsinti.ui.components.ExpandChevron
 import com.ilkimeren.sarsinti.data.model.BoardRow
 import com.ilkimeren.sarsinti.data.model.Circle
 import com.ilkimeren.sarsinti.data.model.CircleBoard
@@ -194,7 +195,7 @@ fun FamilyCircleContent(
     Scaffold(
         modifier = modifier,
         // 12.5: alt çubukta kendi sekmesi; sekmenin ilk ekranı olduğu için geri oku yok.
-        topBar = { SarsintiTopBar(titleRes = R.string.screen_family_circle) },
+        topBar = { SarsintiTopBar(titleRes = R.string.screen_family_circle, iconRes = R.drawable.ic_group) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         val contentModifier = Modifier
@@ -301,16 +302,12 @@ private fun InCircle(
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.weight(1f),
                     )
-                    Icon(
-                        painterResource(R.drawable.ic_expand_more),
-                        contentDescription = null,
-                        modifier = Modifier.rotate(if (showEarlier) 180f else 0f),
-                    )
+                    ExpandChevron(showEarlier)
                 }
             }
             if (showEarlier) {
                 items(board.earlier, key = { "block-${it.eventId}" }) { block ->
-                    QuakeBlockCard(block, isLatest = false, uiState, actions)
+                    Box(Modifier.animateItem()) { QuakeBlockCard(block, isLatest = false, uiState, actions) }
                 }
             }
         }
@@ -371,19 +368,20 @@ private fun MyOpenHelpActions(eventId: String, colors: MagnitudeColorPair, actio
     var confirm by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
         EmergencyCallButton(onClick = actions.onCallEmergency, compact = true, inverted = true)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // 17f eşit yükseklik: iki düğme aynı boyda, yazıları ortalı.
+        Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = { actions.onOpenHelpScreen(eventId) },
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.content),
                 border = BorderStroke(1.dp, colors.content),
-                modifier = Modifier.weight(1f),
-            ) { Text(stringResource(R.string.help_open_screen)) }
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+            ) { Text(stringResource(R.string.help_open_screen), textAlign = TextAlign.Center) }
             OutlinedButton(
                 onClick = { confirm = true },
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.content),
                 border = BorderStroke(1.dp, colors.content),
-                modifier = Modifier.weight(1f),
-            ) { Text(stringResource(R.string.help_resolve)) }
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+            ) { Text(stringResource(R.string.help_resolve), textAlign = TextAlign.Center) }
         }
     }
     if (confirm) {
@@ -540,7 +538,7 @@ private fun MemberRow(row: BoardRow, nowMillis: Long, actions: CircleActions) {
 @Composable
 private fun OwnerMembersCard(state: CircleState.InCircle, actions: CircleActions) {
     val names = state.members.associate { it.uid to it.displayName }
-    OutlinedCard(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(R.string.circle_members_title), style = MaterialTheme.typography.titleMedium)
             state.circle.memberUids.forEach { uid ->
@@ -564,7 +562,7 @@ private fun OwnerMembersCard(state: CircleState.InCircle, actions: CircleActions
 
 @Composable
 private fun LocationPermissionCard(actions: CircleActions) {
-    OutlinedCard(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.circle_location_permission), style = MaterialTheme.typography.bodyMedium)
             OutlinedButton(onClick = actions.onRequestLocationPermission) {

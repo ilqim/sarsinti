@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -14,6 +15,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -21,10 +25,10 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.ilkimeren.sarsinti.ui.earthquakes.EARTHQUAKES_VIEW_KEY
+import com.ilkimeren.sarsinti.ui.earthquakes.EarthquakesSelections
+import com.ilkimeren.sarsinti.ui.earthquakes.earthquakesSelections
 import com.ilkimeren.sarsinti.ui.earthquakes.EarthquakesView
 import com.ilkimeren.sarsinti.ui.navigation.EarthquakeDetailRoute
-import com.ilkimeren.sarsinti.ui.navigation.EarthquakesRoute
 import com.ilkimeren.sarsinti.ui.navigation.HelpRoute
 import com.ilkimeren.sarsinti.ui.navigation.SarsintiNavHost
 import com.ilkimeren.sarsinti.ui.navigation.TopLevelDestination
@@ -49,6 +53,7 @@ fun SarsintiApp(
         onDeepLinkOpened()
     }
 
+    val selections = earthquakesSelections()
     Scaffold(
         // Üst kenar boşluklarını her ekranın kendi üst çubuğu yönetir.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -57,7 +62,7 @@ fun SarsintiApp(
                 currentDestination = currentDestination,
                 onTabSelected = { tab ->
                     if (currentDestination.isInTab(tab)) {
-                        navController.popToTabStart(tab)
+                        navController.popToTabStart(tab, selections)
                     } else {
                         navController.navigateToTab(tab)
                     }
@@ -85,7 +90,17 @@ private fun SarsintiBottomBar(
                 selected = currentDestination.isInTab(tab),
                 onClick = { onTabSelected(tab) },
                 icon = { Icon(painterResource(tab.iconRes), contentDescription = null) },
-                label = { Text(stringResource(tab.labelRes)) },
+                // 17e (kullanıcı isteği): "Aile Çemberi" ve "Afet Çantası" kesilmesin; gerekirse iki satır,
+                // ortalı (simgenin altında).
+                label = {
+                    Text(
+                        stringResource(tab.labelRes),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelSmall.copy(lineHeight = 13.sp),
+                    )
+                },
             )
         }
     }
@@ -98,31 +113,46 @@ private fun NavDestination?.isInTab(tab: TopLevelDestination): Boolean =
  * Seçili sekmeye tekrar dokunuldu: sekmenin ilk ekranına dönülür (ör. Ayarlar açıkken
  * "Daha Fazla"ya dokunmak). Depremler'de ilk ekran Liste'dir: Harita açıksa Liste'ye geçilir (12.5).
  */
-private fun NavHostController.popToTabStart(tab: TopLevelDestination) {
+private fun NavHostController.popToTabStart(tab: TopLevelDestination, selections: EarthquakesSelections) {
     popBackStack(route = tab.startRoute, inclusive = false)
-    if (tab == TopLevelDestination.EARTHQUAKES) {
-        getBackStackEntry(EarthquakesRoute).savedStateHandle[EARTHQUAKES_VIEW_KEY] = EarthquakesView.LIST
-    }
+    if (tab == TopLevelDestination.EARTHQUAKES) selections.view.value = EarthquakesView.LIST
 }
 
 /** Depremler sekmesine geçip deprem detayını açar (bildirim, widget, Ana Sayfa). */
-internal fun NavHostController.openEarthquakeDetail(eventId: String, openFelt: Boolean = false) {
+internal fun NavHostController.openEarthquakeDetail(eventId: String, openFelt: Boolean = false, fromHome: Boolean = false) {
     navigateToTab(TopLevelDestination.EARTHQUAKES)
-    navigate(EarthquakeDetailRoute(eventId, openFelt))
+    navigate(EarthquakeDetailRoute(eventId, openFelt, fromHome))
+}
+
+/**
+ * Ana Sayfa'dan başka bir sekmedeki ekranı açar (17): ekran o sekmede açılır (sekme seçili görünür),
+ * ama geri tuşu ve sol üstteki ok Ana Sayfa'ya döndürür ([returnFromHomeShortcut]).
+ */
+internal fun NavHostController.openFromHome(tab: TopLevelDestination, route: Any) {
+    navigateToTab(tab)
+    navigate(route)
+}
+
+/** Ana Sayfa'dan açılan ekrandan dönüş: ekran kapanır ve Ana Sayfa sekmesine geçilir. */
+internal fun NavHostController.returnFromHomeShortcut() {
+    popBackStack()
+    navigateToTab(TopLevelDestination.HOME)
 }
 
 /** Depremler sekmesinin ilk ekranını istenen görünümle (Liste / Harita) açar (16: Ana Sayfa kısayolları). */
-internal fun NavHostController.openEarthquakesView(view: EarthquakesView) {
+internal fun NavHostController.openEarthquakesView(view: EarthquakesView, selections: EarthquakesSelections) {
+    selections.view.value = view
     navigateToTab(TopLevelDestination.EARTHQUAKES)
-    popBackStack(route = EarthquakesRoute, inclusive = false)
-    getBackStackEntry(EarthquakesRoute).savedStateHandle[EARTHQUAKES_VIEW_KEY] = view
 }
 
-/** Sekmeler arası geçişte her sekmenin kendi geçmişi korunur (kullanıcı kararı, 06), geri tuşu Ana Sayfa'ya döner. */
+/**
+ * Sekmeler arası geçiş (17f, seçenek B): her sekme ilk ekranından ve en üstten açılır; alt ekranlar ve
+ * kaydırma konumu hatırlanmaz. Kullanıcının seçimleri (filtreler, Liste/Harita, harita süresi)
+ * [EarthquakesSelections]'ta durduğu için korunur. Geri tuşu Ana Sayfa'ya döner.
+ */
 internal fun NavHostController.navigateToTab(tab: TopLevelDestination) {
     navigate(tab.route) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
+        popUpTo(graph.findStartDestination().id)
         launchSingleTop = true
-        restoreState = true
     }
 }

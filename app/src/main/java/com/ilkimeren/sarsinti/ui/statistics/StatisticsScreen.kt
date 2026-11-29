@@ -1,5 +1,6 @@
 package com.ilkimeren.sarsinti.ui.statistics
 
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,12 +20,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,6 +51,7 @@ import com.ilkimeren.sarsinti.data.model.NearbyEarthquake
 import com.ilkimeren.sarsinti.data.model.RegionSummary
 import com.ilkimeren.sarsinti.data.model.StatisticsPeriod
 import com.ilkimeren.sarsinti.data.repository.EarthquakeSyncPolicy
+import com.ilkimeren.sarsinti.ui.components.PillSegmentedRow
 import com.ilkimeren.sarsinti.ui.components.SarsintiTopBar
 import com.ilkimeren.sarsinti.ui.components.formatDistanceKm
 import com.ilkimeren.sarsinti.ui.components.formatMagnitude
@@ -87,7 +85,7 @@ fun StatisticsContent(
 ) {
     Scaffold(
         modifier = modifier,
-        topBar = { SarsintiTopBar(titleRes = R.string.screen_statistics, onBack = onBack) },
+        topBar = { SarsintiTopBar(titleRes = R.string.screen_statistics, onBack = onBack, iconRes = R.drawable.ic_chart) },
     ) { innerPadding ->
         val stats = uiState.statistics
         LazyColumn(
@@ -147,44 +145,39 @@ fun StatisticsContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PeriodSelector(
     selected: StatisticsPeriod,
     onSelect: (StatisticsPeriod) -> Unit,
 ) {
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        val options = StatisticsPeriod.entries
-        options.forEachIndexed { index, period ->
-            SegmentedButton(
-                selected = period == selected,
-                onClick = { onSelect(period) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                label = { Text(stringResource(period.labelRes)) },
-            )
-        }
-    }
+    PillSegmentedRow(
+        options = StatisticsPeriod.entries,
+        selected = selected,
+        label = { stringResource(it.labelRes) },
+        onSelect = onSelect,
+    )
 }
 
 @Composable
 private fun SummaryRow(stats: EarthquakeStatistics, period: StatisticsPeriod) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // 17f eşit yükseklik kuralı: üç kart en uzunu kadar, yazılar üstte.
+    Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SummaryCard(
             label = stringResource(R.string.stats_total),
             value = stats.total.toString(),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).fillMaxHeight(),
         )
         SummaryCard(
             label = stringResource(if (period.isHourly) R.string.stats_hourly_average else R.string.stats_daily_average),
             value = formatOneDecimal(stats.averagePerBucket),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).fillMaxHeight(),
         )
         val strongest = stats.strongest
         SummaryCard(
             label = stringResource(R.string.stats_strongest),
             value = strongest?.let { "M" + formatMagnitude(it.magnitude) } ?: "–",
             detail = strongest?.let { it.province ?: it.location },
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).fillMaxHeight(),
         )
     }
 }

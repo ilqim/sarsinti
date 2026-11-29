@@ -1,37 +1,63 @@
 package com.ilkimeren.sarsinti.ui.home
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.remember
+import com.ilkimeren.sarsinti.ui.components.PulsingDot
+import com.ilkimeren.sarsinti.ui.components.pressScale
+import com.ilkimeren.sarsinti.ui.components.rememberCountUp
+import com.ilkimeren.sarsinti.ui.components.rememberEntranceValue
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,24 +66,22 @@ import com.ilkimeren.sarsinti.R
 import com.ilkimeren.sarsinti.data.model.CircleBoard
 import com.ilkimeren.sarsinti.data.model.CircleStatus
 import com.ilkimeren.sarsinti.data.model.Earthquake
-import com.ilkimeren.sarsinti.data.model.ExpiryStatus
 import com.ilkimeren.sarsinti.data.model.KitProgress
 import com.ilkimeren.sarsinti.data.model.NearbyAssemblyArea
-import com.ilkimeren.sarsinti.data.repository.EarthquakeSyncPolicy
+import com.ilkimeren.sarsinti.data.model.NotificationRule
 import com.ilkimeren.sarsinti.data.repository.KitStatus
 import com.ilkimeren.sarsinti.ui.assembly.distanceText
 import com.ilkimeren.sarsinti.ui.assembly.openAssemblyDirections
 import com.ilkimeren.sarsinti.ui.circle.statusColors
 import com.ilkimeren.sarsinti.ui.components.MagnitudeBadge
-import com.ilkimeren.sarsinti.ui.components.MagnitudeLegend
-import com.ilkimeren.sarsinti.ui.components.SarsintiTopBar
 import com.ilkimeren.sarsinti.ui.components.dialEmergency
 import com.ilkimeren.sarsinti.ui.components.formatDistanceKm
 import com.ilkimeren.sarsinti.ui.components.formatMagnitude
 import com.ilkimeren.sarsinti.ui.components.relativeTimeText
-import com.ilkimeren.sarsinti.ui.kit.expiryColors
 import com.ilkimeren.sarsinti.ui.theme.SarsintiTheme
+import com.ilkimeren.sarsinti.util.AlertReason
 import com.ilkimeren.sarsinti.util.DaySummary
+import com.ilkimeren.sarsinti.util.EarthquakeAlert
 import com.ilkimeren.sarsinti.util.HomeSummaryCalculator
 import com.ilkimeren.sarsinti.util.TurkeyTime
 
@@ -71,12 +95,14 @@ data class HomeActions(
     val onOpenKit: () -> Unit = {},
     val onOpenCircle: () -> Unit = {},
     val onOpenAssemblyAreas: () -> Unit = {},
+    val onOpenHomeLocation: () -> Unit = {},
     val onAssemblyDirections: (NearbyAssemblyArea, String) -> Unit = { _, _ -> },
 )
 
 /**
- * Ana Sayfa (16'da son hali): son deprem, son 24 saat, hızlı erişim, Aile Çemberi, en yakın
- * toplanma alanı, Afet Çantam. Açık yardım isteği varsa Aile Çemberi kartı en üstte.
+ * Ana Sayfa (17, tasarım "D"): başlık + konum, kişisel durum kartı, Türkiye'de son deprem, son 24 saat
+ * ve çevrenizde, hızlı erişim (Harita · İstatistik · 112), Aile Çemberi + toplanma alanı, Afet Çantası
+ * (Temel / Önerilen). Açık yardım isteği varsa kırmızı Aile Çemberi kartı en üstte.
  */
 @Composable
 fun HomeScreen(
@@ -87,6 +113,7 @@ fun HomeScreen(
     onOpenKit: () -> Unit,
     onOpenCircle: () -> Unit,
     onOpenAssemblyAreas: () -> Unit,
+    onOpenHomeLocation: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
@@ -104,6 +131,7 @@ fun HomeScreen(
             onOpenKit = onOpenKit,
             onOpenCircle = onOpenCircle,
             onOpenAssemblyAreas = onOpenAssemblyAreas,
+            onOpenHomeLocation = onOpenHomeLocation,
             onAssemblyDirections = { nearby, label ->
                 context.openAssemblyDirections(nearby.area.latitude, nearby.area.longitude, label)
             },
@@ -120,146 +148,545 @@ fun HomeContent(
 ) {
     Scaffold(
         modifier = modifier,
-        topBar = { SarsintiTopBar(titleRes = R.string.app_name) },
+        topBar = { HomeHeader(uiState.locationLabel, actions.onOpenHomeLocation) },
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val showCircle = uiState.circleKnown
-            if (showCircle && uiState.hasOpenHelp) CircleCard(uiState.circleBoard, actions.onOpenCircle)
+            val board = uiState.circleBoard
+            if (uiState.circleKnown && board != null && uiState.hasOpenHelp) OpenHelpCard(board, actions.onOpenCircle)
             val quakes = uiState.earthquakes
             if (quakes.isLoaded) {
+                quakes.status?.let { StatusCard(it, quakes.nowMillis, actions) }
                 LatestEarthquakeCard(quakes, actions)
-                LastDayCard(quakes, actions.onOpenStatistics)
+                DayStats(quakes)
             }
             QuickActions(actions)
-            if (showCircle && !uiState.hasOpenHelp) CircleCard(uiState.circleBoard, actions.onOpenCircle)
-            if (uiState.isLoaded) AssemblyCard(uiState.nearestAssembly, actions.onOpenAssemblyAreas, actions.onAssemblyDirections)
-            if (uiState.isLoaded) KitCard(uiState.kit, actions.onOpenKit)
-            MagnitudeLegend()
+            if (uiState.isLoaded) {
+                CircleAndAssemblyCard(uiState, actions)
+                KitCard(uiState.kit, actions.onOpenKit)
+            }
         }
     }
 }
 
-/** Kart başlığı ve sağda ok (kart dokunulabilir). */
+/** Başlık (17): sismograf işareti + "Sarsıntı"; sağda konum hapı (dokununca Konumum). */
 @Composable
-private fun CardTitle(@StringRes titleRes: Int) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            stringResource(titleRes),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.weight(1f),
+private fun HomeHeader(locationLabel: String?, onOpenHomeLocation: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_seismograph),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(28.dp),
         )
-        Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+        Text(
+            stringResource(R.string.app_name),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .padding(start = 8.dp)
+                .weight(1f),
+        )
+        Surface(
+            onClick = onOpenHomeLocation,
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(painterResource(R.drawable.ic_place), contentDescription = null, modifier = Modifier.size(16.dp))
+                Text(
+                    locationLabel ?: stringResource(R.string.home_location_unset),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }
 
-/** Son deprem (16): rozet, yer, ne zaman, Konumum'a uzaklık; dokununca detay. */
+/** Kişisel durum kartı (17): koyu mavi; yakında deprem varsa onu, yoksa "olmadı" der. */
 @Composable
-private fun LatestEarthquakeCard(quakes: HomeEarthquakes, actions: HomeActions) {
-    val latest = quakes.latest
+private fun StatusCard(status: PersonalStatus, nowMillis: Long, actions: HomeActions) {
+    val match = status.match
+    val interaction = remember { MutableInteractionSource() }
     Card(
-        onClick = { if (latest != null) actions.onOpenEarthquake(latest.eventId) else actions.onOpenEarthquakes() },
-        modifier = Modifier.fillMaxWidth(),
+        interactionSource = interaction,
+        onClick = {
+            when {
+                !status.hasRule -> actions.onOpenHomeLocation()
+                match != null -> actions.onOpenEarthquake(match.earthquake.eventId)
+                else -> actions.onOpenEarthquakes()
+            }
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .pressScale(interaction),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            CardTitle(R.string.home_latest_title)
-            if (latest == null) {
-                Muted(stringResource(R.string.home_latest_empty))
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            if (match != null) {
+                MagnitudeBadge(magnitude = match.earthquake.magnitude, type = match.earthquake.magnitudeType, size = 52.dp)
             } else {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MagnitudeBadge(magnitude = latest.magnitude, type = latest.magnitudeType)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(latest.location, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                        Text(
-                            stringResource(
-                                R.string.home_latest_when,
-                                relativeTimeText(latest.timeMillis, quakes.nowMillis),
-                                TurkeyTime.formatClock(latest.timeMillis, quakes.nowMillis),
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        quakes.latestDistanceKm?.let { km ->
-                            Text(
-                                stringResource(R.string.home_latest_distance, formatDistanceKm(km)),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painterResource(if (status.hasRule) R.drawable.ic_check else R.drawable.ic_place),
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                when {
+                    !status.hasRule -> {
+                        Text(stringResource(R.string.home_status_no_home), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.home_status_no_home_action), style = MaterialTheme.typography.bodySmall)
+                    }
+                    match == null -> {
+                        Text(stringResource(R.string.home_status_quiet), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(scopeText(status), style = MaterialTheme.typography.bodySmall)
+                    }
+                    else -> {
+                        Text(scopeText(status), style = MaterialTheme.typography.labelMedium)
+                        Text(match.earthquake.location, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(matchDetail(match, nowMillis), style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
-            Muted(
-                quakes.lastUpdatedMillis?.let {
-                    stringResource(R.string.earthquakes_last_updated, TurkeyTime.formatDateTimeShort(it))
-                } ?: stringResource(R.string.earthquakes_never_updated),
-                small = true,
+        }
+    }
+}
+
+@Composable
+private fun scopeText(status: PersonalStatus): String {
+    val magnitude = status.rule.minMagnitude.toInt()
+    return when {
+        !status.hasHome -> stringResource(R.string.home_status_scope_followed_only, magnitude)
+        status.followedProvinceCount > 0 ->
+            stringResource(R.string.home_status_scope_followed, status.rule.maxDistanceKm, magnitude, status.followedProvinceCount)
+        else -> stringResource(R.string.home_status_scope, status.rule.maxDistanceKm, magnitude)
+    }
+}
+
+@Composable
+private fun matchDetail(match: EarthquakeAlert, nowMillis: Long): String {
+    val time = relativeTimeText(match.earthquake.timeMillis, nowMillis)
+    val distance = match.distanceKm
+    return when {
+        match.reason == AlertReason.FOLLOWED_PROVINCE -> stringResource(R.string.home_status_match_followed, time)
+        distance != null -> stringResource(R.string.home_status_match_distance, time, formatDistanceKm(distance))
+        else -> time
+    }
+}
+
+/** Türkiye'de son deprem (16, 17): rozet, yer, ne zaman, uzaklık; dokununca detay. */
+@Composable
+private fun LatestEarthquakeCard(quakes: HomeEarthquakes, actions: HomeActions) {
+    val latest = quakes.latest
+    val interaction = remember { MutableInteractionSource() }
+    Card(
+        onClick = { if (latest != null) actions.onOpenEarthquake(latest.eventId) else actions.onOpenEarthquakes() },
+        interactionSource = interaction,
+        modifier = Modifier
+            .fillMaxWidth()
+            .pressScale(interaction),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            if (latest != null) MagnitudeBadge(magnitude = latest.magnitude, type = latest.magnitudeType)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Label(stringResource(R.string.home_latest_title))
+                if (latest == null) {
+                    Muted(stringResource(R.string.home_latest_empty))
+                } else {
+                    Text(latest.location, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    val parts = buildList {
+                        add(relativeTimeText(latest.timeMillis, quakes.nowMillis))
+                        add(TurkeyTime.formatClock(latest.timeMillis, quakes.nowMillis))
+                        quakes.latestDistanceKm?.let { add(stringResource(R.string.home_km, formatDistanceKm(it))) }
+                    }
+                    Muted(parts.joinToString(" · "))
+                }
+                Muted(
+                    quakes.lastUpdatedMillis?.let {
+                        stringResource(R.string.earthquakes_last_updated, TurkeyTime.formatDateTimeShort(it))
+                    } ?: stringResource(R.string.earthquakes_never_updated),
+                    small = true,
+                )
+            }
+            Chevron()
+        }
+    }
+}
+
+/** "Son 24 saat" ve "Çevrenizde" yan yana iki sayı kartı (17). */
+@Composable
+private fun DayStats(quakes: HomeEarthquakes) {
+    val summary = quakes.lastDay ?: return
+    // 17f eşit yükseklik kuralı: yan yana kartlar en uzunu kadar; kısa olanın yazısı üstte kalır.
+    Row(
+        modifier = Modifier.height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val strongest = summary.strongest
+        StatCard(
+            label = stringResource(R.string.home_last_day_title),
+            value = rememberCountUp(summary.count).toString(),
+            detail = if (strongest == null) {
+                stringResource(R.string.home_last_day_none_short)
+            } else {
+                stringResource(R.string.home_last_day_strongest_short, formatMagnitude(strongest.magnitude))
+            },
+        )
+        val near = summary.nearHomeCount
+        StatCard(
+            label = stringResource(R.string.home_near_title),
+            value = near?.let { rememberCountUp(it).toString() } ?: "–",
+            detail = if (near == null) {
+                stringResource(R.string.home_near_no_home)
+            } else {
+                stringResource(R.string.home_near_detail, HomeSummaryCalculator.NEAR_HOME_RADIUS_KM.toInt())
+            },
+        )
+    }
+}
+
+@Composable
+private fun RowScope.StatCard(label: String, value: String, detail: String) {
+    Card(
+        Modifier
+            .weight(1f)
+            .fillMaxHeight(),
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Label(label)
+            Text(value, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Muted(detail, small = true)
+        }
+    }
+}
+
+/** Hızlı erişim (17): simge üstte, yazı altta; 112 kırmızı (yalnızca çevirici açılır). */
+@Composable
+private fun QuickActions(actions: HomeActions) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        QuickTile(R.drawable.ic_map, R.string.home_quick_map, actions.onOpenMap)
+        QuickTile(R.drawable.ic_chart, R.string.home_quick_statistics, actions.onOpenStatistics)
+        val help = statusColors(CircleStatus.HELP)
+        QuickTile(R.drawable.ic_call, R.string.felt_call_112, actions.onCallEmergency, help.container, help.content)
+    }
+}
+
+@Composable
+private fun RowScope.QuickTile(
+    @DrawableRes icon: Int,
+    @StringRes label: Int,
+    onClick: () -> Unit,
+    container: Color = MaterialTheme.colorScheme.secondaryContainer,
+    content: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Surface(
+        onClick = onClick,
+        interactionSource = interaction,
+        modifier = Modifier
+            .weight(1f)
+            .pressScale(interaction),
+        shape = RoundedCornerShape(18.dp),
+        color = container,
+        contentColor = content,
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(24.dp))
+            Text(
+                stringResource(label),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
             )
         }
     }
 }
 
-/** Son 24 saat (16): sayı, en büyük, Konumum çevresi; dokununca İstatistikler. */
+/** Açık yardım isteği (12d): kırmızı, en üstte; dokununca Aile Çemberi. */
 @Composable
-private fun LastDayCard(quakes: HomeEarthquakes, onOpenStatistics: () -> Unit) {
-    val summary = quakes.lastDay ?: return
-    val minMagnitude = formatMagnitude(EarthquakeSyncPolicy.MIN_MAGNITUDE)
-    Card(onClick = onOpenStatistics, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            CardTitle(R.string.home_last_day_title)
-            val strongest = summary.strongest
-            if (summary.count == 0 || strongest == null) {
-                Muted(stringResource(R.string.home_last_day_none, minMagnitude))
-            } else {
+private fun OpenHelpCard(board: CircleBoard, onClick: () -> Unit) {
+    val colors = statusColors(CircleStatus.HELP)
+    val unnamed = stringResource(R.string.circle_member_unnamed)
+    val interaction = remember { MutableInteractionSource() }
+    Card(
+        onClick = onClick,
+        interactionSource = interaction,
+        modifier = Modifier
+            .fillMaxWidth()
+            .pressScale(interaction),
+        colors = CardDefaults.cardColors(containerColor = colors.container, contentColor = colors.content),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            // 17f (Animasyonlar): açık yardım isteği nabız gibi atar.
+            PulsingDot(color = colors.content, modifier = Modifier.padding(end = 10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.screen_family_circle), style = MaterialTheme.typography.labelLarge)
                 Text(
-                    stringResource(R.string.home_last_day_count, summary.count, minMagnitude),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                )
-                Text(
-                    stringResource(R.string.home_last_day_strongest, formatMagnitude(strongest.magnitude), strongest.location),
-                    style = MaterialTheme.typography.bodyMedium,
+                    stringResource(R.string.home_circle_help, board.openHelps.joinToString(", ") { it.member.displayName ?: unnamed }),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
                 )
             }
-            summary.nearHomeCount?.let { near ->
+            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+        }
+    }
+}
+
+/** Aile Çemberi ve en yakın toplanma alanı tek kartta, iki satır (17). */
+@Composable
+private fun CircleAndAssemblyCard(uiState: HomeUiState, actions: HomeActions) {
+    Card(Modifier.fillMaxWidth()) {
+        if (uiState.circleKnown) {
+            CircleRow(uiState.circleBoard, actions.onOpenCircle)
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        }
+        AssemblyRow(uiState.nearestAssembly, actions)
+    }
+}
+
+@Composable
+private fun CircleRow(board: CircleBoard?, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val names = board?.latest?.rows?.map { it.member.displayName }.orEmpty()
+        if (names.isEmpty()) {
+            RowIcon(R.drawable.ic_group, MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
+        } else {
+            Avatars(names.take(3))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.screen_family_circle), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            val latest = board?.latest
+            Muted(
+                when {
+                    board == null -> stringResource(R.string.home_circle_none_short)
+                    latest != null -> stringResource(
+                        R.string.home_circle_latest,
+                        latest.eventLabel ?: stringResource(R.string.circle_quake_unknown),
+                        latest.respondedCount,
+                        latest.rows.size,
+                    )
+                    else -> stringResource(R.string.home_circle_no_response, board.memberCount)
+                },
+                small = true,
+            )
+        }
+        Chevron()
+    }
+}
+
+/** Üst üste binen baş harfli yuvarlaklar. */
+@Composable
+private fun Avatars(names: List<String?>) {
+    val card = MaterialTheme.colorScheme.surfaceContainerHighest
+    Box {
+        names.forEachIndexed { index, name ->
+            Box(
+                modifier = Modifier
+                    .offset(x = (index * 22).dp)
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                    .border(2.dp, card, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
                 Text(
-                    stringResource(
-                        R.string.home_last_day_near,
-                        HomeSummaryCalculator.NEAR_HOME_RADIUS_KM.toInt(),
-                        near,
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    initials(name),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
+            }
+        }
+        // Kutunun genişliği son yuvarlağı da kapsasın.
+        Box(Modifier.size(width = (32 + (names.size - 1) * 22).dp, height = 32.dp))
+    }
+}
+
+private fun initials(name: String?): String =
+    name?.trim()?.split(Regex("\\s+"))?.take(2)?.mapNotNull { it.firstOrNull()?.uppercaseChar() }?.joinToString("")
+        ?.ifEmpty { null } ?: "?"
+
+@Composable
+private fun AssemblyRow(nearest: NearbyAssemblyArea?, actions: HomeActions) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = actions.onOpenAssemblyAreas)
+            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RowIcon(R.drawable.ic_flag, MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+            Text(stringResource(R.string.home_assembly_title_short), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Muted(
+                if (nearest == null) {
+                    stringResource(R.string.home_assembly_prompt_short)
+                } else {
+                    stringResource(R.string.home_assembly_nearest, distanceText(nearest.distanceKm))
+                },
+                small = true,
+            )
+        }
+        if (nearest != null) {
+            val label = nearest.area.name ?: stringResource(R.string.assembly_unnamed)
+            TextButton(onClick = { actions.onAssemblyDirections(nearest, label) }) {
+                Text(stringResource(R.string.assembly_directions), fontWeight = FontWeight.SemiBold)
+            }
+        } else {
+            Chevron()
+        }
+    }
+}
+
+/**
+ * Afet Çantası (17): diğer satırlardan dolgun ayrı kart; Temel ve Önerilen yan yana iki çubuk,
+ * tarihi geçen / yaklaşan malzeme uyarısı.
+ */
+@Composable
+private fun KitCard(kit: KitStatus?, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    Card(onClick = onClick, interactionSource = interaction, modifier = Modifier.fillMaxWidth().pressScale(interaction)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                RowIcon(
+                    R.drawable.ic_kit,
+                    if (dark) KitIconContainerDark else KitIconContainer,
+                    if (dark) KitIconContentDark else KitIconContent,
+                    size = 38.dp,
+                )
+                Text(
+                    stringResource(R.string.nav_kit),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                Chevron()
+            }
+            if (kit == null) {
+                Muted(stringResource(R.string.home_kit_not_started))
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    KitBar(R.string.kit_priority_essential, kit.essential, MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+                    KitBar(R.string.kit_priority_recommended, kit.recommended, MaterialTheme.colorScheme.outline, Modifier.weight(1f))
+                }
+                when {
+                    kit.expiredCount > 0 -> Text(
+                        stringResource(R.string.kit_banner_expired, kit.expiredCount),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    kit.expiringSoonCount > 0 -> Text(
+                        stringResource(R.string.kit_banner_soon, kit.expiringSoonCount),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
             }
         }
     }
 }
 
-/** Hızlı erişim (16): Harita, İstatistikler, 112 (çevirici açılır, arama yapılmaz). */
 @Composable
-private fun QuickActions(actions: HomeActions) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        OutlinedButton(onClick = actions.onOpenMap, modifier = Modifier.weight(1f)) {
-            Text(stringResource(R.string.home_quick_map), maxLines = 1)
+private fun KitBar(@StringRes label: Int, progress: KitProgress, color: Color, modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row {
+            Text(stringResource(label), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+            Muted("${progress.done} / ${progress.total}", small = true)
         }
-        OutlinedButton(onClick = actions.onOpenStatistics, modifier = Modifier.weight(1f)) {
-            Text(stringResource(R.string.home_quick_statistics), maxLines = 1)
-        }
-        val help = statusColors(CircleStatus.HELP)
-        FilledTonalButton(
-            onClick = actions.onCallEmergency,
-            colors = ButtonDefaults.filledTonalButtonColors(containerColor = help.container, contentColor = help.content),
-            modifier = Modifier.weight(1f),
-        ) {
-            Text(stringResource(R.string.felt_call_112), maxLines = 1)
-        }
+        val fraction = rememberEntranceValue(progress.fraction)
+        LinearProgressIndicator(
+            progress = { fraction },
+            color = color,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp),
+            strokeCap = StrokeCap.Round,
+            gapSize = 0.dp,
+            drawStopIndicator = {},
+        )
     }
+}
+
+@Composable
+private fun RowIcon(@DrawableRes icon: Int, container: Color, content: Color, size: androidx.compose.ui.unit.Dp = 34.dp) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(RoundedCornerShape(10.dp))
+            .background(container),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
+    }
+}
+
+@Composable
+private fun Chevron() {
+    Icon(
+        painterResource(R.drawable.ic_chevron_right),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.outline,
+    )
+}
+
+@Composable
+private fun Label(text: String) {
+    Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
@@ -271,219 +698,36 @@ private fun Muted(text: String, small: Boolean = false) {
     )
 }
 
-/**
- * En yakın toplanma alanı kısayolu (15): önbellekte varsa adı, uzaklığı ve tek dokunuşla yol tarifi;
- * yoksa ekrana yönlendiren kısa bir davet. Karta dokunmak listeyi açar.
- */
-@Composable
-private fun AssemblyCard(
-    nearest: NearbyAssemblyArea?,
-    onOpen: () -> Unit,
-    onDirections: (NearbyAssemblyArea, String) -> Unit,
-) {
-    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(if (nearest != null) R.string.home_assembly_title else R.string.screen_assembly_areas),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
-            }
-            if (nearest == null) {
-                Text(
-                    stringResource(R.string.home_assembly_prompt),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                val label = nearest.area.name ?: stringResource(R.string.assembly_unnamed)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                        Text(
-                            stringResource(R.string.home_assembly_distance, distanceText(nearest.distanceKm)),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    FilledTonalButton(onClick = { onDirections(nearest, label) }) {
-                        Text(stringResource(R.string.assembly_directions))
-                    }
-                }
-            }
-        }
-    }
-}
+// Çanta simgesinin sıcak zemini (tasarım "D"); turuncu büyüklük renginden ayrı, soluk bir ton.
+private val KitIconContainer = Color(0xFFFBEBD7)
+private val KitIconContent = Color(0xFF9A5A0B)
+private val KitIconContainerDark = Color(0xFF3A2A12)
+private val KitIconContentDark = Color(0xFFF0B566)
 
-/**
- * Aile Çemberi kartı (12d): açık yardım isteği varsa kırmızı ve adlar; yoksa son depreme kaç kişinin
- * yanıt verdiği; son 24 saatte deprem yoksa üye sayısı.
- */
-@Composable
-private fun CircleCard(board: CircleBoard?, onClick: () -> Unit) {
-    val helpColors = if (board != null && board.openHelps.isNotEmpty()) statusColors(CircleStatus.HELP) else null
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = if (helpColors != null) {
-            CardDefaults.cardColors(containerColor = helpColors.container, contentColor = helpColors.content)
-        } else {
-            CardDefaults.cardColors()
-        },
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.screen_family_circle),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
-            }
-            when {
-                board == null -> Text(
-                    stringResource(R.string.home_circle_none),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                else -> {
-                    if (board.openHelps.isNotEmpty()) {
-                        val unnamed = stringResource(R.string.circle_member_unnamed)
-                        Text(
-                            stringResource(
-                                R.string.home_circle_help,
-                                board.openHelps.joinToString(", ") { it.member.displayName ?: unnamed },
-                            ),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                    val latest = board.latest
-                    Text(
-                        if (latest != null) {
-                            stringResource(
-                                R.string.home_circle_latest,
-                                latest.eventLabel ?: stringResource(R.string.circle_quake_unknown),
-                                latest.respondedCount,
-                                latest.rows.size,
-                            )
-                        } else {
-                            stringResource(R.string.home_circle_no_response, board.memberCount)
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * Afet Çantam kartı. Tarihi geçen malzeme varsa kart kırmızı, yaklaşan varsa turuncu zeminli olur
- * ve uyarı kalın yazılır (09b, kullanıcı kararı); ilerleme çubuğu yerinde kalır.
- */
-@Composable
-private fun KitCard(kit: KitStatus?, onClick: () -> Unit) {
-    val essential = kit?.essential
-    val expiredCount = kit?.expiredCount ?: 0
-    val expiringSoonCount = kit?.expiringSoonCount ?: 0
-    val warningStatus = when {
-        expiredCount > 0 -> ExpiryStatus.EXPIRED
-        expiringSoonCount > 0 -> ExpiryStatus.SOON
-        else -> ExpiryStatus.OK
-    }
-    val warningColors = expiryColors(warningStatus)
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = if (warningColors != null) {
-            CardDefaults.cardColors(containerColor = warningColors.container, contentColor = warningColors.content)
-        } else {
-            CardDefaults.cardColors()
-        },
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.nav_kit),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
-            }
-            if (essential == null) {
-                Text(
-                    stringResource(R.string.home_kit_not_started),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                LinearProgressIndicator(
-                    progress = { essential.fraction },
-                    color = warningColors?.content ?: MaterialTheme.colorScheme.primary,
-                    trackColor = warningColors?.content?.copy(alpha = 0.25f) ?: MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp),
-                    strokeCap = StrokeCap.Round,
-                    gapSize = 0.dp,
-                    drawStopIndicator = {},
-                )
-                Text(
-                    text = if (essential.isComplete) {
-                        stringResource(R.string.kit_status_essential_complete)
-                    } else {
-                        stringResource(R.string.home_kit_essential_progress, essential.done, essential.total)
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = when {
-                        warningColors != null -> LocalContentColor.current
-                        essential.isComplete -> MaterialTheme.colorScheme.primary
-                        else -> MaterialTheme.colorScheme.onSurface
-                    },
-                )
-                if (expiredCount > 0) {
-                    Text(
-                        stringResource(R.string.kit_banner_expired, expiredCount),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                if (expiringSoonCount > 0) {
-                    Text(
-                        stringResource(R.string.kit_banner_soon, expiringSoonCount),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = if (expiredCount > 0) FontWeight.Normal else FontWeight.Bold,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Preview(showBackground = true, heightDp = 1200)
+@Preview(showBackground = true, heightDp = 1100)
 @Composable
 private fun HomePreview() {
     val now = 1_764_432_000_000L
     val quake = Earthquake(
         eventId = "1", timeMillis = now - 18 * 60_000, latitude = 39.6, longitude = 32.9, depthKm = 7.0,
-        magnitude = 4.2, magnitudeType = "ML", location = "Gölbaşı (Ankara)", province = "Ankara", district = "Gölbaşı",
+        magnitude = 2.3, magnitudeType = "ML", location = "Çay (Afyonkarahisar)", province = "Afyonkarahisar", district = "Çay",
     )
     SarsintiTheme {
         HomeContent(
             uiState = HomeUiState(
                 isLoaded = true,
+                locationLabel = "Çankaya, Ankara",
                 earthquakes = HomeEarthquakes(
                     isLoaded = true,
+                    status = PersonalStatus(NotificationRule(), hasHome = true, followedProvinceCount = 0, match = null),
                     latest = quake,
-                    latestDistanceKm = 36.0,
-                    lastDay = DaySummary(count = 37, strongest = quake, nearHomeCount = 3),
+                    latestDistanceKm = 214.0,
+                    lastDay = DaySummary(count = 21, strongest = quake.copy(magnitude = 4.3), nearHomeCount = 10),
                     lastUpdatedMillis = now - 60_000,
                     nowMillis = now,
                 ),
-                kit = KitStatus(KitProgress(18, 24), expiredCount = 1, expiringSoonCount = 2),
+                kit = KitStatus(KitProgress(18, 24), KitProgress(5, 11), expiredCount = 1, expiringSoonCount = 0),
+                circleKnown = true,
             ),
             actions = HomeActions(),
         )

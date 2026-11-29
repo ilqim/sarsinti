@@ -65,7 +65,7 @@ fun HouseholdScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     Scaffold(
         modifier = modifier,
-        topBar = { SarsintiTopBar(titleRes = R.string.screen_household, onBack = onBack) },
+        topBar = { SarsintiTopBar(titleRes = R.string.screen_household, onBack = onBack, iconRes = R.drawable.ic_group) },
     ) { innerPadding ->
         if (!uiState.isLoaded) {
             Box(

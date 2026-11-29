@@ -1,5 +1,17 @@
 package com.ilkimeren.sarsinti.ui.earthquakes.detail
 
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -151,9 +163,30 @@ private fun MyAnswer(state: FeltUiState, actions: FeltActions) {
 
 @Composable
 private fun AnswerRow(text: String, onChange: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        AnswerCheck()
         Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         TextButton(onClick = onChange) { Text(stringResource(R.string.action_change)) }
+    }
+}
+
+/** 17f (Animasyonlar): yanıt kaydedilince yeşil onay işareti hafif bir sıçramayla belirir. */
+@Composable
+private fun AnswerCheck() {
+    val safe = statusColors(CircleStatus.SAFE)
+    val scale = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { scale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 400f)) }
+    Box(
+        modifier = Modifier
+            .size(28.dp)
+            .graphicsLayer {
+                scaleX = scale.value
+                scaleY = scale.value
+            }
+            .background(safe.container, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = safe.content, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -192,18 +225,19 @@ fun ResponseButtons(actions: FeltActions, enabled: Boolean = true) {
     val safe = statusColors(CircleStatus.SAFE)
     val help = statusColors(CircleStatus.HELP)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // 17f eşit yükseklik: iki düğme aynı boyda, yazıları ortalı.
+        Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = actions.onOpenRatingSheet,
                 enabled = enabled,
                 colors = ButtonDefaults.buttonColors(containerColor = safe.container, contentColor = safe.content),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             ) { Text(stringResource(R.string.felt_action_safe_long), textAlign = TextAlign.Center) }
             Button(
                 onClick = actions.onRequestHelp,
                 enabled = enabled,
                 colors = ButtonDefaults.buttonColors(containerColor = help.container, contentColor = help.content),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             ) { Text(stringResource(R.string.felt_action_help_long), textAlign = TextAlign.Center) }
         }
         OutlinedButton(onClick = actions.onSubmitNotFelt, enabled = enabled, modifier = Modifier.fillMaxWidth()) {

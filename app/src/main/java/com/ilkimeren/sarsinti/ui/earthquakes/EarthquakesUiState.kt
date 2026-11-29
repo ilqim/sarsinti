@@ -19,6 +19,11 @@ data class EarthquakesUiState(
     val lastUpdatedMillis: Long? = null,
     /** Son yenileme başarısız olduysa nedeni; başarılı yenilemede temizlenir. */
     val refreshError: RefreshError? = null,
+    /**
+     * Hata kırmızı uyarı olarak gösterilsin mi (17): veri 10 dakikadan yeniyse tek bir başarısız
+     * yenileme gösterilmez (`EarthquakeSyncPolicy.shouldShowRefreshError`).
+     */
+    val showRefreshError: Boolean = refreshError != null,
     /** "x dk önce" metinleri için şimdiki zaman; dakikada bir güncellenir. */
     val nowMillis: Long = 0L,
     /** Konumum; varsa kartlarda uzaklık gösterilir ve uzaklık filtresi açılır. */
@@ -31,6 +36,10 @@ data class EarthquakesUiState(
     /** Gösterilecek hiçbir veri yokken ilk yükleme sürüyor: tam ekran yükleniyor göstergesi. */
     val isInitialLoading: Boolean
         get() = !isCacheLoaded || (!hasCachedData && lastUpdatedMillis == null && isRefreshing)
+
+    /** Liste gösteriliyor mu? Önbellekte hiç veri yokken filtrelerin anlamı yok; düğme ve kutular gizlenir. */
+    val showsList: Boolean
+        get() = !isInitialLoading && hasCachedData
 }
 
 enum class RefreshError {

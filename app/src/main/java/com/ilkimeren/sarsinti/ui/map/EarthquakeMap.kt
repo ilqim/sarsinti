@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -128,7 +129,9 @@ fun EarthquakeMap(
 
     AndroidView(
         factory = { mapView },
-        modifier = modifier,
+        // osmdroid MapView kendi sınırlarının dışına da çizer; kırpılmazsa üstündeki/altındaki
+        // içeriği örter (12.5b harita, 17 detay kartı).
+        modifier = modifier.clipToBounds(),
         update = { view ->
             overlay.setData(earthquakes, selectedEventId)
             assemblyOverlay.setAreas(assemblyAreas)

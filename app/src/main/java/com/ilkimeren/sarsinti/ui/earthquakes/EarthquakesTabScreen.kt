@@ -1,15 +1,33 @@
 package com.ilkimeren.sarsinti.ui.earthquakes
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clipToBounds
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ilkimeren.sarsinti.ui.components.PillSegmentedRow
+import com.ilkimeren.sarsinti.ui.components.SarsintiTopBar
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -24,16 +42,9 @@ enum class EarthquakesView(@StringRes val labelRes: Int) {
 }
 
 /**
- * Seçili görünüm, Depremler sekmesinin ilk ekranının `SavedStateHandle`'ında bu anahtarla tutulur:
- * sekme değişince ve detaydan dönünce korunur; seçili sekmeye tekrar dokununca Liste'ye döner
- * (`SarsintiApp`).
- */
-const val EARTHQUAKES_VIEW_KEY = "earthquakesView"
-
-/**
- * Depremler sekmesinin ilk ekranı (12.5, kullanıcı onayı): başlığın altında "Liste | Harita".
- * Liste ve harita kendi ekranları ve ViewModel'leriyle aynen kalır; ikisi de aynı detay rotasını
- * açar. Seçim yalnızca görünüm durumudur (ViewModel gerekmez).
+ * Depremler sekmesinin ilk ekranı (12.5; 17f yeniden düzenlendi): üst çubuk ve "Liste | Harita"
+ * sabit kalır, altındaki gövde (liste ya da harita) yana kayarak değişir (Animasyonlar tasarımı).
+ * "Filtreler" düğmesi yalnızca listede görünür. Liste ve harita kendi ViewModel'leriyle çalışır.
  */
 @Composable
 fun EarthquakesTabScreen(
@@ -41,44 +52,90 @@ fun EarthquakesTabScreen(
     onViewChange: (EarthquakesView) -> Unit,
     onEarthquakeClick: (eventId: String) -> Unit,
     modifier: Modifier = Modifier,
+    listViewModel: EarthquakesViewModel = viewModel(factory = EarthquakesViewModel.Factory),
 ) {
-    val switcher: @Composable () -> Unit = { EarthquakesViewSwitcher(selected = view, onSelect = onViewChange) }
-    when (view) {
-        EarthquakesView.LIST -> EarthquakesScreen(
-            onEarthquakeClick = onEarthquakeClick,
-            modifier = modifier,
-            viewSwitcher = switcher,
-        )
-        EarthquakesView.MAP -> MapScreen(
-            onOpenEarthquake = onEarthquakeClick,
-            modifier = modifier,
-            viewSwitcher = switcher,
-        )
+    val listState by listViewModel.uiState.collectAsStateWithLifecycle()
+    // Filtre panelinin açık olması yalnızca görünüm durumu; ekran döndürülünce de açık kalır.
+    var showFilters by rememberSaveable { mutableStateOf(false) }
+
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            SarsintiTopBar(
+                titleRes = R.string.nav_earthquakes,
+                iconRes = R.drawable.ic_seismograph,
+                actions = {
+                    AnimatedVisibility(
+                        visible = view == EarthquakesView.LIST && listState.showsList,
+                        enter = fadeIn() + scaleIn(initialScale = 0.9f),
+                        exit = fadeOut() + scaleOut(targetScale = 0.9f),
+                    ) {
+                        FiltersButton(
+                            activeCount = listState.appliedFilter.activeCount,
+                            onClick = { showFilters = true },
+                        )
+                    }
+                },
+            )
+        },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+        ) {
+            EarthquakesViewSwitcher(selected = view, onSelect = onViewChange)
+            AnimatedContent(
+                targetState = view,
+                transitionSpec = {
+                    // Harita sağda: Liste → Harita sola kayar, Harita → Liste sağa.
+                    val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
+                    (slideInHorizontally(tween(SLIDE_MILLIS)) { width -> direction * width } + fadeIn(tween(SLIDE_MILLIS)))
+                        .togetherWith(
+                            slideOutHorizontally(tween(SLIDE_MILLIS)) { width -> -direction * width } +
+                                fadeOut(tween(SLIDE_MILLIS)),
+                        )
+                },
+                label = "earthquakesView",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .clipToBounds(),
+            ) { target ->
+                when (target) {
+                    EarthquakesView.LIST -> EarthquakesScreen(
+                        onEarthquakeClick = onEarthquakeClick,
+                        showFilters = showFilters,
+                        onShowFiltersChange = { showFilters = it },
+                        viewModel = listViewModel,
+                    )
+                    EarthquakesView.MAP -> MapScreen(onOpenEarthquake = onEarthquakeClick)
+                }
+            }
+        }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+private const val SLIDE_MILLIS = 300
+
+/**
+ * "Liste | Harita" (17, tasarım "D"): gri bir yuva içinde, seçili olan beyaz (koyu temada kart rengi)
+ * ve koyu mavi yazılı. 17f: seçim göstergesi kayarak geçer.
+ */
 @Composable
 fun EarthquakesViewSwitcher(
     selected: EarthquakesView,
     onSelect: (EarthquakesView) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SingleChoiceSegmentedButtonRow(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-    ) {
-        val options = EarthquakesView.entries
-        options.forEachIndexed { index, option ->
-            SegmentedButton(
-                selected = option == selected,
-                onClick = { onSelect(option) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                label = { Text(stringResource(option.labelRes)) },
-            )
-        }
-    }
+    PillSegmentedRow(
+        options = EarthquakesView.entries,
+        selected = selected,
+        label = { stringResource(it.labelRes) },
+        onSelect = onSelect,
+        role = Role.Tab,
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+    )
 }
 
 @Preview(showBackground = true)

@@ -57,4 +57,14 @@ object EarthquakeSyncPolicy {
         if (lastRefreshMillis == null || lastRefreshMillis > nowMillis) return fullWindowStart
         return maxOf(fullWindowStart, lastRefreshMillis - REFRESH_OVERLAP_MILLIS)
     }
+
+    /**
+     * 17 (cihaz denemesi): son veri bundan yeniyse tek bir başarısız yenileme için kırmızı uyarı
+     * gösterilmez (veri zaten güncel; ör. 19:59'da güncellenmişken 20:00'deki tek bir zaman aşımı).
+     */
+    const val ERROR_BANNER_AFTER_MILLIS: Long = 10L * 60 * 1000
+
+    /** Yenileme hatası ekranda uyarı olarak gösterilsin mi? Hiç veri alınmadıysa ya da veri eskiyse evet. */
+    fun shouldShowRefreshError(lastRefreshMillis: Long?, nowMillis: Long): Boolean =
+        lastRefreshMillis == null || nowMillis - lastRefreshMillis >= ERROR_BANNER_AFTER_MILLIS
 }

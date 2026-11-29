@@ -1,27 +1,38 @@
 package com.ilkimeren.sarsinti.ui.map
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.width
+import com.ilkimeren.sarsinti.ui.components.SlidingIndicator
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,8 +40,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -43,7 +57,7 @@ import com.ilkimeren.sarsinti.data.model.Earthquake
 import com.ilkimeren.sarsinti.data.model.TimeRange
 import com.ilkimeren.sarsinti.data.repository.EarthquakeSyncPolicy
 import com.ilkimeren.sarsinti.ui.components.MagnitudeBadge
-import com.ilkimeren.sarsinti.ui.components.SarsintiTopBar
+import com.ilkimeren.sarsinti.ui.components.OsmAttribution
 import com.ilkimeren.sarsinti.ui.components.formatMagnitude
 import com.ilkimeren.sarsinti.ui.components.formatOneDecimal
 import com.ilkimeren.sarsinti.ui.components.relativeTimeText
@@ -55,7 +69,6 @@ import com.ilkimeren.sarsinti.util.TurkeyTime
 fun MapScreen(
     onOpenEarthquake: (eventId: String) -> Unit,
     modifier: Modifier = Modifier,
-    viewSwitcher: @Composable () -> Unit = {},
     viewModel: MapViewModel = viewModel(factory = MapViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -70,7 +83,6 @@ fun MapScreen(
         onOpenEarthquake = onOpenEarthquake,
         onAssemblyToggle = viewModel::setAssemblyAreasVisible,
         modifier = modifier,
-        viewSwitcher = viewSwitcher,
     )
 }
 
@@ -84,130 +96,179 @@ fun MapContent(
     onOpenEarthquake: (eventId: String) -> Unit,
     modifier: Modifier = Modifier,
     onAssemblyToggle: (Boolean) -> Unit = {},
-    /** "Liste | Harita" seçimi (12.5); başlığın hemen altında, haritanın üstünde. */
-    viewSwitcher: @Composable () -> Unit = {},
 ) {
     // Bilgi kartı açıkken geri tuşu önce kartı kapatır.
     BackHandler(enabled = uiState.selected != null) { onSelectEarthquake(null) }
 
-    Scaffold(
-        modifier = modifier,
-        // 12.5: harita Depremler sekmesinin içinde; başlık sekmeyle aynı.
-        topBar = { SarsintiTopBar(titleRes = R.string.nav_earthquakes) },
-    ) { innerPadding ->
+    // osmdroid'in MapView'ı kendi sınırlarının dışına da çizer; kırpılmazsa üstteki
+    // "Liste | Harita" satırını örter (12.5 cihaz denemesi).
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .clipToBounds(),
+    ) {
+        EarthquakeMap(
+            earthquakes = uiState.earthquakes,
+            selectedEventId = uiState.selected?.eventId,
+            initialCamera = initialCamera,
+            onCameraChanged = onCameraChanged,
+            onEarthquakeTap = { earthquake -> onSelectEarthquake(earthquake?.eventId) },
+            homeLocation = uiState.homeLocation,
+            assemblyAreas = uiState.assemblyAreas,
+            modifier = Modifier.fillMaxSize(),
+        )
+
+        // 17b (kullanıcı isteği): zaman seçici ve deprem sayısı haritanın orta üstünde.
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+                .align(Alignment.TopCenter)
+                .padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            viewSwitcher()
-            // osmdroid'in MapView'ı kendi sınırlarının dışına da çizer; kırpılmazsa üstteki
-            // "Liste | Harita" satırını örter (12.5 cihaz denemesi).
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .clipToBounds(),
-            ) {
-                EarthquakeMap(
-                    earthquakes = uiState.earthquakes,
-                    selectedEventId = uiState.selected?.eventId,
-                    initialCamera = initialCamera,
-                    onCameraChanged = onCameraChanged,
-                    onEarthquakeTap = { earthquake -> onSelectEarthquake(earthquake?.eventId) },
-                    homeLocation = uiState.homeLocation,
-                    assemblyAreas = uiState.assemblyAreas,
-                    modifier = Modifier.fillMaxSize(),
-                )
+            TimeRangeSelector(selected = uiState.timeRange, onSelect = onTimeRangeChange)
+            MapLabel(
+                text = stringResource(
+                    R.string.map_count,
+                    uiState.earthquakes.size,
+                    formatMagnitude(EarthquakeSyncPolicy.MIN_MAGNITUDE),
+                ),
+            )
+        }
 
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    TimeRangeSelector(selected = uiState.timeRange, onSelect = onTimeRangeChange)
-                    MapLabel(
-                        text = stringResource(
-                            R.string.map_count,
-                            uiState.earthquakes.size,
-                            formatMagnitude(EarthquakeSyncPolicy.MIN_MAGNITUDE),
-                        ),
-                    )
-                    AssemblyToggle(checked = uiState.showAssemblyAreas, onToggle = onAssemblyToggle)
-                }
-
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    uiState.selected?.let { earthquake ->
-                        EarthquakeInfoCard(
-                            earthquake = earthquake,
-                            nowMillis = uiState.nowMillis,
-                            onClose = { onSelectEarthquake(null) },
-                            onOpen = { onOpenEarthquake(earthquake.eventId) },
-                        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            // 17f (Animasyonlar): kart alttan kayarak gelir ve kayarak kapanır; başka bir işarete
+            // geçilince yalnızca içerik değişir.
+            AnimatedContent(
+                targetState = uiState.selected,
+                contentKey = { it?.eventId },
+                transitionSpec = {
+                    val transform = if (initialState != null && targetState != null) {
+                        fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+                    } else {
+                        (slideInVertically(tween(260)) { height -> height } + fadeIn(tween(260)))
+                            .togetherWith(slideOutVertically(tween(200)) { height -> height } + fadeOut(tween(200)))
                     }
-                    // OSM atfı zorunludur ve her zaman görünür kalır.
-                    MapLabel(
-                        text = stringResource(R.string.map_attribution),
-                        modifier = Modifier.align(Alignment.End),
+                    transform.using(SizeTransform(clip = false))
+                },
+                label = "mapInfoCard",
+            ) { earthquake ->
+                if (earthquake != null) {
+                    EarthquakeInfoCard(
+                        earthquake = earthquake,
+                        nowMillis = uiState.nowMillis,
+                        onClose = { onSelectEarthquake(null) },
+                        onOpen = { onOpenEarthquake(earthquake.eventId) },
                     )
                 }
+            }
+            // 17b: küçük toplanma alanı tik kutusu sol altta; OSM atfı sağ altta, her zaman görünür
+            // (dokununca lisans sayfası).
+            Row(verticalAlignment = Alignment.Bottom) {
+                AssemblyToggle(checked = uiState.showAssemblyAreas, onToggle = onAssemblyToggle)
+                Spacer(Modifier.weight(1f))
+                OsmAttribution()
             }
         }
     }
 }
 
-/** 24 saat / 7 gün: tek parça seçim çubuğu, seçim anında uygulanır. */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * 24 saat / 7 gün (17, tasarım "D"): beyaz hap içinde, seçili olan koyu mavi.
+ * 17f: koyu mavi gösterge seçilene kayarak geçer.
+ */
 @Composable
 private fun TimeRangeSelector(
     selected: TimeRange,
     onSelect: (TimeRange) -> Unit,
 ) {
+    val segmentWidth = 84.dp
     Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 2.dp,
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        shadowElevation = 3.dp,
     ) {
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.padding(4.dp)) {
-            val options = TimeRange.entries
-            options.forEachIndexed { index, range ->
-                SegmentedButton(
-                    selected = range == selected,
-                    onClick = { onSelect(range) },
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                    label = { Text(stringResource(range.chipLabelRes)) },
+        Box(Modifier.padding(3.dp)) {
+            Box(Modifier.matchParentSize()) {
+                SlidingIndicator(
+                    index = TimeRange.entries.indexOf(selected),
+                    segmentWidth = segmentWidth,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = RoundedCornerShape(9.dp),
                 )
+            }
+            Row(Modifier.selectableGroup()) {
+                TimeRange.entries.forEach { range ->
+                    val isSelected = range == selected
+                    val content by animateColorAsState(
+                        if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        label = "timeRangeText",
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(segmentWidth)
+                            .height(36.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(range) }),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            stringResource(range.chipLabelRes),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = content,
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
         }
     }
 }
 
-/** Toplanma alanı katmanı düğmesi; renkli kare aynı zamanda haritadaki işaretin açıklamasıdır. */
+/**
+ * Toplanma alanı katmanı (17, 17b kullanıcı isteği): küçük "Toplanma alanları" tik kutusu; işaretliyse
+ * gösterilir. Yazının yanındaki camgöbeği kare haritadaki işaretin açıklamasıdır.
+ */
 @Composable
 private fun AssemblyToggle(checked: Boolean, onToggle: (Boolean) -> Unit) {
-    FilterChip(
-        selected = checked,
-        onClick = { onToggle(!checked) },
-        label = { Text(stringResource(R.string.map_assembly_toggle)) },
-        leadingIcon = {
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.95f),
+        shadowElevation = 2.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .toggleable(value = checked, role = Role.Checkbox, onValueChange = onToggle)
+                .heightIn(min = 36.dp)
+                .padding(start = 2.dp, end = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(
+                checked = checked,
+                onCheckedChange = null,
+                modifier = Modifier
+                    .scale(0.8f)
+                    .padding(horizontal = 4.dp),
+            )
             Box(
                 Modifier
-                    .size(12.dp)
+                    .size(8.dp)
                     .background(AssemblyAreaColor, RoundedCornerShape(2.dp)),
             )
-        },
-        colors = FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = FilterChipDefaults.filterChipElevation(elevation = 2.dp),
-    )
+            Text(
+                stringResource(R.string.map_assembly_toggle),
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                modifier = Modifier.padding(start = 5.dp),
+            )
+        }
+    }
 }
 
 /** Haritanın üstünde okunaklı küçük yazı (deprem sayısı, OSM atfı). */

@@ -19,7 +19,7 @@ fun HomeLocationScreen(
 ) {
     Scaffold(
         modifier = modifier,
-        topBar = { SarsintiTopBar(titleRes = R.string.screen_home_location, onBack = onBack) },
+        topBar = { SarsintiTopBar(titleRes = R.string.screen_home_location, onBack = onBack, iconRes = R.drawable.ic_place) },
     ) { innerPadding ->
         HomeLocationSection(
             modifier = Modifier

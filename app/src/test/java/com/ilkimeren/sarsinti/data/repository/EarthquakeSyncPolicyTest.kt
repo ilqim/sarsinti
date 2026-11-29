@@ -58,4 +58,13 @@ class EarthquakeSyncPolicyTest {
         // Cihaz saati geri alınmışsa
         assertEquals(now - RETENTION_MILLIS, EarthquakeSyncPolicy.windowStart(now, now + hour, CACHE_VERSION))
     }
+
+    @Test
+    fun `veri yeniyse tek hata için uyarı gösterilmiyor, eskiyse ya da hiç yoksa gösteriliyor`() {
+        val minute = 60_000L
+        assertEquals(false, EarthquakeSyncPolicy.shouldShowRefreshError(now - minute, now))
+        assertEquals(false, EarthquakeSyncPolicy.shouldShowRefreshError(now - 9 * minute, now))
+        assertEquals(true, EarthquakeSyncPolicy.shouldShowRefreshError(now - 10 * minute, now))
+        assertEquals(true, EarthquakeSyncPolicy.shouldShowRefreshError(null, now))
+    }
 }

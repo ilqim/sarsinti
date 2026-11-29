@@ -19,7 +19,7 @@ data class WidgetData(
     val followedProvinceCount: Int,
     /** Bildirim kuralına uyan son 7 günün en yeni depremi; yoksa `null`. */
     val match: EarthquakeAlert?,
-    /** Büyük boyutta: Türkiye'de son 24 saat. */
+    /** Büyük boyutta: Türkiye'de son 24 saat (sayı, en büyük, Konumum çevresi). */
     val lastDay: DaySummary,
 ) {
     /** Konumum da takip edilen il de yoksa kural hiçbir depreme uymaz. */
@@ -46,8 +46,8 @@ class WidgetDataSource(
             hasHome = settings.homeLocation != null,
             followedProvinceCount = settings.followedProvinces.size,
             match = HomeSummaryCalculator.latestMatching(list, settings, now),
-            // Uzaklık sayımı widget'ta gösterilmiyor.
-            lastDay = HomeSummaryCalculator.lastDay(list, home = null, nowMillis = now),
+            // 17: büyük boyutta "çevrenizde" hücresi için Konumum'a 100 km içindekiler de sayılır.
+            lastDay = HomeSummaryCalculator.lastDay(list, home = settings.homeLocation, nowMillis = now),
         )
     }.distinctUntilChanged()
 }

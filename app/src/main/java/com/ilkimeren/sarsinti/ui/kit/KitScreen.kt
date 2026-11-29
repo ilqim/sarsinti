@@ -49,7 +49,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
@@ -63,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ilkimeren.sarsinti.R
+import com.ilkimeren.sarsinti.ui.components.ExpandChevron
 import com.ilkimeren.sarsinti.data.kit.KitTemplate
 import com.ilkimeren.sarsinti.data.model.ExpiryStatus
 import com.ilkimeren.sarsinti.data.model.HouseholdInfo
@@ -126,6 +126,7 @@ fun KitContent(
         topBar = {
             SarsintiTopBar(
                 titleRes = R.string.nav_kit,
+                iconRes = R.drawable.ic_kit,
                 actions = {
                     if (household != null) {
                         TextButton(onClick = { showHousehold = true }) {
@@ -292,7 +293,10 @@ private fun Checklist(checklist: KitChecklist, checkedAtMillis: Long?, actions: 
                         }
                     }
                     if (expanded) {
-                        items(entry.items, key = { it.key }) { item -> ItemRow(item, actions, onPickDate, indent = 32.dp) }
+                        // 17f: grubun malzemeleri açılırken/kapanırken yumuşakça belirir.
+                        items(entry.items, key = { it.key }) { item ->
+                            Box(Modifier.animateItem()) { ItemRow(item, actions, onPickDate, indent = 32.dp) }
+                        }
                     }
                 }
             }
@@ -653,11 +657,7 @@ private fun GroupRow(group: KitEntry.Group, expanded: Boolean, onToggleExpanded:
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(
-            painterResource(R.drawable.ic_expand_more),
-            contentDescription = null,
-            modifier = Modifier.rotate(if (expanded) 180f else 0f),
-        )
+        ExpandChevron(expanded)
         Column(Modifier.weight(1f)) {
             Text(
                 stringResource(kitGroupTitleRes(group.id)),
@@ -679,8 +679,9 @@ private fun PriorityTag(priority: KitPriority, isCustom: Boolean) {
     val essential = priority == KitPriority.ESSENTIAL
     Surface(
         shape = MaterialTheme.shapes.small,
-        color = if (essential) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = if (essential) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+        // 17: Temel açık mavi, Önerilen gri (tasarım "D").
+        color = if (essential) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = if (essential) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
     ) {
         Text(
             text = stringResource(

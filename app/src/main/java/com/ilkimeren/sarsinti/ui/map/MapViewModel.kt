@@ -11,6 +11,7 @@ import com.ilkimeren.sarsinti.data.model.TimeRange
 import com.ilkimeren.sarsinti.data.repository.AssemblyAreaRepository
 import com.ilkimeren.sarsinti.data.repository.EarthquakeRepository
 import com.ilkimeren.sarsinti.data.repository.SettingsRepository
+import com.ilkimeren.sarsinti.ui.earthquakes.EarthquakesSelections
 import com.ilkimeren.sarsinti.ui.sarsintiApplication
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -33,10 +34,12 @@ class MapViewModel(
     private val repository: EarthquakeRepository,
     settingsRepository: SettingsRepository,
     private val assemblyRepository: AssemblyAreaRepository,
+    private val selections: EarthquakesSelections,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
-    private val timeRange = MutableStateFlow(TimeRange.LAST_7_DAYS)
+    // 17f: zaman aralığı, katman ve harita konumu sekmeler arası geçişte korunur.
+    private val timeRange = selections.mapTimeRange
     private val selectedEventId = MutableStateFlow<String?>(null)
 
     private val nowMillis: StateFlow<Long> = flow {
@@ -55,7 +58,7 @@ class MapViewModel(
 
     private val homeLocation = settingsRepository.settings.map { it.homeLocation }.distinctUntilChanged()
 
-    private val showAssemblyAreas = MutableStateFlow(false)
+    private val showAssemblyAreas = selections.showAssemblyAreas
     private val assemblyAreas = showAssemblyAreas.flatMapLatest { visible ->
         if (visible) assemblyRepository.allAreas else flowOf(emptyList<AssemblyArea>())
     }
@@ -93,6 +96,7 @@ class MapViewModel(
      * Haritanın son konumu. Detaya gidip dönünce harita yeniden oluşturulduğu için burada saklanır.
      * Ekranı yeniden çizdirmesi gerekmediğinden [uiState]'in parçası değildir.
      */
+    /** Harita konumu yalnızca bu ekran açıkken korunur (17f, seçenek B: konum hatırlanmaz). */
     var camera: MapCamera = MapCamera.TURKEY
         private set
 
@@ -152,6 +156,7 @@ class MapViewModel(
                     container.earthquakeRepository,
                     container.settingsRepository,
                     container.assemblyAreaRepository,
+                    container.earthquakesSelections,
                 )
             }
         }

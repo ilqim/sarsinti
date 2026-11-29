@@ -15,7 +15,11 @@ import kotlinx.serialization.Serializable
 // 12.5: harita da bu sekmenin içindedir ("Liste | Harita"); ikisi de aynı detay rotasını açar.
 @Serializable data object EarthquakesGraph
 @Serializable data object EarthquakesRoute
-@Serializable data class EarthquakeDetailRoute(val eventId: String, val openFelt: Boolean = false)
+/**
+ * [fromHome] (17): Ana Sayfa'dan açıldıysa geri tuşu Ana Sayfa'ya döner (sekmenin ilk ekranına değil).
+ * Aynı alan İstatistikler, Toplanma Alanları ve Konumum rotalarında da var.
+ */
+@Serializable data class EarthquakeDetailRoute(val eventId: String, val openFelt: Boolean = false, val fromHome: Boolean = false)
 
 /**
  * Yardım ekranı (12d): sekmelerden bağımsız, her yerden açılır. [send]: yeni "Yardım lazım"
@@ -26,9 +30,15 @@ import kotlinx.serialization.Serializable
 // "Daha Fazla" sekmesi kendi iç grafiğine sahiptir; alt ekranlardayken sekme seçili kalır.
 @Serializable data object MoreGraph
 @Serializable data object MoreRoute
-@Serializable data object StatisticsRoute
-@Serializable data object AssemblyAreasRoute
+@Serializable data class StatisticsRoute(val fromHome: Boolean = false)
+@Serializable data class AssemblyAreasRoute(val fromHome: Boolean = false)
 @Serializable data object SettingsRoute
-@Serializable data object HomeLocationRoute
+@Serializable data class HomeLocationRoute(val fromHome: Boolean = false)
 @Serializable data object HouseholdRoute
 @Serializable data object PrivacyRoute
+
+// 17d: Ayarlar'ın alt sayfaları (Samsung Ayarlar gibi).
+@Serializable data object NotificationSettingsRoute
+@Serializable data object AccountSettingsRoute
+@Serializable data object AboutRoute
+@Serializable data object DeveloperToolsRoute

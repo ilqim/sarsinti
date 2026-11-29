@@ -2,6 +2,8 @@ package com.ilkimeren.sarsinti.ui.earthquakes
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -18,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Badge
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -79,7 +82,12 @@ fun FiltersButton(
     activeCount: Int,
     onClick: () -> Unit,
 ) {
-    TextButton(onClick = onClick) {
+    // 17: açık mavi hap düğme (tasarım "D").
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = Modifier.padding(end = 8.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp),
+    ) {
         Icon(
             painter = painterResource(R.drawable.ic_tune),
             contentDescription = null,
@@ -132,15 +140,16 @@ fun AppliedFilters(
 /** [colors] verilmezse nötr kutu. */
 @Composable
 private fun FilterLabel(text: String, colors: MagnitudeColorPair? = null) {
+    // 17: hap biçimli; nötr kutular kart renginde (tasarım "D").
     Surface(
-        shape = MaterialTheme.shapes.small,
-        color = colors?.container ?: MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = colors?.content ?: MaterialTheme.colorScheme.onSurfaceVariant,
+        shape = CircleShape,
+        color = colors?.container ?: MaterialTheme.colorScheme.surfaceContainerHighest,
+        contentColor = colors?.content ?: MaterialTheme.colorScheme.onSurface,
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
         )
     }
 }

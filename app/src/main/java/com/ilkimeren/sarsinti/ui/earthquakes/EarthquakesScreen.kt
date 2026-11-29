@@ -1,5 +1,11 @@
 package com.ilkimeren.sarsinti.ui.earthquakes
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.runtime.remember
+import com.ilkimeren.sarsinti.ui.components.pressScale
+import com.ilkimeren.sarsinti.ui.components.rememberStaggerOnce
+import com.ilkimeren.sarsinti.ui.components.staggeredEntrance
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -17,18 +22,15 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -43,7 +45,6 @@ import com.ilkimeren.sarsinti.data.model.EarthquakeFilter
 import com.ilkimeren.sarsinti.data.model.MagnitudeFilter
 import com.ilkimeren.sarsinti.data.repository.EarthquakeSyncPolicy
 import com.ilkimeren.sarsinti.ui.components.MagnitudeBadge
-import com.ilkimeren.sarsinti.ui.components.SarsintiTopBar
 import com.ilkimeren.sarsinti.ui.components.formatDistanceKm
 import com.ilkimeren.sarsinti.ui.components.formatMagnitude
 import com.ilkimeren.sarsinti.ui.components.formatOneDecimal
@@ -56,7 +57,8 @@ import com.ilkimeren.sarsinti.util.TurkeyTime
 fun EarthquakesScreen(
     onEarthquakeClick: (eventId: String) -> Unit,
     modifier: Modifier = Modifier,
-    viewSwitcher: @Composable () -> Unit = {},
+    showFilters: Boolean = false,
+    onShowFiltersChange: (Boolean) -> Unit = {},
     viewModel: EarthquakesViewModel = viewModel(factory = EarthquakesViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -74,10 +76,16 @@ fun EarthquakesScreen(
             onReset = viewModel::resetFilters,
         ),
         modifier = modifier,
-        viewSwitcher = viewSwitcher,
+        showFilters = showFilters,
+        onShowFiltersChange = onShowFiltersChange,
     )
 }
 
+/**
+ * Deprem listesinin gövdesi (17f): üst çubuk, "Liste | Harita" ve "Filtreler" düğmesi
+ * [EarthquakesTabScreen]'de; liste ile harita arasında yalnızca bu gövde kayar.
+ * Filtre panelinin açıklığı üst ekranda tutulur ([showFilters]).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EarthquakesContent(
@@ -86,70 +94,47 @@ fun EarthquakesContent(
     onEarthquakeClick: (eventId: String) -> Unit,
     filterActions: FilterActions,
     modifier: Modifier = Modifier,
-    /** "Liste | Harita" seçimi (12.5); başlığın hemen altında. */
-    viewSwitcher: @Composable () -> Unit = {},
+    showFilters: Boolean = false,
+    onShowFiltersChange: (Boolean) -> Unit = {},
 ) {
-    // Panelin açık olması yalnızca görünüm durumu; ekran döndürülünce de açık kalır.
-    var showFilters by rememberSaveable { mutableStateOf(false) }
+    val showList = uiState.showsList
 
-    // Önbellekte hiç veri yokken filtrelerin anlamı yok; düğme ve kutular gizlenir.
-    val showList = !uiState.isInitialLoading && uiState.hasCachedData
-
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            SarsintiTopBar(
-                titleRes = R.string.nav_earthquakes,
-                actions = {
-                    if (showList) {
-                        FiltersButton(activeCount = uiState.appliedFilter.activeCount, onClick = { showFilters = true })
-                    }
-                },
-            )
-        },
-    ) { innerPadding ->
-        Column(
+    Column(modifier = modifier.fillMaxSize()) {
+        if (showList) {
+            AppliedFilters(filter = uiState.appliedFilter, modifier = Modifier.padding(bottom = 4.dp))
+        }
+        PullToRefreshBox(
+            // İlk yüklemede ortadaki gösterge yeterli; çekme göstergesi ikinci kez dönmesin.
+            isRefreshing = uiState.isRefreshing && !uiState.isInitialLoading,
+            onRefresh = onRefresh,
             modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+                .fillMaxWidth()
+                .weight(1f),
         ) {
-            viewSwitcher()
-            if (showList) {
-                AppliedFilters(filter = uiState.appliedFilter, modifier = Modifier.padding(bottom = 4.dp))
-            }
-            PullToRefreshBox(
-                // İlk yüklemede ortadaki gösterge yeterli; çekme göstergesi ikinci kez dönmesin.
-                isRefreshing = uiState.isRefreshing && !uiState.isInitialLoading,
-                onRefresh = onRefresh,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-            ) {
-                when {
-                    uiState.isInitialLoading -> LoadingState()
+            when {
+                uiState.isInitialLoading -> LoadingState()
 
-                    !uiState.hasCachedData && uiState.refreshError != null -> MessageState(
-                        title = stringResource(R.string.earthquakes_error_title),
-                        message = stringResource(uiState.refreshError.messageRes),
-                        actionLabel = stringResource(R.string.action_retry),
-                        onAction = onRefresh,
-                    )
+                !uiState.hasCachedData && uiState.refreshError != null -> MessageState(
+                    title = stringResource(R.string.earthquakes_error_title),
+                    message = stringResource(uiState.refreshError.messageRes),
+                    actionLabel = stringResource(R.string.action_retry),
+                    onAction = onRefresh,
+                )
 
-                    !uiState.hasCachedData -> MessageState(
-                        title = stringResource(R.string.earthquakes_empty_title),
-                        message = stringResource(
-                            R.string.earthquakes_empty_message,
-                            EarthquakeSyncPolicy.RETENTION_DAYS,
-                            formatMagnitude(EarthquakeSyncPolicy.MIN_MAGNITUDE),
-                        ),
-                    )
+                !uiState.hasCachedData -> MessageState(
+                    title = stringResource(R.string.earthquakes_empty_title),
+                    message = stringResource(
+                        R.string.earthquakes_empty_message,
+                        EarthquakeSyncPolicy.RETENTION_DAYS,
+                        formatMagnitude(EarthquakeSyncPolicy.MIN_MAGNITUDE),
+                    ),
+                )
 
-                    else -> EarthquakeList(
-                        uiState = uiState,
-                        onEarthquakeClick = onEarthquakeClick,
-                        onOpenFilters = { showFilters = true },
-                    )
-                }
+                else -> EarthquakeList(
+                    uiState = uiState,
+                    onEarthquakeClick = onEarthquakeClick,
+                    onOpenFilters = { onShowFiltersChange(true) },
+                )
             }
         }
     }
@@ -160,7 +145,7 @@ fun EarthquakesContent(
             provinces = uiState.provinces,
             hasHomeLocation = uiState.homeLocation != null,
             actions = filterActions,
-            onDismiss = { showFilters = false },
+            onDismiss = { onShowFiltersChange(false) },
         )
     }
 }
@@ -171,16 +156,18 @@ private fun EarthquakeList(
     onEarthquakeClick: (eventId: String) -> Unit,
     onOpenFilters: () -> Unit,
 ) {
+    // 17f (Animasyonlar): liste ilk açılışta satır satır belirir (detaydan dönünce tekrar etmez).
+    val stagger = rememberStaggerOnce()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item(key = "status") {
             StatusHeader(
                 count = uiState.earthquakes.size,
                 lastUpdatedMillis = uiState.lastUpdatedMillis,
-                refreshError = uiState.refreshError,
+                refreshError = uiState.refreshError.takeIf { uiState.showRefreshError },
             )
         }
         if (uiState.earthquakes.isEmpty()) {
@@ -188,8 +175,9 @@ private fun EarthquakeList(
                 NoMatchState(onOpenFilters = onOpenFilters)
             }
         }
-        items(items = uiState.earthquakes, key = { it.eventId }) { earthquake ->
+        itemsIndexed(items = uiState.earthquakes, key = { _, it -> it.eventId }) { index, earthquake ->
             EarthquakeCard(
+                modifier = Modifier.staggeredEntrance(index, stagger),
                 earthquake = earthquake,
                 nowMillis = uiState.nowMillis,
                 distanceKm = uiState.homeLocation?.let { home ->
@@ -285,10 +273,17 @@ private fun EarthquakeCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(onClick = onClick, modifier = modifier.fillMaxWidth()) {
+    val interaction = remember { MutableInteractionSource() }
+    Card(
+        onClick = onClick,
+        interactionSource = interaction,
+        modifier = modifier
+            .fillMaxWidth()
+            .pressScale(interaction),
+    ) {
         Row(
-            modifier = Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MagnitudeBadge(magnitude = earthquake.magnitude, type = earthquake.magnitudeType)
@@ -299,13 +294,15 @@ private fun EarthquakeCard(
                 Text(
                     text = earthquake.location.ifBlank { stringResource(R.string.earthquake_unknown_location) },
                     style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = stringResource(
                         R.string.earthquake_time_with_relative,
-                        TurkeyTime.formatDateTime(earthquake.timeMillis),
+                        // 17: bugünse yalnızca saat, değilse gün ve saat (tasarım "D").
+                        TurkeyTime.formatClock(earthquake.timeMillis, nowMillis),
                         relativeTimeText(eventMillis = earthquake.timeMillis, nowMillis = nowMillis),
                     ),
                     style = MaterialTheme.typography.bodyMedium,

@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.ilkimeren.sarsinti.R
+import com.ilkimeren.sarsinti.ui.components.OsmAttribution
 import com.ilkimeren.sarsinti.ui.map.EarthquakeMap
 import com.ilkimeren.sarsinti.ui.map.MapCamera
 
@@ -92,16 +93,7 @@ fun MapPickerDialog(
                     horizontalAlignment = Alignment.End,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.map_attribution),
-                            style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                        )
-                    }
+                    OsmAttribution()
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
