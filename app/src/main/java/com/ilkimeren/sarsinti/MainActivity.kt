@@ -36,11 +36,29 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // 17g: açılış ekranı ayarlar (tema, ilk açılış) okunana kadar kalır; böylece boş ekran ya da
         // tanıtımın bir an görünüp kaybolması olmaz.
-        installSplashScreen().setKeepOnScreenCondition { !appViewModel.uiState.value.isLoaded }
+        // 17h: soğuk açılışta sismograf çizgisi en az bir kez tamamen çizilsin diye ekran en az
+        // MIN_SPLASH_MILLIS kalır. Bildirimden ya da widget'tan açılışta (ör. "Yardım lazım") beklenmez.
+        val splashScreen = installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         // Ekran döndürülünce aynı bildirim ikinci kez açılmasın.
         if (savedInstanceState == null) pendingDeepLink.value = intent.deepLink()
+        val holdUntil = if (savedInstanceState == null && pendingDeepLink.value == null) {
+            System.currentTimeMillis() + MIN_SPLASH_MILLIS
+        } else {
+            0L
+        }
+        splashScreen.setKeepOnScreenCondition {
+            !appViewModel.uiState.value.isLoaded || System.currentTimeMillis() < holdUntil
+        }
+        // Açılış ekranı birden kaybolmasın, solarak çekilsin.
+        splashScreen.setOnExitAnimationListener { provider ->
+            provider.view.animate()
+                .alpha(0f)
+                .setDuration(SPLASH_EXIT_MILLIS)
+                .withEndAction { provider.remove() }
+                .start()
+        }
         setContent {
             SarsintiRoot(
                 pendingDeepLink = pendingDeepLink.value,
@@ -74,6 +92,16 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        /**
+         * Soğuk açılışta açılış ekranının en kısa süresi (17h). Çizgi bir turun (1,6 sn) ilk %55'inde
+         * (~880 ms) çizilir; süre işlem başlangıcından değil onCreate'ten sayıldığı için çizgi bu
+         * sürede kesinlikle tamamlanır. `[DEĞİŞTİRİLEBİLİR]`
+         */
+        private const val MIN_SPLASH_MILLIS = 900L
+
+        /** Açılış ekranının solarak kaybolma süresi (17h). */
+        private const val SPLASH_EXIT_MILLIS = 250L
+
         /** Bildirimden açılan depremin AFAD kimliği. */
         const val EXTRA_EVENT_ID = "com.ilkimeren.sarsinti.EVENT_ID"
 

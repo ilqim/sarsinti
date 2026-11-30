@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 17h: açılış ekranındaki sismograf (Android 12+). Çizgi soldan sağa çizilir, bir an durur,
+     sonra soldan silinir ve yeniden çizilir; uygulama açılana kadar tekrarlar (bir tur 1,6 sn).
+     Tek animatör iki özelliği birlikte sürdüğü için turlar kaymaz. Android 12 öncesinde
+     drawable/splash_icon.xml'deki durağan çizgi gösterilir (SplashScreen kütüphanesi animasyon oynatmaz). -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="108dp"
+            android:height="108dp"
+            android:viewportWidth="108"
+            android:viewportHeight="108">
+            <path
+                android:name="trace"
+                android:pathData="M26,54 L38,54 L43,44 L50,68 L58,34 L65,62 L70,54 L82,54"
+                android:strokeWidth="5"
+                android:strokeColor="#FFFFFFFF"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:trimPathStart="0"
+                android:trimPathEnd="0" />
+        </vector>
+    </aapt:attr>
+    <target android:name="trace">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="1600"
+                android:repeatCount="infinite"
+                android:repeatMode="restart"
+                android:valueType="floatType">
+                <!-- 0–55 %: çizilir · 55–70 %: tam çizgi durur · 70–100 %: soldan silinir -->
+                <propertyValuesHolder android:propertyName="trimPathEnd">
+                    <keyframe android:fraction="0" android:value="0" />
+                    <keyframe
+                        android:fraction="0.55"
+                        android:interpolator="@android:interpolator/fast_out_slow_in"
+                        android:value="1" />
+                    <keyframe android:fraction="1" android:value="1" />
+                </propertyValuesHolder>
+                <propertyValuesHolder android:propertyName="trimPathStart">
+                    <keyframe android:fraction="0" android:value="0" />
+                    <keyframe android:fraction="0.7" android:value="0" />
+                    <keyframe
+                        android:fraction="1"
+                        android:interpolator="@android:interpolator/fast_out_linear_in"
+                        android:value="1" />
+                </propertyValuesHolder>
+            </objectAnimator>
+        </aapt:attr>
+    </target>
+</animated-vector>
