@@ -5,4 +5,14 @@
     <style name="Theme.Sarsinti" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
     </style>
+
+    <!-- 17g: açılış ekranı (splash). Tüm Android sürümlerinde aynı: zemin rengi üzerinde koyu mavi
+         daire içinde sismograf simgesi. Ayarlar okunana kadar ekranda kalır (MainActivity), sonra
+         Theme.Sarsinti'ye geçilir. Koyu temada zemin values-night/colors.xml'den gelir. -->
+    <style name="Theme.Sarsinti.Starting" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">@color/window_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/ic_launcher_background</item>
+        <item name="postSplashScreenTheme">@style/Theme.Sarsinti</item>
+    </style>
 </resources>

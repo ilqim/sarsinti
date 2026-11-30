@@ -5,6 +5,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.app.NotificationManagerCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -16,7 +18,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ilkimeren.sarsinti.data.model.ThemeMode
 import com.ilkimeren.sarsinti.notification.EarthquakeNotifier
 import com.ilkimeren.sarsinti.ui.AppViewModel
@@ -30,7 +31,12 @@ class MainActivity : ComponentActivity() {
     /** Bildirime dokunularak açılacak yer; açılınca `null` olur. */
     private val pendingDeepLink = mutableStateOf<DeepLink?>(null)
 
+    private val appViewModel: AppViewModel by viewModels { AppViewModel.Factory }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        // 17g: açılış ekranı ayarlar (tema, ilk açılış) okunana kadar kalır; böylece boş ekran ya da
+        // tanıtımın bir an görünüp kaybolması olmaz.
+        installSplashScreen().setKeepOnScreenCondition { !appViewModel.uiState.value.isLoaded }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         // Ekran döndürülünce aynı bildirim ikinci kez açılmasın.
@@ -39,6 +45,7 @@ class MainActivity : ComponentActivity() {
             SarsintiRoot(
                 pendingDeepLink = pendingDeepLink.value,
                 onDeepLinkOpened = { pendingDeepLink.value = null },
+                viewModel = appViewModel,
             )
         }
     }
@@ -59,7 +66,11 @@ class MainActivity : ComponentActivity() {
             }
             return if (requestHelp) DeepLink.Help(eventId) else DeepLink.Earthquake(eventId, openFelt)
         }
-        return if (getBooleanExtra(EXTRA_OPEN_KIT, false)) DeepLink.Kit else null
+        return when {
+            getBooleanExtra(EXTRA_OPEN_KIT, false) -> DeepLink.Kit
+            getBooleanExtra(EXTRA_OPEN_CIRCLE, false) -> DeepLink.Circle
+            else -> null
+        }
     }
 
     companion object {
@@ -74,6 +85,9 @@ class MainActivity : ComponentActivity() {
 
         /** Çanta hatırlatmasından açılış: Afet Çantam sekmesi (09). */
         const val EXTRA_OPEN_KIT = "com.ilkimeren.sarsinti.OPEN_KIT"
+
+        /** Acil durum widget'ından açılış: Aile Çemberi sekmesi (17g). */
+        const val EXTRA_OPEN_CIRCLE = "com.ilkimeren.sarsinti.OPEN_CIRCLE"
     }
 }
 
@@ -82,7 +96,7 @@ class MainActivity : ComponentActivity() {
 private fun SarsintiRoot(
     pendingDeepLink: DeepLink?,
     onDeepLinkOpened: () -> Unit,
-    viewModel: AppViewModel = viewModel(factory = AppViewModel.Factory),
+    viewModel: AppViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val darkTheme = when (uiState.themeMode) {
@@ -92,7 +106,7 @@ private fun SarsintiRoot(
     }
     SarsintiTheme(darkTheme = darkTheme) {
         when {
-            // Ayarlar okunana kadar boş arka plan (tanıtım ekranı bir an görünüp kaybolmasın).
+            // Ayarlar okunana kadar açılış ekranı üstte kalır (17g); bu yalnızca güvenlik için.
             !uiState.isLoaded -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
             !uiState.onboardingCompleted -> OnboardingScreen()
             else -> SarsintiApp(pendingDeepLink = pendingDeepLink, onDeepLinkOpened = onDeepLinkOpened)

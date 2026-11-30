@@ -1,7 +1,6 @@
 package com.ilkimeren.sarsinti.ui.earthquakes.detail
 
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
+import com.ilkimeren.sarsinti.ui.components.AdaptiveButtonPair
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -226,20 +224,24 @@ fun ResponseButtons(actions: FeltActions, enabled: Boolean = true) {
     val help = statusColors(CircleStatus.HELP)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // 17f eşit yükseklik: iki düğme aynı boyda, yazıları ortalı.
-        Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = actions.onOpenRatingSheet,
-                enabled = enabled,
-                colors = ButtonDefaults.buttonColors(containerColor = safe.container, contentColor = safe.content),
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-            ) { Text(stringResource(R.string.felt_action_safe_long), textAlign = TextAlign.Center) }
-            Button(
-                onClick = actions.onRequestHelp,
-                enabled = enabled,
-                colors = ButtonDefaults.buttonColors(containerColor = help.container, contentColor = help.content),
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-            ) { Text(stringResource(R.string.felt_action_help_long), textAlign = TextAlign.Center) }
-        }
+        AdaptiveButtonPair(
+            first = { modifier ->
+                Button(
+                    onClick = actions.onOpenRatingSheet,
+                    enabled = enabled,
+                    colors = ButtonDefaults.buttonColors(containerColor = safe.container, contentColor = safe.content),
+                    modifier = modifier,
+                ) { Text(stringResource(R.string.felt_action_safe_long), textAlign = TextAlign.Center) }
+            },
+            second = { modifier ->
+                Button(
+                    onClick = actions.onRequestHelp,
+                    enabled = enabled,
+                    colors = ButtonDefaults.buttonColors(containerColor = help.container, contentColor = help.content),
+                    modifier = modifier,
+                ) { Text(stringResource(R.string.felt_action_help_long), textAlign = TextAlign.Center) }
+            },
+        )
         OutlinedButton(onClick = actions.onSubmitNotFelt, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.felt_action_not_felt))
         }

@@ -1,5 +1,6 @@
 package com.ilkimeren.sarsinti.ui.map
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -170,9 +170,10 @@ fun MapContent(
             }
             // 17b: küçük toplanma alanı tik kutusu sol altta; OSM atfı sağ altta, her zaman görünür
             // (dokununca lisans sayfası).
-            Row(verticalAlignment = Alignment.Bottom) {
-                AssemblyToggle(checked = uiState.showAssemblyAreas, onToggle = onAssemblyToggle)
-                Spacer(Modifier.weight(1f))
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.weight(1f)) {
+                    AssemblyToggle(checked = uiState.showAssemblyAreas, onToggle = onAssemblyToggle)
+                }
                 OsmAttribution()
             }
         }
@@ -188,7 +189,8 @@ private fun TimeRangeSelector(
     selected: TimeRange,
     onSelect: (TimeRange) -> Unit,
 ) {
-    val segmentWidth = 84.dp
+    // Büyük yazı tipinde "24 saat" sığsın diye genişlik yazı ölçeğiyle büyür (17g).
+    val segmentWidth = 84.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.8f)
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -213,7 +215,7 @@ private fun TimeRangeSelector(
                     Box(
                         modifier = Modifier
                             .width(segmentWidth)
-                            .height(36.dp)
+                            .heightIn(min = 36.dp)
                             .clip(RoundedCornerShape(9.dp))
                             .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(range) }),
                         contentAlignment = Alignment.Center,
@@ -265,6 +267,7 @@ private fun AssemblyToggle(checked: Boolean, onToggle: (Boolean) -> Unit) {
                 stringResource(R.string.map_assembly_toggle),
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 5.dp),
             )
         }

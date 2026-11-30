@@ -1,8 +1,9 @@
 package com.ilkimeren.sarsinti.ui.assembly
 
-import android.Manifest
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.ilkimeren.sarsinti.ui.components.rememberPermissionRequest
+import com.ilkimeren.sarsinti.ui.components.LOCATION_PERMISSIONS
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -76,9 +77,11 @@ fun AssemblyAreasScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) { viewModel.retry() }
+    val requestPermission = rememberPermissionRequest(LOCATION_PERMISSIONS) { viewModel.retry() }
+    // 17g: izin telefonun ayarlarından verilip dönülünce arama kendiliğinden yenilenir.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (uiState.list == AssemblyListState.NeedsPermission) viewModel.retry()
+    }
     val requestLocationOn = rememberLocationSettingsRequest(onReady = viewModel::retry, onDeclined = {})
     AssemblyAreasContent(
         uiState = uiState,
@@ -86,7 +89,7 @@ fun AssemblyAreasScreen(
         actions = AssemblyActions(
             onSourceChange = viewModel::setSource,
             onRetry = viewModel::retry,
-            onRequestPermission = { permissionLauncher.launch(LOCATION_PERMISSIONS) },
+            onRequestPermission = requestPermission,
             onTurnOnLocation = requestLocationOn,
             onSetHome = onSetHome,
             onDirections = { nearby, label ->
@@ -306,11 +309,6 @@ fun distanceText(distanceKm: Double): String = if (distanceKm < 1.0) {
 
 /** "Çankaya, Ankara"; il/ilçe bilinmiyorsa `null`. */
 fun HomeLocation.placeLabel(): String? = listOfNotNull(district, province).joinToString(", ").ifEmpty { null }
-
-private val LOCATION_PERMISSIONS = arrayOf(
-    Manifest.permission.ACCESS_FINE_LOCATION,
-    Manifest.permission.ACCESS_COARSE_LOCATION,
-)
 
 @Preview(showBackground = true)
 @Composable

@@ -1,5 +1,7 @@
 package com.ilkimeren.sarsinti.ui.home
 
+import com.ilkimeren.sarsinti.ui.components.withMaxFontScale
+import com.ilkimeren.sarsinti.ui.components.SarsintiProgressBar
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -35,7 +37,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -47,7 +48,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -193,31 +193,37 @@ private fun HomeHeader(locationLabel: String?, onOpenHomeLocation: () -> Unit) {
         )
         Text(
             stringResource(R.string.app_name),
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineSmall.withMaxFontScale(),
             fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .padding(start = 8.dp)
-                .weight(1f),
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(start = 8.dp, end = 12.dp),
         )
-        Surface(
-            onClick = onOpenHomeLocation,
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        // Konum hapı kalan yeri alır; sığmazsa adı "…" ile kısalır (17g, büyük yazı).
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { LocationChip(locationLabel, onOpenHomeLocation) }
+    }
+}
+
+@Composable
+private fun LocationChip(locationLabel: String?, onOpenHomeLocation: () -> Unit) {
+    Surface(
+        onClick = onOpenHomeLocation,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(painterResource(R.drawable.ic_place), contentDescription = null, modifier = Modifier.size(16.dp))
-                Text(
-                    locationLabel ?: stringResource(R.string.home_location_unset),
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Icon(painterResource(R.drawable.ic_place), contentDescription = null, modifier = Modifier.size(16.dp))
+            Text(
+                locationLabel ?: stringResource(R.string.home_location_unset),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -648,17 +654,7 @@ private fun KitBar(@StringRes label: Int, progress: KitProgress, color: Color, m
             Muted("${progress.done} / ${progress.total}", small = true)
         }
         val fraction = rememberEntranceValue(progress.fraction)
-        LinearProgressIndicator(
-            progress = { fraction },
-            color = color,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(8.dp),
-            strokeCap = StrokeCap.Round,
-            gapSize = 0.dp,
-            drawStopIndicator = {},
-        )
+        SarsintiProgressBar(fraction = fraction, color = color, modifier = Modifier.fillMaxWidth())
     }
 }
 

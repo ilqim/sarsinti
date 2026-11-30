@@ -2,11 +2,13 @@ package com.ilkimeren.sarsinti
 
 import android.app.Application
 import android.util.Log
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
 import com.ilkimeren.sarsinti.di.AppContainer
 import com.ilkimeren.sarsinti.di.AppInfo
 import com.ilkimeren.sarsinti.di.DefaultAppContainer
 import com.ilkimeren.sarsinti.ui.map.OsmdroidSetup
+import com.ilkimeren.sarsinti.widget.CircleWidget
 import com.ilkimeren.sarsinti.widget.SarsintiWidget
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -39,6 +41,25 @@ class SarsintiApplication : Application() {
                     throw e
                 } catch (e: Exception) {
                     Log.w(TAG, "Widget güncellenemedi", e)
+                }
+            }
+        }
+        // Acil durum widget'ı (17g): yalnızca ana ekranda varsa Aile Çemberi dinlenir (Firestore okuması
+        // gereksiz yere yapılmasın); yeni yanıt ya da yardım isteği gelince güncellenir.
+        container.applicationScope.launch {
+            val placed = try {
+                GlanceAppWidgetManager(this@SarsintiApplication).getGlanceIds(CircleWidget::class.java).isNotEmpty()
+            } catch (e: Exception) {
+                false
+            }
+            if (!placed) return@launch
+            container.circleWidgetDataSource.data.collect {
+                try {
+                    CircleWidget().updateAll(this@SarsintiApplication)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Acil durum widget'ı güncellenemedi", e)
                 }
             }
         }

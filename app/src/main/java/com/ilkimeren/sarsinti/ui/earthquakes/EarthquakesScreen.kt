@@ -1,5 +1,7 @@
 package com.ilkimeren.sarsinti.ui.earthquakes
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.remember
@@ -190,6 +192,7 @@ private fun EarthquakeList(
 }
 
 /** Listenin üstü: deprem sayısı, "Son güncelleme" ve (varsa) yenileme hatası. Kapsamı üstteki kutular gösterir. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StatusHeader(
     count: Int,
@@ -216,12 +219,14 @@ private fun StatusHeader(
                 }
             }
         }
-        Row(
+        // 17g: sığmazsa "Son güncelleme" alt satıra geçer (büyük yazıda üst üste binmesin).
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.padding(end = 8.dp),
                 text = stringResource(R.string.earthquakes_count, count),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

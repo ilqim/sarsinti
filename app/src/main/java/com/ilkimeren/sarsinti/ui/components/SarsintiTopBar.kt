@@ -1,5 +1,7 @@
 package com.ilkimeren.sarsinti.ui.components
 
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Row
@@ -49,7 +51,13 @@ fun SarsintiTopBar(
                             .size(26.dp),
                     )
                 }
-                Text(stringResource(titleRes), fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(titleRes),
+                    fontWeight = FontWeight.Bold,
+                    style = LocalTextStyle.current.withMaxFontScale(),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         },
         modifier = modifier,

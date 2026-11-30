@@ -10,4 +10,7 @@ sealed interface DeepLink {
 
     /** Afet Çantam sekmesi (09: çanta hatırlatmaları). */
     data object Kit : DeepLink
+
+    /** Aile Çemberi sekmesi (17g: acil durum widget'ı). */
+    data object Circle : DeepLink
 }

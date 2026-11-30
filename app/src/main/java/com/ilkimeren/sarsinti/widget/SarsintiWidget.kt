@@ -77,7 +77,7 @@ class SarsintiWidget : GlanceAppWidget() {
 
     companion object {
         private val SMALL = DpSize(180.dp, 60.dp)
-        private val TALL = DpSize(180.dp, 110.dp)
+        private val TALL = DpSize(180.dp, TALL_MIN_HEIGHT_VALUE.dp)
     }
 }
 
@@ -86,11 +86,20 @@ class SarsintiWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = SarsintiWidget()
 }
 
-/** [SarsintiWidget.TALL] yüksekliği: bundan yüksekse üç hücreli satır da gösterilir. */
-private val TALL_MIN_HEIGHT = 110.dp
+/**
+ * [SarsintiWidget.TALL] yüksekliği: bundan yüksekse üç hücreli satır da gösterilir. Üst bölüm
+ * (yarısı) ve hücreler (diğer yarısı) rahat sığsın diye.
+ */
+private const val TALL_MIN_HEIGHT_VALUE = 140
+private val TALL_MIN_HEIGHT = TALL_MIN_HEIGHT_VALUE.dp
+
+/*
+ * 17g (kullanıcı isteği, cihaz denemesi): iki satır ve üzeri yükseklikte widget tam ortadan ikiye
+ * bölünür: üst yarı deprem, alt yarı üç hücre (ana ekran ızgarasındaki satır çizgisiyle hizalı).
+ */
 
 /** Uygulamanın tasarım renkleri (açık / koyu); widget sistem temasını değil bunları kullanır. */
-private object WidgetColors {
+internal object WidgetColors {
     val card = day(0xFFFFFFFF, 0xFF1A2028)
     val text = day(0xFF1B2430, 0xFFE6EBF1)
     val muted = day(0xFF5A6573, 0xFF9AA6B4)
@@ -115,8 +124,9 @@ private fun WidgetContent(data: WidgetData) {
             .clickable(if (match != null) openEarthquake(context, match.earthquake.eventId) else openApp(context)),
         verticalAlignment = if (tall) Alignment.Top else Alignment.CenterVertically,
     ) {
+        val headlineModifier = if (tall) GlanceModifier.defaultWeight() else GlanceModifier
         Row(
-            modifier = GlanceModifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = headlineModifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             when {
@@ -212,7 +222,7 @@ private fun CellDivider() {
 }
 
 @Composable
-private fun IconCircle(icon: Int) {
+internal fun IconCircle(icon: Int) {
     Box(
         modifier = GlanceModifier.size(46.dp).background(WidgetColors.accentSoft).cornerRadius(23.dp),
         contentAlignment = Alignment.Center,

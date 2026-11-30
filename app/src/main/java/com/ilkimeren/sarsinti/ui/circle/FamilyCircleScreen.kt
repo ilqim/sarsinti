@@ -1,17 +1,16 @@
 package com.ilkimeren.sarsinti.ui.circle
 
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
+import com.ilkimeren.sarsinti.ui.components.AdaptiveButtonPair
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.ilkimeren.sarsinti.ui.components.rememberPermissionRequest
+import com.ilkimeren.sarsinti.ui.components.LOCATION_PERMISSIONS
 import androidx.compose.ui.text.style.TextAlign
-import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -137,9 +136,9 @@ fun FamilyCircleScreen(
     // Yanıtla birlikte konum gidebilsin diye izin bu ekrandan istenebilir (12c). Yanıt verirken
     // izin sorulmaz: deprem anında kişiyi bekletmemek için konum yalnızca izin varsa eklenir.
     var locationGranted by remember { mutableStateOf(hasLocationPermission(context)) }
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) { results -> locationGranted = results.values.any { it } }
+    val requestPermission = rememberPermissionRequest(LOCATION_PERMISSIONS) { locationGranted = it }
+    // 17g: telefonun ayarlarından dönünce izin yeniden okunur.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { locationGranted = hasLocationPermission(context) }
 
     val shareText = stringResource(R.string.circle_share_text)
     val shareTitle = stringResource(R.string.circle_share_code)
@@ -159,7 +158,7 @@ fun FamilyCircleScreen(
             onRequestHelp = { eventId -> onOpenHelp(eventId, true) },
             onOpenHelpScreen = { eventId -> onOpenHelp(eventId, false) },
             onCallEmergency = { context.dialEmergency() },
-            onRequestLocationPermission = { permissionLauncher.launch(LOCATION_PERMISSIONS) },
+            onRequestLocationPermission = requestPermission,
             onShareCode = { code ->
                 val send = Intent(Intent.ACTION_SEND)
                     .setType("text/plain")
@@ -369,20 +368,24 @@ private fun MyOpenHelpActions(eventId: String, colors: MagnitudeColorPair, actio
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
         EmergencyCallButton(onClick = actions.onCallEmergency, compact = true, inverted = true)
         // 17f eşit yükseklik: iki düğme aynı boyda, yazıları ortalı.
-        Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
-                onClick = { actions.onOpenHelpScreen(eventId) },
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.content),
-                border = BorderStroke(1.dp, colors.content),
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-            ) { Text(stringResource(R.string.help_open_screen), textAlign = TextAlign.Center) }
-            OutlinedButton(
-                onClick = { confirm = true },
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.content),
-                border = BorderStroke(1.dp, colors.content),
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-            ) { Text(stringResource(R.string.help_resolve), textAlign = TextAlign.Center) }
-        }
+        AdaptiveButtonPair(
+            first = { modifier ->
+                OutlinedButton(
+                    onClick = { actions.onOpenHelpScreen(eventId) },
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.content),
+                    border = BorderStroke(1.dp, colors.content),
+                    modifier = modifier,
+                ) { Text(stringResource(R.string.help_open_screen), textAlign = TextAlign.Center) }
+            },
+            second = { modifier ->
+                OutlinedButton(
+                    onClick = { confirm = true },
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.content),
+                    border = BorderStroke(1.dp, colors.content),
+                    modifier = modifier,
+                ) { Text(stringResource(R.string.help_resolve), textAlign = TextAlign.Center) }
+            },
+        )
     }
     if (confirm) {
         AlertDialog(
@@ -804,11 +807,6 @@ private val CircleDialogError.textRes: Int
         CircleDialogError.DISPLAY_NAME_LONG -> R.string.circle_error_display_name_long
         CircleDialogError.CODE_INVALID -> R.string.circle_error_code
     }
-
-private val LOCATION_PERMISSIONS = arrayOf(
-    Manifest.permission.ACCESS_FINE_LOCATION,
-    Manifest.permission.ACCESS_COARSE_LOCATION,
-)
 
 private fun hasLocationPermission(context: Context): Boolean = LOCATION_PERMISSIONS.any {
     ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED

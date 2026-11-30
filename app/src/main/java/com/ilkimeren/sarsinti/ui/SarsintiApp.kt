@@ -1,5 +1,6 @@
 package com.ilkimeren.sarsinti.ui
 
+import com.ilkimeren.sarsinti.ui.components.withMaxFontScale
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -49,6 +50,7 @@ fun SarsintiApp(
             is DeepLink.Earthquake -> navController.openEarthquakeDetail(link.eventId, link.openFelt)
             is DeepLink.Help -> navController.navigate(HelpRoute(link.eventId))
             DeepLink.Kit -> navController.navigateToTab(TopLevelDestination.KIT)
+            DeepLink.Circle -> navController.navigateToTab(TopLevelDestination.CIRCLE)
         }
         onDeepLinkOpened()
     }
@@ -98,7 +100,8 @@ private fun SarsintiBottomBar(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelSmall.copy(lineHeight = 13.sp),
+                        // 17g: alt çubuk dar; büyük yazı tipinde "Aile Çemberi" kesilmesin diye en çok 1,15 kat.
+                        style = MaterialTheme.typography.labelSmall.copy(lineHeight = 13.sp).withMaxFontScale(1.15f),
                     )
                 },
             )

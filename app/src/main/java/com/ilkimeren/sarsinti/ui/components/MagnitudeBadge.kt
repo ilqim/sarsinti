@@ -54,11 +54,13 @@ fun MagnitudeBadge(
         ) {
             Text(
                 text = magnitudeText,
-                style = MaterialTheme.typography.titleLarge,
+                // Kutu sabit boyutlu; büyük yazı tipinde taşmasın diye yazı en çok 1,15 kat büyür (17g).
+                style = MaterialTheme.typography.titleLarge.withMaxFontScale(1.15f),
                 fontWeight = FontWeight.Bold,
+                maxLines = 1,
             )
             if (type.isNotBlank()) {
-                Text(text = type, style = MaterialTheme.typography.labelSmall)
+                Text(text = type, style = MaterialTheme.typography.labelSmall.withMaxFontScale(1.15f), maxLines = 1)
             }
         }
     }

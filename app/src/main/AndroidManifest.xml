@@ -26,7 +26,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
-            android:theme="@style/Theme.Sarsinti">
+            android:theme="@style/Theme.Sarsinti.Starting">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -38,7 +38,7 @@
             android:name=".notification.FeltActionReceiver"
             android:exported="false" />
 
-        <!-- Ana ekran widget'ı (16): son deprem ve Afet Çantam. -->
+        <!-- Ana ekran widget'ı (16): kurala uyan son deprem ve son 24 saat. -->
         <receiver
             android:name=".widget.SarsintiWidgetReceiver"
             android:exported="true"
@@ -49,6 +49,19 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/sarsinti_widget_info" />
+        </receiver>
+
+        <!-- Acil durum widget'ı (17g): 112 ve Aile Çemberi'nin durumu. -->
+        <receiver
+            android:name=".widget.CircleWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_circle_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/circle_widget_info" />
         </receiver>
 
         <!-- FCM (10): token yenilenince users/{uid} güncellenir; 13'te deprem mesajları. -->

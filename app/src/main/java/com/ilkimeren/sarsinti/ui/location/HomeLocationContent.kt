@@ -1,9 +1,8 @@
 package com.ilkimeren.sarsinti.ui.location
 
-import android.Manifest
+import com.ilkimeren.sarsinti.ui.components.rememberPermissionRequest
+import com.ilkimeren.sarsinti.ui.components.LOCATION_PERMISSIONS
 import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,10 +52,8 @@ fun HomeLocationSection(
         onReady = viewModel::locateWithGps,
         onDeclined = viewModel::onLocationServiceDeclined,
     )
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) { results ->
-        if (results.values.any { it }) requestLocationService() else viewModel.onPermissionDenied()
+    val requestPermission = rememberPermissionRequest(LOCATION_PERMISSIONS) { granted ->
+        if (granted) requestLocationService() else viewModel.onPermissionDenied()
     }
     HomeLocationContent(
         uiState = uiState,
@@ -64,18 +61,13 @@ fun HomeLocationSection(
             val granted = LOCATION_PERMISSIONS.any {
                 ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
             }
-            if (granted) requestLocationService() else permissionLauncher.launch(LOCATION_PERMISSIONS)
+            if (granted) requestLocationService() else requestPermission()
         },
         onSelectFromList = viewModel::selectFromList,
         onSelectFromMap = viewModel::selectFromMap,
         modifier = modifier,
     )
 }
-
-private val LOCATION_PERMISSIONS = arrayOf(
-    Manifest.permission.ACCESS_FINE_LOCATION,
-    Manifest.permission.ACCESS_COARSE_LOCATION,
-)
 
 @Composable
 fun HomeLocationContent(

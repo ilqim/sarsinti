@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Compose temasındaki LightBackground ile aynı -->
-    <color name="window_background">#FFF8F9FE</color>
-    <color name="ic_launcher_background">#FF1C4B6D</color>
+    <!-- Compose temasındaki açık zeminle aynı (17a tasarım "D") -->
+    <color name="window_background">#FFF6F7F9</color>
+    <!-- Uygulama simgesinin ve açılış ekranındaki simge dairesinin zemini: tasarımın koyu mavisi -->
+    <color name="ic_launcher_background">#FF1F4E79</color>
 </resources>

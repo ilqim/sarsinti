@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Compose temasındaki DarkBackground ile aynı -->
-    <color name="window_background">#FF0C0E11</color>
+    <!-- Compose temasındaki koyu zeminle aynı (17a tasarım "D") -->
+    <color name="window_background">#FF0F1318</color>
 </resources>

@@ -38,6 +38,7 @@ import com.ilkimeren.sarsinti.notification.EarthquakeAlertChecker
 import com.ilkimeren.sarsinti.notification.EarthquakeNotifier
 import com.ilkimeren.sarsinti.notification.KitReminderChecker
 import com.ilkimeren.sarsinti.ui.earthquakes.EarthquakesSelections
+import com.ilkimeren.sarsinti.widget.CircleWidgetDataSource
 import com.ilkimeren.sarsinti.widget.WidgetDataSource
 import com.ilkimeren.sarsinti.worker.EarthquakeCheckScheduler
 import com.ilkimeren.sarsinti.worker.KitReminderScheduler
@@ -84,6 +85,9 @@ interface AppContainer {
     val kitReminderScheduler: KitReminderScheduler
     val kitStatusProvider: KitStatusProvider
     val widgetDataSource: WidgetDataSource
+
+    /** 17g: acil durum widget'ı (112 + Aile Çemberi). */
+    val circleWidgetDataSource: CircleWidgetDataSource
     val earthquakesSelections: EarthquakesSelections
 }
 
@@ -205,6 +209,8 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val widgetDataSource: WidgetDataSource by lazy {
         WidgetDataSource(earthquakeRepository, settingsRepository)
     }
+
+    override val circleWidgetDataSource: CircleWidgetDataSource by lazy { CircleWidgetDataSource(circleRepository) }
 
     private val authSource by lazy { AuthSource() }
 

@@ -32,6 +32,8 @@ fun OsmAttribution(modifier: Modifier = Modifier) {
         Text(
             text = stringResource(R.string.map_attribution),
             style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
         )
     }

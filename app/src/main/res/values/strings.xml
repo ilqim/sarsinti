@@ -78,7 +78,7 @@
     <string name="filter_section_magnitude">Büyüklük</string>
     <string name="filter_section_province">İl</string>
     <string name="filter_section_distance">Konumunuza uzaklık</string>
-    <string name="filter_min_magnitude_note">M2,0\'ın altındaki depremler genellikle hissedilmediğinden gösterilmemektedir.</string>
+    <string name="filter_min_magnitude_note">M2.0\'ın altındaki depremler genellikle hissedilmediğinden gösterilmemektedir.</string>
     <string name="filter_distance_unavailable">Bu filtreyi kullanmak için önce konumunuzu belirleyiniz (Daha Fazla → Ayarlar → Konumum).</string>
     <string name="filter_distance_any">Sınır yok</string>
     <string name="filter_reset">Sıfırla</string>
@@ -137,7 +137,7 @@
 
     <!-- İlk açılış -->
     <string name="onboarding_welcome_title">Sarsıntı\'ya hoş geldiniz</string>
-    <string name="onboarding_welcome_text">Sarsıntı; Türkiye\'deki depremleri AFAD verileriyle takip etmenizi, yakınlarınızla durum paylaşmanızı ve deprem hazırlığınızı tamamlamanızı sağlar.</string>
+    <string name="onboarding_welcome_text">Sarsıntı, Türkiye\'deki depremleri AFAD verileriyle takip etmenizi, yakınlarınızla durum paylaşmanızı ve deprem hazırlığınızı tamamlamanızı sağlar.</string>
     <string name="onboarding_feature_track">Son depremler: liste, harita ve istatistikler</string>
     <string name="onboarding_feature_alerts">Konumunuza yakın depremler için bildirim</string>
     <string name="onboarding_feature_circle">Aile Çemberi: tek dokunuşla durum paylaşımı</string>
@@ -154,7 +154,7 @@
     <!-- Konumum -->
     <string name="screen_home_location">Konumum</string>
     <string name="location_working">Konum belirleniyor…</string>
-    <string name="location_use_gps">Mevcut konumumu kullan</string>
+    <string name="location_use_gps">Şu anki konumumu kullan</string>
     <string name="location_from_list">Listeden seç</string>
     <string name="location_from_map">Haritadan seç</string>
     <string name="location_privacy_note">Konum bilginiz yalnızca bu cihazda saklanır ve sunucuya gönderilmez.</string>
@@ -185,7 +185,7 @@
     <string name="rule_summary">Konumunuzun %1$d km çevresindeki M%2$s ve üzeri depremler için bildirim alacaksınız.</string>
     <string name="notification_permission_request">Bildirimlere izin ver</string>
     <string name="notification_permission_granted">Bildirim izni verildi.</string>
-    <string name="notification_permission_note">Bildirim izni verilmediği takdirde deprem bildirimleri gösterilemez. İzni daha sonra Ayarlar ekranından da verebilirsiniz.</string>
+    <string name="notification_permission_note">Bildirim izni verilmediği takdirde deprem bildirimleri gösterilemez. İzni daha sonra Ayarlar ekranından da verebilirsiniz; izin daha önce reddedildiyse telefonunuzun bildirim ayarları açılır.</string>
 
     <!-- Ayarlar -->
     <string name="settings_section_location">Konumum</string>
@@ -468,7 +468,7 @@
     <string name="circle_remove">Çemberden çıkar</string>
     <string name="circle_remove_confirm">%1$s çemberden çıkarılsın mı?</string>
     <string name="circle_leave">Çemberden ayrıl</string>
-    <string name="circle_leave_confirm">Çemberden ayrılmak istediğinize emin misiniz? Durumunuz ve konumunuz çemberden silinir.</string>
+    <string name="circle_leave_confirm">Çemberden ayrılmak istediğinize emin misiniz? Yanıtlarınız ve konumunuz çemberden silinir.</string>
     <string name="circle_delete">Çemberi sil</string>
     <string name="circle_delete_confirm">Çember tüm üyeler için silinsin mi? Bu işlem geri alınamaz.</string>
     <string name="circle_privacy_note">Aile Çemberi\'nde görünen adınız ve paylaştığınız durumlar yalnızca çember üyelerine görünür. Ayrıntılar: Ayarlar → Aydınlatma metni.</string>
@@ -606,4 +606,7 @@
     <string name="widget_cell_count">Türkiye, 24 sa</string>
     <string name="widget_cell_strongest">en büyük</string>
     <string name="widget_cell_near">çevrenizde</string>
+    <string name="widget_circle_label">Sarsıntı · Aile Çemberi</string>
+    <string name="widget_circle_description">Aile Çemberi\'nin durumu; yardım isteyen olursa 112</string>
+    <string name="widget_circle_unknown">Durumu görmek için dokununuz</string>
 </resources>
