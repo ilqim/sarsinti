@@ -23,6 +23,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -36,6 +39,7 @@ class EarthquakesViewModel(
     private val repository: EarthquakeRepository,
     settingsRepository: SettingsRepository,
     selections: EarthquakesSelections,
+    isOnline: Flow<Boolean>,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
@@ -119,6 +123,13 @@ class EarthquakesViewModel(
     init {
         // Ekran ilk açıldığında güncel veri istenir; önbellekteki veri bu sırada gösterilir.
         refresh()
+        // 17i: bağlantı geri gelince, son deneme başarısızsa ya da takılı kaldıysa yeniden denenir.
+        viewModelScope.launch {
+            isOnline.drop(1).filter { it }.collect {
+                val status = refreshStatus.value
+                if (status.error != null || status.isRefreshing) refresh(restart = true)
+            }
+        }
     }
 
     fun setTimeRange(timeRange: TimeRange) = filter.update { it.copy(timeRange = timeRange) }
@@ -145,13 +156,24 @@ class EarthquakesViewModel(
         if (state.refreshError != null || last == null || clock() - last >= STALE_AFTER_MILLIS) refresh()
     }
 
-    /** Pull-to-refresh ve "Tekrar dene" butonu. */
-    fun refresh() {
-        if (refreshJob?.isActive == true) return
+    /**
+     * Pull-to-refresh ve "Tekrar dene" butonu.
+     *
+     * 17i: kullanıcı ya da geri gelen bağlantı yeniden denemek isterse ([restart]) süren (belki takılı
+     * kalmış) istek iptal edilip yenisi başlatılır; aksi halde süren istek beklenir.
+     */
+    fun refresh(restart: Boolean = false) {
+        if (refreshJob?.isActive == true) {
+            if (!restart) return
+            refreshJob?.cancel()
+        }
         refreshJob = viewModelScope.launch {
             refreshStatus.update { it.copy(isRefreshing = true) }
+            val startedAt = clock()
+            Log.d(TAG, "Yenileme başladı (restart=$restart)")
             val error = try {
                 repository.refresh()
+                Log.d(TAG, "Yenileme bitti: ${clock() - startedAt} ms")
                 null
             } catch (e: CancellationException) {
                 throw e
@@ -174,7 +196,12 @@ class EarthquakesViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = sarsintiApplication().container
-                EarthquakesViewModel(container.earthquakeRepository, container.settingsRepository, container.earthquakesSelections)
+                EarthquakesViewModel(
+                    container.earthquakeRepository,
+                    container.settingsRepository,
+                    container.earthquakesSelections,
+                    container.networkMonitor.isOnline,
+                )
             }
         }
     }

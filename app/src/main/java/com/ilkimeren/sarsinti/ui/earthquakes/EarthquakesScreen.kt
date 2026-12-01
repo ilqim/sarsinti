@@ -5,6 +5,11 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.AnimatedVisibility
 import com.ilkimeren.sarsinti.ui.components.pressScale
 import com.ilkimeren.sarsinti.ui.components.rememberStaggerOnce
 import com.ilkimeren.sarsinti.ui.components.staggeredEntrance
@@ -68,7 +73,7 @@ fun EarthquakesScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshIfStale() }
     EarthquakesContent(
         uiState = uiState,
-        onRefresh = viewModel::refresh,
+        onRefresh = { viewModel.refresh(restart = true) },
         onEarthquakeClick = onEarthquakeClick,
         filterActions = FilterActions(
             onTimeRangeChange = viewModel::setTimeRange,
@@ -114,7 +119,7 @@ fun EarthquakesContent(
                 .weight(1f),
         ) {
             when {
-                uiState.isInitialLoading -> LoadingState()
+                uiState.isInitialLoading -> LoadingState(onRetry = onRefresh)
 
                 !uiState.hasCachedData && uiState.refreshError != null -> MessageState(
                     title = stringResource(R.string.earthquakes_error_title),
@@ -170,6 +175,8 @@ private fun EarthquakeList(
                 count = uiState.earthquakes.size,
                 lastUpdatedMillis = uiState.lastUpdatedMillis,
                 refreshError = uiState.refreshError.takeIf { uiState.showRefreshError },
+                // 17i: veri yeni olduğu için kırmızı uyarı gösterilmese de internet yoksa sakin bir not.
+                isOffline = uiState.refreshError == RefreshError.NETWORK && !uiState.showRefreshError,
             )
         }
         if (uiState.earthquakes.isEmpty()) {
@@ -198,8 +205,23 @@ private fun StatusHeader(
     count: Int,
     lastUpdatedMillis: Long?,
     refreshError: RefreshError?,
+    isOffline: Boolean,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (isOffline) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                shape = MaterialTheme.shapes.medium,
+            ) {
+                Text(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    text = stringResource(R.string.earthquakes_offline_note),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
         if (refreshError != null) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -329,7 +351,13 @@ private fun EarthquakeCard(
 }
 
 @Composable
-private fun LoadingState() {
+private fun LoadingState(onRetry: () -> Unit) {
+    // 17i: yükleme uzarsa "Tekrar dene" çıkar (süren istek iptal edilip yeniden başlatılır).
+    var showRetry by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(SLOW_LOADING_MILLIS)
+        showRetry = true
+    }
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
@@ -341,8 +369,16 @@ private fun LoadingState() {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        AnimatedVisibility(visible = showRetry) {
+            OutlinedButton(onClick = onRetry) {
+                Text(stringResource(R.string.action_retry))
+            }
+        }
     }
 }
+
+/** Bu süreden uzun süren ilk yüklemede "Tekrar dene" gösterilir (17i). */
+private const val SLOW_LOADING_MILLIS = 8_000L
 
 /** Boş ve hata durumları. Kaydırılabilir olması, aşağı çekerek yenilemenin burada da çalışması için. */
 @Composable

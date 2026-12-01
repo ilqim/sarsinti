@@ -47,6 +47,7 @@
     <string name="earthquakes_count">%1$d deprem</string>
     <string name="earthquakes_last_updated">Son güncelleme: %1$s</string>
     <string name="earthquakes_never_updated">Henüz güncellenmedi</string>
+    <string name="earthquakes_offline_note">İnternet bağlantısı yok; son kaydedilen veriler gösteriliyor.</string>
     <string name="earthquakes_showing_cached">Son kaydedilen veriler gösteriliyor. Yenilemek için ekranı aşağı çekiniz.</string>
     <string name="earthquakes_error_title">Deprem verileri alınamadı</string>
     <string name="earthquakes_empty_title">Deprem kaydı yok</string>
@@ -570,6 +571,9 @@
     <!-- Ana Sayfa (16, 17: tasarım "D") -->
     <string name="home_location_unset">Konum yok</string>
     <string name="home_status_quiet">Yakın zamanda çevrenizde önemli bir deprem olmadı</string>
+    <!-- 17i: temiz kurulumda internet yokken -->
+    <string name="home_status_no_data">Deprem verileri henüz alınamadı</string>
+    <string name="home_status_no_data_detail">İnternet bağlantısı sağlandığında güncellenecektir</string>
     <string name="home_status_scope">Son 7 gün · %1$d km içinde M%2$d ve üzeri</string>
     <string name="home_status_scope_followed">Son 7 gün · %1$d km içinde M%2$d ve üzeri · %3$d il</string>
     <string name="home_status_scope_followed_only">Son 7 gün · takip ettiğiniz illerde M%1$d ve üzeri</string>

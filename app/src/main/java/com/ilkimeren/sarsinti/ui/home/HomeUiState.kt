@@ -18,6 +18,11 @@ data class PersonalStatus(
     val followedProvinceCount: Int,
     /** Kurala uyan son 7 günün en yeni depremi; yoksa `null`. */
     val match: EarthquakeAlert?,
+    /**
+     * 17i: AFAD'dan hiç veri alınmadıysa (temiz kurulum + internet yok) `false`; o zaman "deprem olmadı"
+     * yerine verinin henüz alınamadığı yazılır.
+     */
+    val hasData: Boolean = true,
 ) {
     /** Konumum da takip edilen il de yoksa kişisel durum hesaplanamaz. */
     val hasRule: Boolean get() = hasHome || followedProvinceCount > 0

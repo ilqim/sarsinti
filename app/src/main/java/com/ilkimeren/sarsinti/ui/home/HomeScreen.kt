@@ -266,7 +266,13 @@ private fun StatusCard(status: PersonalStatus, nowMillis: Long, actions: HomeAct
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        painterResource(if (status.hasRule) R.drawable.ic_check else R.drawable.ic_place),
+                        painterResource(
+                            when {
+                                !status.hasRule -> R.drawable.ic_place
+                                !status.hasData -> R.drawable.ic_seismograph
+                                else -> R.drawable.ic_check
+                            },
+                        ),
                         contentDescription = null,
                         modifier = Modifier.size(22.dp),
                     )
@@ -277,6 +283,10 @@ private fun StatusCard(status: PersonalStatus, nowMillis: Long, actions: HomeAct
                     !status.hasRule -> {
                         Text(stringResource(R.string.home_status_no_home), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(stringResource(R.string.home_status_no_home_action), style = MaterialTheme.typography.bodySmall)
+                    }
+                    !status.hasData -> {
+                        Text(stringResource(R.string.home_status_no_data), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.home_status_no_data_detail), style = MaterialTheme.typography.bodySmall)
                     }
                     match == null -> {
                         Text(stringResource(R.string.home_status_quiet), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  17i: AFAD sunucusu (deprem.afad.gov.tr, servisnet.afad.gov.tr) TLS el sıkışmasında ara sertifikayı
+  her zaman göndermiyor; Android eksik ara sertifikayı kendisi indirmediği için "Trust anchor for
+  certification path not found" hatası çıkıyordu (01.12.2026, cihazda Logcat ile görüldü).
+  Çözüm (Android'in "Missing intermediate certificate authority" önerisi): yalnızca afad.gov.tr alan adları
+  için sistemin güvendiği sertifikalara ek olarak AFAD sertifikasını veren ara sertifika
+  (GlobalSign GCC R46 OV TLS CA 2025, geçerlilik 23.06.2029'a kadar) da güvenilir sayılır.
+  Sertifika doğrulaması kapatılmaz; diğer tüm alan adları için Android'in varsayılanı geçerlidir.
+  AFAD sertifika sağlayıcısını değiştirirse sistem sertifikaları yine kullanılır.
+-->
+<network-security-config>
+    <domain-config>
+        <domain includeSubdomains="true">afad.gov.tr</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/afad_intermediate_ca" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

@@ -46,6 +46,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import okhttp3.MediaType.Companion.toMediaType
+import com.ilkimeren.sarsinti.data.remote.NetworkDebugLogger
+import com.ilkimeren.sarsinti.data.remote.NetworkMonitor
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -89,6 +91,9 @@ interface AppContainer {
     /** 17g: acil durum widget'ı (112 + Aile Çemberi). */
     val circleWidgetDataSource: CircleWidgetDataSource
     val earthquakesSelections: EarthquakesSelections
+
+    /** 17i: internet bağlantısı geri gelince yenileme için. */
+    val networkMonitor: NetworkMonitor
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -104,6 +109,9 @@ class DefaultAppContainer(context: Context) : AppContainer {
         OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
+            // 17i: bağlantı yeni gelmişken açılan bir istek (DNS, yönlendirme dahil) dakikalarca takılı
+            // kalabiliyordu; tüm çağrı en çok 20 sn sürer, sonra yeniden denenir.
+            .callTimeout(20, TimeUnit.SECONDS)
             .addInterceptor { chain ->
                 // Servislere kim olduğumuzu söyleriz (OSM için de zorunlu olacak, Oturum 04).
                 chain.proceed(
@@ -115,6 +123,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
             .apply {
                 if (BuildConfig.DEBUG) {
                     addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
+                    eventListener(NetworkDebugLogger())
                 }
             }
             .build()
@@ -205,6 +214,8 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val kitStatusProvider: KitStatusProvider by lazy { KitStatusProvider(settingsRepository, kitRepository) }
 
     override val earthquakesSelections: EarthquakesSelections by lazy { EarthquakesSelections() }
+
+    override val networkMonitor: NetworkMonitor by lazy { NetworkMonitor(appContext) }
 
     override val widgetDataSource: WidgetDataSource by lazy {
         WidgetDataSource(earthquakeRepository, settingsRepository)

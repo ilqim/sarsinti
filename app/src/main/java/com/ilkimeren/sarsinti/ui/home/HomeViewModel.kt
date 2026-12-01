@@ -25,6 +25,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -36,6 +39,7 @@ class HomeViewModel(
     settingsRepository: SettingsRepository,
     circleRepository: CircleRepository,
     assemblyRepository: AssemblyAreaRepository,
+    isOnline: Flow<Boolean>,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
@@ -62,6 +66,8 @@ class HomeViewModel(
     ) { list, settings, lastUpdated, now ->
         val home = settings.homeLocation
         val latest = HomeSummaryCalculator.latest(list)
+        // 17i: hiç veri alınmadıysa sayılar (0) ve "deprem olmadı" yanıltıcı olur.
+        val hasData = lastUpdated != null || list.isNotEmpty()
         HomeEarthquakes(
             isLoaded = true,
             status = PersonalStatus(
@@ -69,10 +75,11 @@ class HomeViewModel(
                 hasHome = home != null,
                 followedProvinceCount = settings.followedProvinces.size,
                 match = HomeSummaryCalculator.latestMatching(list, settings, now),
+                hasData = hasData,
             ),
             latest = latest,
             latestDistanceKm = latest?.let { HomeSummaryCalculator.distanceKm(home, it) },
-            lastDay = HomeSummaryCalculator.lastDay(list, home, now),
+            lastDay = if (hasData) HomeSummaryCalculator.lastDay(list, home, now) else null,
             lastUpdatedMillis = lastUpdated,
             nowMillis = now,
         )
@@ -112,14 +119,25 @@ class HomeViewModel(
 
     private var refreshJob: Job? = null
 
+    init {
+        // 17i: Ana Sayfa açıkken bağlantı geri gelince veri eskiyse (ya da hiç yoksa) sessizce yenilenir.
+        viewModelScope.launch {
+            isOnline.drop(1).filter { it }.collect { refreshIfStale(restart = true) }
+        }
+    }
+
     /**
      * Ana Sayfa öne geldiğinde: veri [STALE_AFTER_MILLIS]'ten eskiyse sessizce yenilenir (uygulama
      * açılınca son deprem güncel olsun). Hata gösterilmez; kartta "Son güncelleme" yazar.
      */
-    fun refreshIfStale() {
-        if (refreshJob?.isActive == true) return
+    fun refreshIfStale(restart: Boolean = false) {
         val last = uiState.value.earthquakes.lastUpdatedMillis
         if (last != null && clock() - last < STALE_AFTER_MILLIS) return
+        if (refreshJob?.isActive == true) {
+            // 17i: bağlantı geri gelince süren (belki takılı kalmış) istek iptal edilip yeniden başlatılır.
+            if (!restart) return
+            refreshJob?.cancel()
+        }
         refreshJob = viewModelScope.launch {
             try {
                 earthquakeRepository.refresh()
@@ -145,6 +163,7 @@ class HomeViewModel(
                     container.settingsRepository,
                     container.circleRepository,
                     container.assemblyAreaRepository,
+                    container.networkMonitor.isOnline,
                 )
             }
         }
