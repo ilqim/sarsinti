@@ -128,6 +128,20 @@ class FirestoreCircleSource(private val firestore: FirebaseFirestore = FirebaseF
         ).await()
     }
 
+    /**
+     * 18: Yanıt konumsuz yazıldıktan sonra konum gelince yalnızca konum eklenir. Yanıtın durumu
+     * değişmez: arada "Artık güvendeyim" denmişse geç gelen konum onu yardım isteğine çevirmez.
+     */
+    suspend fun updateResponseLocation(circleId: String, uid: String, eventId: String, location: Coordinates) {
+        responses(circleId).document("${eventId}_$uid").update(
+            mapOf(
+                LAT to location.latitude,
+                LON to location.longitude,
+                UPDATED_AT to FieldValue.serverTimestamp(),
+            ),
+        ).await()
+    }
+
     /** Görünen ad değişince kendi kaydındaki ad güncellenir (durum ve zaman korunur). */
     suspend fun updateDisplayName(circleId: String, uid: String, displayName: String) {
         statuses(circleId).document(uid).update(DISPLAY_NAME, displayName).await()

@@ -12,8 +12,12 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Looper
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -46,17 +50,32 @@ class DeviceLocationSource(context: Context) {
         locationManager?.isProviderEnabled(LocationManager.GPS_PROVIDER) == true ||
             locationManager?.isProviderEnabled(LocationManager.NETWORK_PROVIDER) == true
 
-    /** Şu anki konum; [TIMEOUT_MILLIS] içinde alınamazsa son bilinen konum, o da yoksa `null`. */
+    /**
+     * Şu anki konum. 18: açık sağlayıcıların hepsinden (birleşik, ağ, GPS) aynı anda istenir ve ilk
+     * gelen alınır; bina içinde GPS geç kalınca ağ konumu saniyeler içinde gelir. [TIMEOUT_MILLIS]
+     * içinde alınamazsa yalnızca **en çok [MAX_LAST_KNOWN_AGE_MILLIS] önceki** son bilinen konum
+     * kullanılır (önceden saatler öncesinin konumu da "anlık" diye paylaşılabiliyordu); yoksa `null`.
+     */
     @SuppressLint("MissingPermission")
     suspend fun currentLocation(): Location? {
         val manager = locationManager ?: return null
         if (!hasPermission()) return null
-        val provider = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-            .firstOrNull { manager.isProviderEnabled(it) } ?: return null
-        val fresh = withTimeoutOrNull(TIMEOUT_MILLIS) { requestSingle(manager, provider) }
-        return fresh ?: listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-            .mapNotNull { manager.getLastKnownLocation(it) }
-            .maxByOrNull { it.time }
+        val enabled = manager.getProviders(true)
+        val providers = PREFERRED_PROVIDERS.filter { it in enabled }
+        if (providers.isEmpty()) return null
+        val fresh = withTimeoutOrNull(TIMEOUT_MILLIS) {
+            channelFlow {
+                providers.forEach { provider ->
+                    launch { runCatching { requestSingle(manager, provider) }.getOrNull()?.let { send(it) } }
+                }
+            }.firstOrNull()
+        }
+        if (fresh != null) return fresh
+        val now = SystemClock.elapsedRealtimeNanos()
+        return providers
+            .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
+            .filter { (now - it.elapsedRealtimeNanos) / 1_000_000 <= MAX_LAST_KNOWN_AGE_MILLIS }
+            .maxByOrNull { it.elapsedRealtimeNanos }
     }
 
     @SuppressLint("MissingPermission")
@@ -126,5 +145,13 @@ class DeviceLocationSource(context: Context) {
 
     private companion object {
         const val TIMEOUT_MILLIS = 15_000L
+        const val MAX_LAST_KNOWN_AGE_MILLIS = 2 * 60_000L
+
+        /** Birleşik sağlayıcı (API 31+) Wi-Fi/baz istasyonu ve GPS'i kendisi birleştirir; en hızlısı. */
+        val PREFERRED_PROVIDERS: List<String> = buildList {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(LocationManager.FUSED_PROVIDER)
+            add(LocationManager.NETWORK_PROVIDER)
+            add(LocationManager.GPS_PROVIDER)
+        }
     }
 }

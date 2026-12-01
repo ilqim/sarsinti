@@ -97,6 +97,7 @@ fun SarsintiNavHost(
                 // Daha Fazla sekmesinde açılır (sekme düğmeleri normal çalışsın), geri Ana Sayfa'ya döner.
                 onOpenAssemblyAreas = { navController.openFromHome(TopLevelDestination.MORE, AssemblyAreasRoute(fromHome = true)) },
                 onOpenHomeLocation = { navController.openFromHome(TopLevelDestination.MORE, HomeLocationRoute(fromHome = true)) },
+                onOpenHelp = { eventId -> openHelp(eventId, false) },
             )
         }
         composable<KitRoute> { KitScreen() }

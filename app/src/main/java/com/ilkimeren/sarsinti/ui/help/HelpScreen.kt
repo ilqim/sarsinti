@@ -38,12 +38,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ilkimeren.sarsinti.R
 import com.ilkimeren.sarsinti.data.model.CircleStatus
 import com.ilkimeren.sarsinti.ui.circle.statusColors
+import com.ilkimeren.sarsinti.ui.components.LOCATION_PERMISSIONS
 import com.ilkimeren.sarsinti.ui.components.SarsintiTopBar
+import com.ilkimeren.sarsinti.ui.components.rememberPermissionRequest
+import com.ilkimeren.sarsinti.ui.location.rememberLocationSettingsRequest
 import com.ilkimeren.sarsinti.ui.components.dialEmergency
 import com.ilkimeren.sarsinti.ui.theme.SarsintiTheme
 
@@ -65,6 +70,29 @@ fun HelpScreen(
     DisposableEffect(Unit) { onDispose { whistle.stop() } }
     LaunchedEffect(uiState.resolved) { if (uiState.resolved) onBack() }
 
+    // 18: yardım isteğindeki konum o anki konumdur. İzin yoksa izin, konum kapalıysa "Konum açılsın
+    // mı?" penceresi bir kez kendiliğinden açılır; açılınca konum alınıp çembere eklenir.
+    val requestPermission = rememberPermissionRequest(LOCATION_PERMISSIONS) { viewModel.retryLocation() }
+    val requestLocationOn = rememberLocationSettingsRequest(onReady = viewModel::retryLocation, onDeclined = {})
+    val fixLocation: () -> Unit = {
+        when (uiState.locationProblem) {
+            LocationProblem.NO_PERMISSION -> requestPermission()
+            LocationProblem.SERVICE_OFF -> requestLocationOn()
+            else -> viewModel.retryLocation()
+        }
+    }
+    LaunchedEffect(uiState.autoPromptPending) {
+        if (uiState.autoPromptPending) {
+            viewModel.onAutoPromptShown()
+            fixLocation()
+        }
+    }
+    // Telefon ayarlarından izin verilip ya da konum açılıp dönülünce.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        val problem = uiState.locationProblem
+        if (problem == LocationProblem.NO_PERMISSION || problem == LocationProblem.SERVICE_OFF) viewModel.retryLocation()
+    }
+
     HelpContent(
         uiState = uiState,
         whistlePlaying = whistlePlaying,
@@ -75,6 +103,7 @@ fun HelpScreen(
             whistlePlaying = whistle.isPlaying
         },
         onRetry = viewModel::retry,
+        onFixLocation = fixLocation,
         onAskResolve = viewModel::askResolve,
         onConfirmResolve = {
             whistle.stop()
@@ -97,6 +126,7 @@ fun HelpContent(
     onAskResolve: () -> Unit,
     onConfirmResolve: () -> Unit,
     onCancelResolve: () -> Unit,
+    onFixLocation: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -115,7 +145,7 @@ fun HelpContent(
             EmergencyCallButton(onClick = onCall)
 
             // 2. İsteğin durumu (çemberde değilse gösterilmez: yalnızca 112).
-            if (uiState.phase != HelpPhase.NOT_IN_CIRCLE) StatusCard(uiState, onRetry)
+            if (uiState.showsCircleStatus) StatusCard(uiState, onRetry, onFixLocation)
 
             // 3. Düdük.
             Card(Modifier.fillMaxWidth()) {
@@ -153,7 +183,7 @@ fun HelpContent(
             }
 
             // 5. Geri alma: küçük ve ayrık, onaylı.
-            if (uiState.phase != HelpPhase.NOT_IN_CIRCLE) {
+            if (uiState.showsResolve) {
                 TextButton(
                     onClick = onAskResolve,
                     enabled = !uiState.isResolving,
@@ -166,7 +196,7 @@ fun HelpContent(
     if (uiState.showResolveConfirm) {
         AlertDialog(
             onDismissRequest = onCancelResolve,
-            text = { Text(stringResource(R.string.help_resolve_confirm)) },
+            text = { Text(stringResource(if (uiState.phase == HelpPhase.NOT_IN_CIRCLE) R.string.help_resolve_confirm_local else R.string.help_resolve_confirm)) },
             confirmButton = { TextButton(onClick = onConfirmResolve) { Text(stringResource(R.string.help_resolve)) } },
             dismissButton = { TextButton(onClick = onCancelResolve) { Text(stringResource(R.string.action_cancel)) } },
         )
@@ -216,7 +246,7 @@ fun EmergencyCallButton(
 }
 
 @Composable
-private fun StatusCard(uiState: HelpUiState, onRetry: () -> Unit) {
+private fun StatusCard(uiState: HelpUiState, onRetry: () -> Unit, onFixLocation: () -> Unit) {
     val isProblem = uiState.phase == HelpPhase.FAILED || uiState.phase == HelpPhase.QUEUED
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -246,11 +276,34 @@ private fun StatusCard(uiState: HelpUiState, onRetry: () -> Unit) {
                 )
             }
             val locationShared = uiState.locationShared
-            if (locationShared != null && (uiState.phase == HelpPhase.SENT || uiState.phase == HelpPhase.QUEUED)) {
+            val delivered = uiState.phase == HelpPhase.SENT || uiState.phase == HelpPhase.QUEUED
+            if (delivered && (uiState.isLocating || locationShared != null)) {
                 Text(
-                    stringResource(if (locationShared) R.string.help_location_shared else R.string.help_location_not_shared),
+                    stringResource(
+                        when {
+                            uiState.isLocating -> R.string.help_location_adding
+                            locationShared == true -> R.string.help_location_shared
+                            uiState.locationProblem == LocationProblem.NO_PERMISSION -> R.string.help_location_no_permission
+                            uiState.locationProblem == LocationProblem.SERVICE_OFF -> R.string.help_location_off
+                            else -> R.string.help_location_not_shared
+                        },
+                    ),
                     style = MaterialTheme.typography.bodyLarge,
                 )
+                val problem = uiState.locationProblem
+                if (!uiState.isLocating && problem != null) {
+                    OutlinedButton(onClick = onFixLocation) {
+                        Text(
+                            stringResource(
+                                when (problem) {
+                                    LocationProblem.NO_PERMISSION -> R.string.assembly_permission_action
+                                    LocationProblem.SERVICE_OFF -> R.string.assembly_location_on_action
+                                    LocationProblem.UNAVAILABLE -> R.string.action_retry
+                                },
+                            ),
+                        )
+                    }
+                }
             }
             if (uiState.phase == HelpPhase.FAILED) {
                 OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }

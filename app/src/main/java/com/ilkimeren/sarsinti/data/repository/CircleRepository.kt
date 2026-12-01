@@ -7,6 +7,7 @@ import com.ilkimeren.sarsinti.data.model.Circle
 import com.ilkimeren.sarsinti.data.model.CircleMember
 import com.ilkimeren.sarsinti.data.model.CircleResponse
 import com.ilkimeren.sarsinti.data.model.CircleResponseEntry
+import com.ilkimeren.sarsinti.data.model.Coordinates
 import com.ilkimeren.sarsinti.util.CircleBoardBuilder
 import com.ilkimeren.sarsinti.util.InviteCode
 import kotlinx.coroutines.CancellationException
@@ -72,6 +73,9 @@ interface CircleRepository {
     suspend fun join(code: String): CircleResult
     /** Deprem yanıtını çembere yazar; çemberde değilse [CircleResult.NOT_IN_CIRCLE]. */
     suspend fun setResponse(response: CircleResponse): CircleResult
+
+    /** 18: Daha önce yazılan yanıta konumu ekler (durumu değiştirmez). */
+    suspend fun setResponseLocation(eventId: String, location: Coordinates): CircleResult
     suspend fun leave(): CircleResult
     suspend fun removeMember(memberUid: String): CircleResult
     suspend fun deleteCircle(): CircleResult
@@ -155,6 +159,15 @@ class FirebaseCircleRepository(
         val displayName = displayName() ?: return CircleResult.NO_DISPLAY_NAME
         val written = withTimeoutOrNull(WRITE_TIMEOUT_MILLIS) {
             source.setResponse(circle.id, uid, displayName, response)
+        }
+        if (written != null) CircleResult.OK else CircleResult.QUEUED
+    }
+
+    override suspend fun setResponseLocation(eventId: String, location: Coordinates): CircleResult = guarded {
+        val uid = auth.signInAnonymously()
+        val circle = source.findMyCircle(uid) ?: return CircleResult.NOT_IN_CIRCLE
+        val written = withTimeoutOrNull(WRITE_TIMEOUT_MILLIS) {
+            source.updateResponseLocation(circle.id, uid, eventId, location)
         }
         if (written != null) CircleResult.OK else CircleResult.QUEUED
     }
@@ -246,6 +259,17 @@ class FakeCircleRepository(initial: CircleState = CircleState.NoCircle("me")) : 
                 response.status, response.intensity, response.location, System.currentTimeMillis(),
             )
             current.copy(responses = current.responses.filterNot { it.uid == "me" && it.eventId == response.eventId } + entry)
+        }
+        return CircleResult.OK
+    }
+    override suspend fun setResponseLocation(eventId: String, location: Coordinates): CircleResult {
+        state.update { current ->
+            if (current !is CircleState.InCircle) return CircleResult.NOT_IN_CIRCLE
+            current.copy(
+                responses = current.responses.map {
+                    if (it.uid == "me" && it.eventId == eventId) it.copy(location = location) else it
+                },
+            )
         }
         return CircleResult.OK
     }

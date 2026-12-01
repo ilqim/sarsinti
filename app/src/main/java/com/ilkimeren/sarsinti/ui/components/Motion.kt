@@ -7,6 +7,7 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -28,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
@@ -119,6 +121,62 @@ fun rememberStaggerOnce(): Boolean {
 
 private const val STAGGER_MAX_ITEMS = 10
 private const val STAGGER_STEP_MILLIS = 45L
+
+/**
+ * 18 (kullanıcı isteği): kalp gibi atan düğme. İçerik iki kez kısa büyüyüp küçülür ("tık-tık"),
+ * arkasından [haloColor] renginde bir halka yayılıp söner; [PulsingDot] ile aynı tempo.
+ */
+@Composable
+fun Heartbeat(
+    haloColor: Color,
+    modifier: Modifier = Modifier,
+    shape: Shape = CircleShape,
+    content: @Composable () -> Unit,
+) {
+    val transition = rememberInfiniteTransition(label = "heartbeat")
+    val halo by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(HEARTBEAT_MILLIS, easing = LinearEasing), RepeatMode.Restart),
+        label = "heartbeatHalo",
+    )
+    val beat by transition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            keyframes {
+                durationMillis = HEARTBEAT_MILLIS
+                1f at 0
+                1.08f at 120
+                1f at 260
+                1.06f at 380
+                1f at 560
+            },
+        ),
+        label = "heartbeatScale",
+    )
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .matchParentSize()
+                .graphicsLayer {
+                    val scale = 1f + halo * 0.4f
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = (1f - halo) * 0.55f
+                }
+                .background(haloColor, shape),
+        )
+        Box(
+            Modifier.graphicsLayer {
+                scaleX = beat
+                scaleY = beat
+            },
+        ) { content() }
+    }
+}
+
+private const val HEARTBEAT_MILLIS = 1400
 
 /** Açık yardım isteği gibi dikkat isteyen yerlerde nabız gibi atan nokta. */
 @Composable

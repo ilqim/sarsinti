@@ -3,7 +3,11 @@ package com.ilkimeren.sarsinti.data.repository
 import com.ilkimeren.sarsinti.data.model.CircleResponse
 import com.ilkimeren.sarsinti.data.model.CircleStatus
 import com.ilkimeren.sarsinti.data.model.Earthquake
+import com.ilkimeren.sarsinti.data.model.LocalHelpRequest
 import com.ilkimeren.sarsinti.util.FeltEligibilityChecker
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 
 /** Bir depreme verilen yanıt (12c): bildirimdeki ve ekranlardaki üç seçenek. */
@@ -27,8 +31,11 @@ sealed interface QuakeResponse {
 data class QuakeResponseResult(
     val felt: FeltSubmitResult?,
     val circle: CircleResult,
-    /** Çember kaydına konum eklenebildi mi? */
-    val locationShared: Boolean = false,
+    /**
+     * 18: Konum yanıttan sonra arka planda eklenir; bitince konumun çember kaydına eklenip
+     * eklenmediğini verir. `null`: konum istenmedi (izin yok, arka plan ya da çemberde değil).
+     */
+    val location: Deferred<Boolean>? = null,
 )
 
 /**
@@ -41,11 +48,18 @@ class EarthquakeResponder(
     private val feltReportRepository: FeltReportRepository,
     private val circleRepository: CircleRepository,
     private val locationRepository: LocationRepository,
+    private val settingsRepository: SettingsRepository,
+    /** Konum ekleme ekrandan çıkılsa da sürsün diye uygulama kapsamında çalışır. */
+    private val scope: CoroutineScope,
 ) {
 
     /**
      * @param withLocation Uygulama öndeyken `true`: izin varsa o anki konum çember kaydına eklenir.
      *   Arka planda (bildirimdeki [Hissetmedim]) konum alınmaz.
+     *
+     * 18: Yanıt önce konumsuz ve hemen yazılır; konum (GPS bina içinde 15 sn'yi bulabilir) gelince
+     * ayrıca eklenir. Önceden yanıt konumu bekliyordu: "Yardım lazım" ve "Artık güvendeyim"
+     * diğer üyelere 30 sn'ye varan gecikmeyle ulaşıyordu.
      */
     suspend fun respond(eventId: String, response: QuakeResponse, withLocation: Boolean): QuakeResponseResult {
         val felt = when (response) {
@@ -54,11 +68,6 @@ class EarthquakeResponder(
             QuakeResponse.Help, QuakeResponse.Resolved -> null
         }
         val earthquake: Earthquake? = earthquakeRepository.observeEarthquake(eventId).first()
-        val location = if (withLocation && locationRepository.hasLocationPermission()) {
-            locationRepository.currentCoordinates()
-        } else {
-            null
-        }
         val circle = circleRepository.setResponse(
             CircleResponse(
                 eventId = eventId,
@@ -72,9 +81,43 @@ class EarthquakeResponder(
                     QuakeResponse.Resolved -> CircleStatus.RESOLVED
                 },
                 intensity = (response as? QuakeResponse.FeltSafe)?.intensity,
-                location = location,
+                location = null,
             ),
         )
-        return QuakeResponseResult(felt, circle, locationShared = location != null)
+        // 18: çemberde değilken yardım isteği cihazda tutulur (Ana Sayfa'da 112'li kart);
+        // "Artık güvendeyim" (çemberde olsun olmasın) kapatır.
+        when (response) {
+            QuakeResponse.Help -> if (circle == CircleResult.NOT_IN_CIRCLE) {
+                settingsRepository.setLocalHelpRequest(
+                    LocalHelpRequest(eventId, earthquake?.let { FeltEligibilityChecker.label(it) }, System.currentTimeMillis()),
+                )
+            }
+            QuakeResponse.Resolved -> {
+                val local = settingsRepository.settings.first().localHelpRequest
+                if (local?.eventId == eventId) settingsRepository.setLocalHelpRequest(null)
+            }
+            else -> Unit
+        }
+        val delivered = circle == CircleResult.OK || circle == CircleResult.QUEUED
+        // "Artık güvendeyim"de konum eklenmez: kapanan isteğin konumu artık gerekmez.
+        val wantsLocation = withLocation && response != QuakeResponse.Resolved
+        val canLocate = locationRepository.hasLocationPermission() && locationRepository.isLocationEnabled()
+        val location = if (wantsLocation && delivered && canLocate) shareLocation(eventId) else null
+        return QuakeResponseResult(felt, circle, location)
+    }
+
+    /**
+     * 18: O anki konumu alıp yanıta ekler (yanıtın durumu değişmez). Yardım ekranı, izin ya da konum
+     * servisi sonradan açılınca da çağırır. Ekrandan çıkılsa da sürer.
+     */
+    /** 18: bu depreme cihazda tutulan (çembersiz) açık yardım isteği var mı? */
+    suspend fun hasLocalHelp(eventId: String): Boolean =
+        settingsRepository.settings.first().localHelpRequest?.eventId == eventId
+
+    fun shareLocation(eventId: String): Deferred<Boolean> = scope.async {
+        val coordinates = runCatching { locationRepository.currentCoordinates() }.getOrNull()
+            ?: return@async false
+        val result = circleRepository.setResponseLocation(eventId, coordinates)
+        result == CircleResult.OK || result == CircleResult.QUEUED
     }
 }

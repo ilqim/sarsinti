@@ -1,5 +1,6 @@
 package com.ilkimeren.sarsinti.ui.circle
 
+import com.ilkimeren.sarsinti.ui.components.PulsingEmergencyButton
 import com.ilkimeren.sarsinti.ui.components.AdaptiveButtonPair
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -329,7 +330,10 @@ private fun InCircle(
     }
 }
 
-/** Açık yardım isteği: kırmızı, en üstte. Benimse 112 ve "Artık güvendeyim". */
+/**
+ * Açık yardım isteği: kırmızı, en üstte. Benimse 112 ve "Artık güvendeyim". 18 (kullanıcı kararı):
+ * başkasının isteğinde solda kalp gibi atan 112 (Ana Sayfa'dakiyle aynı).
+ */
 @Composable
 private fun OpenHelpCard(help: OpenHelp, nowMillis: Long, actions: CircleActions) {
     val colors = statusColors(CircleStatus.HELP)
@@ -337,22 +341,32 @@ private fun OpenHelpCard(help: OpenHelp, nowMillis: Long, actions: CircleActions
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = colors.container, contentColor = colors.content),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            val name = help.member.displayName ?: stringResource(R.string.circle_member_unnamed)
-            Text(
-                if (help.isMe) stringResource(R.string.circle_help_me) else stringResource(R.string.circle_help_other, name),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(eventLine(help.response.eventLabel, help.response.updatedAtMillis, nowMillis), style = MaterialTheme.typography.bodyMedium)
-            if (help.isMe) {
-                MyOpenHelpActions(help.response.eventId, colors, actions)
-            } else {
-                help.response.location?.let { location ->
-                    TextButton(onClick = { actions.onShowOnMap(location, help.member.displayName) }) {
-                        Text(stringResource(R.string.circle_show_on_map), color = colors.content)
-                    }
-                } ?: Text(stringResource(R.string.circle_no_location), style = MaterialTheme.typography.bodySmall)
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!help.isMe) {
+                PulsingEmergencyButton(
+                    container = colors.content,
+                    content = colors.container,
+                    onClick = actions.onCallEmergency,
+                    modifier = Modifier.padding(end = 16.dp),
+                )
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val name = help.member.displayName ?: stringResource(R.string.circle_member_unnamed)
+                Text(
+                    if (help.isMe) stringResource(R.string.circle_help_me) else stringResource(R.string.circle_help_other, name),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(eventLine(help.response.eventLabel, help.response.updatedAtMillis, nowMillis), style = MaterialTheme.typography.bodyMedium)
+                if (help.isMe) {
+                    MyOpenHelpActions(help.response.eventId, colors, actions)
+                } else {
+                    help.response.location?.let { location ->
+                        TextButton(onClick = { actions.onShowOnMap(location, help.member.displayName) }) {
+                            Text(stringResource(R.string.circle_show_on_map), color = colors.content)
+                        }
+                    } ?: Text(stringResource(R.string.circle_no_location), style = MaterialTheme.typography.bodySmall)
+                }
             }
         }
     }

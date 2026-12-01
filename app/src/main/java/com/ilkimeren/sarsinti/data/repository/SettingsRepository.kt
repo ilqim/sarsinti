@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.ilkimeren.sarsinti.data.model.HomeLocation
 import com.ilkimeren.sarsinti.data.model.HouseholdInfo
+import com.ilkimeren.sarsinti.data.model.LocalHelpRequest
 import com.ilkimeren.sarsinti.data.model.LocationSource
 import com.ilkimeren.sarsinti.data.model.NotificationRule
 import com.ilkimeren.sarsinti.data.model.ThemeMode
@@ -36,6 +37,8 @@ interface SettingsRepository {
     /** Görünen ad (10); kurallara uyduğu çağıran tarafta denetlenir (`util/DisplayName`). */
     suspend fun setDisplayName(name: String)
     suspend fun setDemoMode(enabled: Boolean)
+    /** 18: çembersiz yardım isteği; `null` kapatır. */
+    suspend fun setLocalHelpRequest(request: LocalHelpRequest?)
 }
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -64,6 +67,9 @@ class DataStoreSettingsRepository(
             kitCheckReminderSentAtMillis = prefs[KIT_CHECK_REMINDER_SENT_AT],
             displayName = prefs[DISPLAY_NAME],
             demoMode = prefs[DEMO_MODE] ?: false,
+            localHelpRequest = prefs[LOCAL_HELP_EVENT_ID]?.let { eventId ->
+                LocalHelpRequest(eventId, prefs[LOCAL_HELP_LABEL], prefs[LOCAL_HELP_CREATED_AT] ?: 0L)
+            },
         )
     }
 
@@ -134,6 +140,20 @@ class DataStoreSettingsRepository(
         dataStore.edit { it[DEMO_MODE] = enabled }
     }
 
+    override suspend fun setLocalHelpRequest(request: LocalHelpRequest?) {
+        dataStore.edit { prefs ->
+            if (request == null) {
+                prefs.remove(LOCAL_HELP_EVENT_ID)
+                prefs.remove(LOCAL_HELP_LABEL)
+                prefs.remove(LOCAL_HELP_CREATED_AT)
+            } else {
+                prefs[LOCAL_HELP_EVENT_ID] = request.eventId
+                if (request.eventLabel != null) prefs[LOCAL_HELP_LABEL] = request.eventLabel else prefs.remove(LOCAL_HELP_LABEL)
+                prefs[LOCAL_HELP_CREATED_AT] = request.createdAtMillis
+            }
+        }
+    }
+
     private fun readHousehold(prefs: Preferences): HouseholdInfo? {
         val persons = prefs[HOUSEHOLD_PERSONS] ?: return null
         return HouseholdInfo(
@@ -181,5 +201,8 @@ class DataStoreSettingsRepository(
         val KIT_CHECK_REMINDER_SENT_AT = longPreferencesKey("kit_check_reminder_sent_at_millis")
         val DISPLAY_NAME = stringPreferencesKey("display_name")
         val DEMO_MODE = booleanPreferencesKey("demo_mode")
+        val LOCAL_HELP_EVENT_ID = stringPreferencesKey("local_help_event_id")
+        val LOCAL_HELP_LABEL = stringPreferencesKey("local_help_label")
+        val LOCAL_HELP_CREATED_AT = longPreferencesKey("local_help_created_at")
     }
 }

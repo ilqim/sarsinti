@@ -62,7 +62,15 @@ data class UserSettings(
     val displayName: String? = null,
     /** Sunum (demo) modu (11): detay sayfasında "Demo verisi üret" düğmesi görünür. */
     val demoMode: Boolean = false,
+    /**
+     * 18 (kullanıcı kararı): Aile Çemberi'nde değilken verilen "Yardım lazım". Yalnızca cihazda;
+     * Ana Sayfa'da 112'li kırmızı kart "Artık güvendeyim" denene kadar kalır. `null`: açık istek yok.
+     */
+    val localHelpRequest: LocalHelpRequest? = null,
 )
+
+/** Çembersiz yardım isteği (18): hangi depreme, ne zaman. */
+data class LocalHelpRequest(val eventId: String, val eventLabel: String?, val createdAtMillis: Long)
 
 /** İl ve ilçeleri (`assets/provinces.json`, kaynak: turkiye-api, MIT). Koordinat il merkezidir. */
 data class Province(

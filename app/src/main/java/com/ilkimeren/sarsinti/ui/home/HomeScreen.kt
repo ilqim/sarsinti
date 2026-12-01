@@ -6,7 +6,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.remember
-import com.ilkimeren.sarsinti.ui.components.PulsingDot
+import com.ilkimeren.sarsinti.ui.components.PulsingEmergencyButton
 import com.ilkimeren.sarsinti.ui.components.pressScale
 import com.ilkimeren.sarsinti.ui.components.rememberCountUp
 import com.ilkimeren.sarsinti.ui.components.rememberEntranceValue
@@ -35,13 +35,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -67,11 +65,8 @@ import com.ilkimeren.sarsinti.data.model.CircleBoard
 import com.ilkimeren.sarsinti.data.model.CircleStatus
 import com.ilkimeren.sarsinti.data.model.Earthquake
 import com.ilkimeren.sarsinti.data.model.KitProgress
-import com.ilkimeren.sarsinti.data.model.NearbyAssemblyArea
 import com.ilkimeren.sarsinti.data.model.NotificationRule
 import com.ilkimeren.sarsinti.data.repository.KitStatus
-import com.ilkimeren.sarsinti.ui.assembly.distanceText
-import com.ilkimeren.sarsinti.ui.assembly.openAssemblyDirections
 import com.ilkimeren.sarsinti.ui.circle.statusColors
 import com.ilkimeren.sarsinti.ui.components.MagnitudeBadge
 import com.ilkimeren.sarsinti.ui.components.dialEmergency
@@ -96,7 +91,8 @@ data class HomeActions(
     val onOpenCircle: () -> Unit = {},
     val onOpenAssemblyAreas: () -> Unit = {},
     val onOpenHomeLocation: () -> Unit = {},
-    val onAssemblyDirections: (NearbyAssemblyArea, String) -> Unit = { _, _ -> },
+    /** 18: çembersiz yardım isteğinin Yardım ekranı (göndermeden). */
+    val onOpenHelp: (eventId: String) -> Unit = {},
 )
 
 /**
@@ -114,6 +110,7 @@ fun HomeScreen(
     onOpenCircle: () -> Unit,
     onOpenAssemblyAreas: () -> Unit,
     onOpenHomeLocation: () -> Unit,
+    onOpenHelp: (eventId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
@@ -132,9 +129,7 @@ fun HomeScreen(
             onOpenCircle = onOpenCircle,
             onOpenAssemblyAreas = onOpenAssemblyAreas,
             onOpenHomeLocation = onOpenHomeLocation,
-            onAssemblyDirections = { nearby, label ->
-                context.openAssemblyDirections(nearby.area.latitude, nearby.area.longitude, label)
-            },
+            onOpenHelp = onOpenHelp,
         ),
         modifier = modifier,
     )
@@ -159,7 +154,12 @@ fun HomeContent(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val board = uiState.circleBoard
-            if (uiState.circleKnown && board != null && uiState.hasOpenHelp) OpenHelpCard(board, actions.onOpenCircle)
+            val localHelp = uiState.localHelp
+            when {
+                board != null && uiState.hasOpenHelp -> OpenHelpCard(board, actions)
+                // 18: çembersiz istek: aynı kırmızı kart ve 112, ama çembere iletildi denmez.
+                localHelp != null -> LocalHelpCard(onClick = { actions.onOpenHelp(localHelp.eventId) }, onCall = actions.onCallEmergency)
+            }
             val quakes = uiState.earthquakes
             if (quakes.isLoaded) {
                 quakes.status?.let { StatusCard(it, quakes.nowMillis, actions) }
@@ -168,7 +168,8 @@ fun HomeContent(
             }
             QuickActions(actions)
             if (uiState.isLoaded) {
-                CircleAndAssemblyCard(uiState, actions)
+                // 18: toplanma alanı satırı kalktı (hızlı erişimde); kart yalnızca Aile Çemberi.
+                if (uiState.circleKnown) CircleCard(uiState.circleBoard, actions.onOpenCircle)
                 KitCard(uiState.kit, actions.onOpenKit)
             }
         }
@@ -415,14 +416,17 @@ private fun RowScope.StatCard(label: String, value: String, detail: String) {
     }
 }
 
-/** Hızlı erişim (17): simge üstte, yazı altta; 112 kırmızı (yalnızca çevirici açılır). */
+/**
+ * Hızlı erişim (17): simge üstte, yazı altta. 18 (kullanıcı kararı): 112 yerine Toplanma Alanları;
+ * 112 yalnızca açık yardım isteği varken kırmızı kartta.
+ */
 @Composable
 private fun QuickActions(actions: HomeActions) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    // 18: "Toplanma alanı" iki satıra geçebilir; üç kutu da en uzunu kadar (eşit yükseklik kuralı).
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         QuickTile(R.drawable.ic_map, R.string.home_quick_map, actions.onOpenMap)
         QuickTile(R.drawable.ic_chart, R.string.home_quick_statistics, actions.onOpenStatistics)
-        val help = statusColors(CircleStatus.HELP)
-        QuickTile(R.drawable.ic_call, R.string.felt_call_112, actions.onCallEmergency, help.container, help.content)
+        QuickTile(R.drawable.ic_flag, R.string.home_quick_assembly, actions.onOpenAssemblyAreas)
     }
 }
 
@@ -440,6 +444,7 @@ private fun RowScope.QuickTile(
         interactionSource = interaction,
         modifier = Modifier
             .weight(1f)
+            .fillMaxHeight()
             .pressScale(interaction),
         shape = RoundedCornerShape(18.dp),
         color = container,
@@ -448,14 +453,14 @@ private fun RowScope.QuickTile(
         Column(
             modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
         ) {
             Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(24.dp))
             Text(
                 stringResource(label),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )
@@ -463,11 +468,47 @@ private fun RowScope.QuickTile(
     }
 }
 
-/** Açık yardım isteği (12d): kırmızı, en üstte; dokununca Aile Çemberi. */
+/**
+ * Açık yardım isteği (12d): kırmızı, en üstte; dokununca Aile Çemberi. 18 (kullanıcı kararı): solda
+ * kalp gibi atan beyaz 112 düğmesi (`PulsingEmergencyButton`) (yalnızca çevirici; Aile Çemberi widget'ıyla aynı); hem yardım
+ * isteyende hem diğer üyelerde.
+ */
 @Composable
-private fun OpenHelpCard(board: CircleBoard, onClick: () -> Unit) {
-    val colors = statusColors(CircleStatus.HELP)
+private fun OpenHelpCard(board: CircleBoard, actions: HomeActions) {
     val unnamed = stringResource(R.string.circle_member_unnamed)
+    // Kendi isteğim "Yardım isteyen: <kendi adım>" diye değil, kendime göre yazılır.
+    val others = board.openHelps.filterNot { it.isMe }
+    HelpAlertCard(
+        label = stringResource(R.string.screen_family_circle),
+        title = if (others.isEmpty()) {
+            stringResource(R.string.home_circle_help_me)
+        } else {
+            stringResource(R.string.home_circle_help, others.joinToString(", ") { it.member.displayName ?: unnamed })
+        },
+        hint = if (others.isEmpty()) stringResource(R.string.home_circle_help_me_hint) else null,
+        onClick = actions.onOpenCircle,
+        onCall = actions.onCallEmergency,
+    )
+}
+
+/**
+ * 18 (kullanıcı kararı): Aile Çemberi'nde değilken verilen "Yardım lazım". Aynı kırmızı kart ve 112;
+ * çembere iletildiği yazılmaz. Dokununca Yardım ekranı (düdük, öneriler, "Artık güvendeyim").
+ */
+@Composable
+private fun LocalHelpCard(onClick: () -> Unit, onCall: () -> Unit) {
+    HelpAlertCard(
+        label = stringResource(R.string.home_local_help_label),
+        title = stringResource(R.string.home_circle_help_me),
+        hint = stringResource(R.string.home_local_help_hint),
+        onClick = onClick,
+        onCall = onCall,
+    )
+}
+
+@Composable
+private fun HelpAlertCard(label: String, title: String, hint: String?, onClick: () -> Unit, onCall: () -> Unit) {
+    val colors = statusColors(CircleStatus.HELP)
     val interaction = remember { MutableInteractionSource() }
     Card(
         onClick = onClick,
@@ -478,30 +519,27 @@ private fun OpenHelpCard(board: CircleBoard, onClick: () -> Unit) {
         colors = CardDefaults.cardColors(containerColor = colors.container, contentColor = colors.content),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            // 17f (Animasyonlar): açık yardım isteği nabız gibi atar.
-            PulsingDot(color = colors.content, modifier = Modifier.padding(end = 10.dp))
+            PulsingEmergencyButton(
+                container = colors.content,
+                content = colors.container,
+                onClick = onCall,
+                modifier = Modifier.padding(end = 16.dp),
+            )
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.screen_family_circle), style = MaterialTheme.typography.labelLarge)
-                Text(
-                    stringResource(R.string.home_circle_help, board.openHelps.joinToString(", ") { it.member.displayName ?: unnamed }),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
+                Text(label, style = MaterialTheme.typography.labelLarge)
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                if (hint != null) Text(hint, style = MaterialTheme.typography.bodyMedium)
             }
             Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
         }
     }
 }
 
-/** Aile Çemberi ve en yakın toplanma alanı tek kartta, iki satır (17). */
+/** Aile Çemberi kartı (17; 18'de toplanma alanı satırı çıktı). */
 @Composable
-private fun CircleAndAssemblyCard(uiState: HomeUiState, actions: HomeActions) {
+private fun CircleCard(board: CircleBoard?, onOpenCircle: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
-        if (uiState.circleKnown) {
-            CircleRow(uiState.circleBoard, actions.onOpenCircle)
-            HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-        }
-        AssemblyRow(uiState.nearestAssembly, actions)
+        CircleRow(board, onOpenCircle)
     }
 }
 
@@ -573,39 +611,6 @@ private fun Avatars(names: List<String?>) {
 private fun initials(name: String?): String =
     name?.trim()?.split(Regex("\\s+"))?.take(2)?.mapNotNull { it.firstOrNull()?.uppercaseChar() }?.joinToString("")
         ?.ifEmpty { null } ?: "?"
-
-@Composable
-private fun AssemblyRow(nearest: NearbyAssemblyArea?, actions: HomeActions) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = actions.onOpenAssemblyAreas)
-            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        RowIcon(R.drawable.ic_flag, MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
-        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
-            Text(stringResource(R.string.home_assembly_title_short), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Muted(
-                if (nearest == null) {
-                    stringResource(R.string.home_assembly_prompt_short)
-                } else {
-                    stringResource(R.string.home_assembly_nearest, distanceText(nearest.distanceKm))
-                },
-                small = true,
-            )
-        }
-        if (nearest != null) {
-            val label = nearest.area.name ?: stringResource(R.string.assembly_unnamed)
-            TextButton(onClick = { actions.onAssemblyDirections(nearest, label) }) {
-                Text(stringResource(R.string.assembly_directions), fontWeight = FontWeight.SemiBold)
-            }
-        } else {
-            Chevron()
-        }
-    }
-}
 
 /**
  * Afet Çantası (17): diğer satırlardan dolgun ayrı kart; Temel ve Önerilen yan yana iki çubuk,

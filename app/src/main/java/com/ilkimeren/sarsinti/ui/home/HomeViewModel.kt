@@ -8,14 +8,12 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ilkimeren.sarsinti.data.model.EarthquakeQuery
 import com.ilkimeren.sarsinti.data.model.UserSettings
-import com.ilkimeren.sarsinti.data.repository.AssemblyAreaRepository
 import com.ilkimeren.sarsinti.data.repository.CircleRepository
 import com.ilkimeren.sarsinti.data.repository.CircleState
 import com.ilkimeren.sarsinti.data.repository.EarthquakeRepository
 import com.ilkimeren.sarsinti.data.repository.KitStatusProvider
 import com.ilkimeren.sarsinti.data.repository.SettingsRepository
 import com.ilkimeren.sarsinti.ui.sarsintiApplication
-import com.ilkimeren.sarsinti.util.AssemblyAreaPolicy
 import com.ilkimeren.sarsinti.util.CircleBoardBuilder
 import com.ilkimeren.sarsinti.util.HomeSummaryCalculator
 import kotlinx.coroutines.CancellationException
@@ -38,7 +36,6 @@ class HomeViewModel(
     kitStatusProvider: KitStatusProvider,
     settingsRepository: SettingsRepository,
     circleRepository: CircleRepository,
-    assemblyRepository: AssemblyAreaRepository,
     isOnline: Flow<Boolean>,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
@@ -85,12 +82,6 @@ class HomeViewModel(
         )
     }
 
-    /** İnternete çıkmadan: cihazdaki alanlardan Konumum'a en yakını (3 km, yoksa 10 km). */
-    private val nearestAssembly = combine(homeLocation, assemblyRepository.allAreas) { home, areas ->
-        home ?: return@combine null
-        AssemblyAreaPolicy.search(areas, home.latitude, home.longitude).areas.firstOrNull()
-    }
-
     private val circle = circleRepository.observe().map { circle ->
         val known = circle is CircleState.NoCircle || circle is CircleState.InCircle
         val board = (circle as? CircleState.InCircle)?.let {
@@ -103,9 +94,9 @@ class HomeViewModel(
         earthquakes,
         kitStatusProvider.status,
         circle,
-        nearestAssembly,
         homeLocation,
-    ) { quakes, kit, (circleKnown, board), nearest, home ->
+        settingsRepository.settings.map { it.localHelpRequest }.distinctUntilChanged(),
+    ) { quakes, kit, (circleKnown, board), home, localHelp ->
         HomeUiState(
             isLoaded = true,
             locationLabel = home?.let { listOfNotNull(it.district, it.province).joinToString(", ").ifEmpty { null } },
@@ -113,7 +104,7 @@ class HomeViewModel(
             kit = kit,
             circleKnown = circleKnown,
             circleBoard = board,
-            nearestAssembly = nearest,
+            localHelp = localHelp,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
@@ -162,7 +153,6 @@ class HomeViewModel(
                     container.kitStatusProvider,
                     container.settingsRepository,
                     container.circleRepository,
-                    container.assemblyAreaRepository,
                     container.networkMonitor.isOnline,
                 )
             }

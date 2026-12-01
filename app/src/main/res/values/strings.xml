@@ -490,6 +490,8 @@
     <string name="circle_error_display_name_long">Ad en fazla 30 karakter olabilir.</string>
     <string name="circle_error_code">Davet kodu 6 rakamdan oluşmalıdır.</string>
     <string name="home_circle_help">Yardım isteyen: %1$s</string>
+    <string name="home_circle_help_me">Yardım isteğiniz açık</string>
+    <string name="home_circle_help_me_hint">Güvende olduğunuzda Aile Çemberi\'nden \"Artık güvendeyim\" deyiniz.</string>
 
     <!-- 12c: depreme bağlı yanıt -->
     <string name="felt_action_safe">Güvendeyim</string>
@@ -517,7 +519,10 @@
     <string name="help_status_queued">İnternet bağlantısı yok. Yardım isteğiniz bağlantı kurulunca iletilecektir.</string>
     <string name="help_status_failed">Yardım isteğiniz iletilemedi.</string>
     <string name="help_location_shared">Konumunuz da paylaşıldı.</string>
-    <string name="help_location_not_shared">Konumunuz paylaşılamadı.</string>
+    <string name="help_location_not_shared">Konumunuz alınamadı. Açık bir alanda tekrar deneyebilirsiniz.</string>
+    <string name="help_location_adding">Konumunuz ekleniyor…</string>
+    <string name="help_location_no_permission">Konum izni verilmediği için konumunuz paylaşılamadı.</string>
+    <string name="help_location_off">Konum kapalı olduğu için konumunuz paylaşılamadı.</string>
     <string name="help_whistle_start">Düdük sesi çal</string>
     <string name="help_whistle_stop">Düdük sesini durdur</string>
     <string name="help_whistle_note">Düdüğünüz yanınızda değilse telefonunuz yüksek ve tiz bir ses çalabilir. Telefon hoparlörü gerçek bir düdükten zayıftır; pilinizi korumak için sesi aralıklı çalınız.</string>
@@ -528,6 +533,7 @@
     <string name="help_tip_signal">Kurtarma ekipleri sessizlik istediğinde sesleri dinler. O zaman düdük çalarak ya da boruya veya duvara vurarak yerinizi belli ediniz.</string>
     <string name="help_tips_source">AFAD ve arama kurtarma uzmanlarının önerilerinden derlenmiştir.</string>
     <string name="help_resolve">Artık güvendeyim</string>
+    <string name="help_resolve_confirm_local">Yardım isteğiniz kapatılsın mı? Ana Sayfa\'daki 112 kartı kalkacaktır.</string>
     <string name="help_resolve_confirm">Yardım isteğiniz kapatılsın ve Aile Çemberi\'nize artık güvende olduğunuz bildirilsin mi?</string>
     <string name="help_open_screen">Yardım ekranı</string>
     <string name="help_call_subtitle">Acil çağrı merkezi · dokununuz</string>
@@ -548,8 +554,8 @@
     <string name="assembly_origin_home">Arama merkezi: %1$s</string>
     <string name="assembly_origin_current">Arama merkezi: şu anki konumunuz</string>
     <string name="assembly_loading">Toplanma alanları aranıyor…</string>
-    <string name="assembly_found_count">%1$d km içinde %2$d alan, en yakını üstte</string>
-    <string name="assembly_found_expanded">%1$d km içinde alan bulunamadı; %2$d km içindekiler gösteriliyor.</string>
+    <string name="assembly_found_count">%1$d km içinde %2$d alan, en yakını üstte (kuş uçuşu uzaklık)</string>
+    <string name="assembly_found_expanded">%1$d km içinde alan bulunamadı; %2$d km içindekiler gösteriliyor (kuş uçuşu uzaklık).</string>
     <string name="assembly_unnamed">Adı girilmemiş toplanma alanı</string>
     <string name="assembly_distance_km">%1$s km</string>
     <string name="assembly_distance_m">%1$d m</string>
@@ -593,9 +599,10 @@
     <string name="home_quick_map">Harita</string>
     <string name="home_quick_statistics">İstatistik</string>
     <string name="home_circle_none_short">Bir çember kurabilir ya da katılabilirsiniz</string>
-    <string name="home_assembly_title_short">Toplanma alanı</string>
-    <string name="home_assembly_nearest">En yakın: %1$s</string>
-    <string name="home_assembly_prompt_short">Yakınınızdaki alanları görmek için dokununuz</string>
+    <string name="home_quick_assembly">Toplanma alanı</string>
+    <string name="home_local_help_label">Yardım isteğiniz</string>
+    <string name="home_local_help_hint">Güvende olduğunuzda bu karta dokunup \"Artık güvendeyim\" deyiniz.</string>
+    <string name="home_help_call_short">112</string>
 
     <!-- Ana ekran widget'ı (16, 16b: bildirim kuralına göre; 17: tasarım "D") -->
     <string name="widget_description">Yakınınızdaki son deprem ve son 24 saatin özeti</string>

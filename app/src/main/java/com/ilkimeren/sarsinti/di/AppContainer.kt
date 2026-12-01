@@ -243,7 +243,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
     }
 
     override val earthquakeResponder: EarthquakeResponder by lazy {
-        EarthquakeResponder(earthquakeRepository, feltReportRepository, circleRepository, locationRepository)
+        EarthquakeResponder(earthquakeRepository, feltReportRepository, circleRepository, locationRepository, settingsRepository, applicationScope)
     }
 
     override val accountRepository: AccountRepository by lazy {
