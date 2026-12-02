@@ -9,6 +9,7 @@ captures/
 *.ap_
 *.dex
 output-metadata.json
+app/release/
 
 # Makineye özel SDK yolu: asla repoya girmez
 local.properties
