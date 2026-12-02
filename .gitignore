@@ -36,9 +36,7 @@ signing.properties
 .dev.vars
 .dev.vars.*
 
-# google-services.json gizli anahtar sayılmaz; repo private olduğu sürece repoda durabilir.
-# Repo public yapılırsa aşağıdaki satırın başındaki # kaldırılır (plan A.4).
-# app/google-services.json
+app/google-services.json
 
 # ---------- Cloudflare Worker (cloudflare-worker/) ----------
 node_modules/
