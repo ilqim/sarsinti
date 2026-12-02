@@ -140,41 +140,53 @@ fun Heartbeat(
         animationSpec = infiniteRepeatable(tween(HEARTBEAT_MILLIS, easing = LinearEasing), RepeatMode.Restart),
         label = "heartbeatHalo",
     )
+    // Vuruş: 0 → 1 → 0 → 0,75 → 0 ("tık-tık").
     val beat by transition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1f,
+        initialValue = 0f,
+        targetValue = 0f,
         animationSpec = infiniteRepeatable(
             keyframes {
                 durationMillis = HEARTBEAT_MILLIS
-                1f at 0
-                1.08f at 120
-                1f at 260
-                1.06f at 380
-                1f at 560
+                0f at 0
+                1f at 120
+                0f at 260
+                0.75f at 380
+                0f at 560
             },
         ),
         label = "heartbeatScale",
     )
+    // 18: büyüme oran değil sabit dp: küçük 112 düğmesiyle kartı kaplayan geniş "112'yi ara" düğmesi
+    // aynı ölçüde atar, geniş düğmenin halkası kartın dışına taşmaz.
     Box(modifier, contentAlignment = Alignment.Center) {
         Box(
             Modifier
                 .matchParentSize()
                 .graphicsLayer {
-                    val scale = 1f + halo * 0.4f
-                    scaleX = scale
-                    scaleY = scale
+                    val grow = HALO_GROW_DP.dp.toPx() * 2 * halo
+                    if (size.width > 0f && size.height > 0f) {
+                        scaleX = 1f + grow / size.width
+                        scaleY = 1f + grow / size.height
+                    }
                     alpha = (1f - halo) * 0.55f
                 }
                 .background(haloColor, shape),
         )
         Box(
             Modifier.graphicsLayer {
-                scaleX = beat
-                scaleY = beat
+                val grow = BEAT_GROW_DP.dp.toPx() * 2 * beat
+                if (size.width > 0f && size.height > 0f) {
+                    scaleX = 1f + grow / size.width
+                    scaleY = 1f + grow / size.height
+                }
             },
         ) { content() }
     }
 }
+
+/** Halkanın her kenardan en çok ne kadar yayıldığı ve vuruşta düğmenin ne kadar büyüdüğü (dp). */
+private const val HALO_GROW_DP = 12
+private const val BEAT_GROW_DP = 3
 
 private const val HEARTBEAT_MILLIS = 1400
 

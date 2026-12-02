@@ -1,5 +1,6 @@
 package com.ilkimeren.sarsinti.ui.circle
 
+import com.ilkimeren.sarsinti.ui.components.Heartbeat
 import com.ilkimeren.sarsinti.ui.components.PulsingEmergencyButton
 import com.ilkimeren.sarsinti.ui.components.AdaptiveButtonPair
 import androidx.lifecycle.Lifecycle
@@ -380,7 +381,10 @@ private fun OpenHelpCard(help: OpenHelp, nowMillis: Long, actions: CircleActions
 private fun MyOpenHelpActions(eventId: String, colors: MagnitudeColorPair, actions: CircleActions) {
     var confirm by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-        EmergencyCallButton(onClick = actions.onCallEmergency, compact = true, inverted = true)
+        // 18 (kullanıcı isteği): kendi açık isteğimdeki 112 de kalp gibi atar.
+        Heartbeat(haloColor = colors.content, shape = MaterialTheme.shapes.large) {
+            EmergencyCallButton(onClick = actions.onCallEmergency, compact = true, inverted = true)
+        }
         // 17f eşit yükseklik: iki düğme aynı boyda, yazıları ortalı.
         AdaptiveButtonPair(
             first = { modifier ->
