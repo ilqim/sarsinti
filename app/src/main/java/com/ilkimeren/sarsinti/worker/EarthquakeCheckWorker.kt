@@ -33,8 +33,12 @@ class EarthquakeCheckWorker(
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
-            Log.w(TAG, "AFAD'a ulaşılamadı, sonra yeniden denenecek", e)
-            Result.retry()
+            // 18 (cihazda görüldü): Result.retry() WorkManager'ın katlanan ertelemesini başlatıyordu
+            // (30 sn, 1 dk, 2 dk … en çok 5 saat; sayaç ancak başarıyla sıfırlanır). Art arda birkaç ağ
+            // hatasından sonra kontrol saatte bire, daha seyreğe düşüyordu (cihazda 64 dk ölçüldü).
+            // Depo bir kontrolde zaten 3 kez deniyor; sonraki deneme normal 15 dakikalık düzende gelir.
+            Log.w(TAG, "AFAD'a ulaşılamadı, sonraki periyotta yeniden denenecek", e)
+            Result.success()
         } catch (e: Exception) {
             // Beklenmeyen yanıt: bir sonraki periyotta yeniden denenir.
             Log.w(TAG, "Deprem kontrolü başarısız", e)
