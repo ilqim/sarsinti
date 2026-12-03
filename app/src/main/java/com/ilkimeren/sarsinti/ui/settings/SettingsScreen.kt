@@ -174,14 +174,17 @@ fun SettingsContent(
                 summary = stringResource(settings.themeMode.labelRes),
                 onClick = onOpenThemeDialog,
             )
-            SettingsGroupDivider()
-            SettingsRow(
-                icon = R.drawable.ic_presentation,
-                title = stringResource(R.string.settings_section_demo),
-                summary = stringResource(R.string.settings_demo_summary),
-                onClick = { onDemoModeChange(!settings.demoMode) },
-                trailing = { Switch(checked = settings.demoMode, onCheckedChange = onDemoModeChange) },
-            )
+            // v1.0.1: Sunum modu (demo hissedilme verisi) yalnızca debug derlemesinde, geliştirici araçları gibi.
+            if (BuildConfig.DEBUG) {
+                SettingsGroupDivider()
+                SettingsRow(
+                    icon = R.drawable.ic_presentation,
+                    title = stringResource(R.string.settings_section_demo),
+                    summary = stringResource(R.string.settings_demo_summary),
+                    onClick = { onDemoModeChange(!settings.demoMode) },
+                    trailing = { Switch(checked = settings.demoMode, onCheckedChange = onDemoModeChange) },
+                )
+            }
         }
 
         // Hesap ve bilgiler

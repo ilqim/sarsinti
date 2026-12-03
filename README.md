@@ -47,6 +47,47 @@ The earthquake list is offline-first: the repository fetches data from AFAD, wri
 
 **Privacy:** Your location is stored only on the device, and alert rules are evaluated on the device. Felt reports store only province and district, never exact coordinates, and the summaries are computed on the device. A member's location is shared only within their own circle, and only when they answer an earthquake. A user's Firestore document holds only a display name and the notification token. Background location permission is not used.
 
+## Build & Run
+
+### Requirements
+
+- Android Studio with **Android SDK Platform 37** installed (the project uses Android Gradle Plugin 9.2 and Gradle 9.4 through the included wrapper)
+- JDK 17 or newer (the JDK bundled with Android Studio works)
+- An Android device or emulator running **Android 8.0 (API 26)** or newer
+- A free Firebase project (Spark plan is enough)
+
+### 1. Clone and open
+
+```
+git clone https://github.com/ilqim/sarsinti.git
+```
+
+In Android Studio, choose **File → Open**, select the `sarsinti` folder and wait for the Gradle sync to finish.
+
+### 2. Connect your own Firebase project
+
+The Firebase configuration file is not part of the repository, so the app needs to be connected to your own Firebase project before it can be built:
+
+1. In the [Firebase console](https://console.firebase.google.com), create a project and add an **Android app** with the package name `com.ilkimeren.sarsinti`.
+2. Download `google-services.json` and put it in the `app/` folder (`app/google-services.json`).
+3. **Authentication → Sign-in method:** enable **Anonymous**.
+4. **Firestore Database:** create a database (production mode).
+5. **Firestore Database → Rules:** replace the rules with the contents of [`firestore.rules`](firestore.rules) from this repository and click **Publish**.
+
+Earthquake data (AFAD), map tiles and assembly areas (OpenStreetMap) do not need an account or an API key.
+
+### 3. Run
+
+Select a device or emulator and click **Run ▶** (`app` configuration), or install a debug build from the command line:
+
+```
+./gradlew installDebug
+```
+
+On Windows PowerShell use `.\gradlew installDebug`. Unit tests run with `./gradlew test`.
+
+On first launch the app asks for your home location (optional) and for notification permission. Debug builds include **Settings → Developer tools**, which can create test earthquakes to try notifications and "Did you feel it?" without waiting for a real quake.
+
 ## Tests
 
 Unit tests cover: AFAD response parsing (against a real sample response), UTC → Turkey time conversion, the refresh window, filters and distance, province search, geocoder name matching, map marker sizes, statistics, alert rules, emergency kit quantities and expiry reminders, display name rules, felt-report summary, eligibility and demo data, invite codes and the family circle board, assembly-area search and home-page summaries.

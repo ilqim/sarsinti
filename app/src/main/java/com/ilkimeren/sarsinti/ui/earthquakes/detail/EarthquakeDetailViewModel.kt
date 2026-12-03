@@ -6,6 +6,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.ilkimeren.sarsinti.BuildConfig
 import com.ilkimeren.sarsinti.data.model.CircleStatus
 import com.ilkimeren.sarsinti.data.model.Earthquake
 import com.ilkimeren.sarsinti.data.repository.CircleRepository
@@ -116,7 +117,8 @@ class EarthquakeDetailViewModel(
                 },
                 eligibility = earthquake?.let { FeltEligibilityChecker.check(it, settings, now) }
                     ?: FeltUiState().eligibility,
-                demoMode = settings.demoMode,
+                // v1.0.1: release derlemesinde demo düğmeleri hiç görünmez (ayar da gizli).
+                demoMode = settings.demoMode && BuildConfig.DEBUG,
                 isSubmitting = local.isSubmitting,
                 message = local.message,
                 showRatingSheet = local.showRatingSheet,

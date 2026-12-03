@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -63,6 +64,7 @@ class EarthquakeNotifier(context: Context) : AlertNotifier {
 
         val openIntent = Intent(appContext, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            data = intentData(earthquake.eventId, ACTION_OPEN)
             putExtra(MainActivity.EXTRA_EVENT_ID, earthquake.eventId)
         }
         val pendingIntent = PendingIntent.getActivity(
@@ -102,20 +104,22 @@ class EarthquakeNotifier(context: Context) : AlertNotifier {
     }
 
     private fun addResponseActions(builder: NotificationCompat.Builder, eventId: String) {
-        fun openApp(extra: String, requestCode: Int): PendingIntent = PendingIntent.getActivity(
+        fun openApp(extra: String, requestCode: Int, action: String): PendingIntent = PendingIntent.getActivity(
             appContext,
             eventId.hashCode() + requestCode,
             Intent(appContext, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                data = intentData(eventId, action)
                 putExtra(MainActivity.EXTRA_EVENT_ID, eventId)
                 putExtra(extra, true)
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         // Güvendeyim ve Yardım lazım uygulamayı açar (puan paneli / konum ve 112 için ön planda olmalı).
-        val safe = openApp(MainActivity.EXTRA_OPEN_FELT, REQUEST_SAFE)
-        val help = openApp(MainActivity.EXTRA_REQUEST_HELP, REQUEST_HELP)
+        val safe = openApp(MainActivity.EXTRA_OPEN_FELT, REQUEST_SAFE, ACTION_SAFE)
+        val help = openApp(MainActivity.EXTRA_REQUEST_HELP, REQUEST_HELP, ACTION_HELP)
         val notFeltIntent = Intent(appContext, FeltActionReceiver::class.java)
+            .setData(intentData(eventId, ACTION_NOT_FELT))
             .putExtra(FeltActionReceiver.EXTRA_EVENT_ID, eventId)
         val notFelt = PendingIntent.getBroadcast(
             appContext,
@@ -134,6 +138,25 @@ class EarthquakeNotifier(context: Context) : AlertNotifier {
         private const val REQUEST_SAFE = 1
         private const val REQUEST_NOT_FELT = 2
         private const val REQUEST_HELP = 3
+
+        private const val ACTION_OPEN = "open"
+        private const val ACTION_SAFE = "safe"
+        private const val ACTION_HELP = "help"
+        private const val ACTION_NOT_FELT = "not-felt"
+
+        /**
+         * 18a bulgusu (v1.0.1): Android `PendingIntent`'leri istek kodu ve `Intent`'in eylem/adres/bileşen
+         * bilgisiyle ayırt eder, ek bilgileri (`extras`) değil. AFAD kimlikleri ardışık olduğundan
+         * `eventId.hashCode() + n` istek kodları komşu depremlerin bağlantılarıyla çakışıp birbirinin
+         * üzerine yazabiliyordu (dokununca yanlış deprem). Her bağlantıya depreme ve düğmeye özel bir
+         * adres verilerek bağlantılar birbirinden ayrılır.
+         */
+        private fun intentData(eventId: String, action: String): Uri = Uri.Builder()
+            .scheme("sarsinti")
+            .authority("earthquake")
+            .appendPath(eventId)
+            .appendPath(action)
+            .build()
 
         fun notificationId(eventId: String): Int = eventId.hashCode()
     }
